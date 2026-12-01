@@ -60,6 +60,9 @@ test('customer names, sales stages and history remain legible in both themes', a
       '.customer-stage h3, .customer-stage p, .customer-stage label, .customer-columns h3, .customer-muted',
     )
     await page.screenshot({ path: testInfo.outputPath(`customer-${theme}.png`), fullPage: true })
+    await page.getByRole('button', { name: 'Se ekte bedriftsoppslag' }).click()
+    await checkContrast('[role="dialog"] .text-muted-foreground')
+    await page.getByRole('dialog').getByRole('button', { name: 'Lukk' }).click()
     const back = page.locator('.customer-back')
     if (await back.isVisible()) await back.click()
   }

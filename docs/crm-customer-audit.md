@@ -10,6 +10,7 @@ Denne gjennomgangen dekker kundereiser i nettleser på PC og mobilstørrelse. De
 - Listefiltrering skjer på serveren før grensen på 500 søkeresultater. Avgrens søket når grensen nås.
 - «Forrige»/«Neste» blar gjennom listekontakter uten å opprette samtaler. En eksisterende reservasjon frigjøres ved bytte. Oppringing kontrolleres fortsatt av serveren. Under en aktiv samtale må utfallet lagres før man blar videre.
 - Kundesiden arvet faste lyse tekstfarger. Den bruker nå den felles paletten for navn, salgsprosess, samtaler, avtaler og kvalitetskontroll i begge temaer.
+- Felles hjelpetekst og dialogstiler følger også temaet, i stedet for å bygge inn faste farger fra lyst tema.
 
 ## Testdekning
 
