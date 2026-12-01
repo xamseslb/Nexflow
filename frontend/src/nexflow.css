@@ -1,18 +1,5 @@
 /* Shared working surfaces, type scale and interaction states. */
-:root {
-  --ink: #141c2b;
-  --ink-muted: #526066;
-  --line: #d9e0dd;
-  --surface: white;
-  --canvas: #f6f8f7;
-  --accent: #176445;
-  --lime: #c0f593;
-  --mint: #e7f3e9;
-  --color-primary: #176445;
-  --color-muted: #f0f4f1;
-  --color-muted-foreground: #526066;
-  --color-border: var(--line);
-}
+
 body,
 .auth-page,
 .app-shell {
@@ -36,7 +23,7 @@ select:not(:disabled) {
   cursor: pointer;
 }
 :where(button, a, summary, select, input, textarea):focus-visible {
-  outline: 3px solid #308161;
+  outline: 3px solid var(--success-border);
   outline-offset: 2px;
 }
 button:active:not(:disabled) {
@@ -75,7 +62,7 @@ button:active:not(:disabled) {
 .auth-page .brand-icon {
   border-radius: 8px;
   background: var(--lime);
-  color: #153122;
+  color: var(--ink);
   font-weight: 750;
   box-shadow: none;
 }
@@ -86,7 +73,7 @@ button:active:not(:disabled) {
 .pf-panel,
 .stat-card,
 .day-panel {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: none;
@@ -100,13 +87,13 @@ button:active:not(:disabled) {
 .demo-banner {
   background: transparent;
   border-color: var(--line);
-  color: #506056;
+  color: var(--ink-muted);
 }
 .demo-banner button {
-  color: #2b634b;
+  color: var(--success);
 }
 .demo-dot {
-  background: #5b895f;
+  background: var(--line);
 }
 .page-heading {
   align-items: center;
@@ -114,42 +101,42 @@ button:active:not(:disabled) {
 .heading-actions > button,
 .auth-form .auth-submit,
 .auth-form .auth-submit:hover {
-  color: #153122;
+  color: var(--ink);
   background: var(--lime);
   border-radius: 8px;
 }
 .heading-actions > button:hover,
 .auth-form .auth-submit:not(:disabled):hover {
-  background: #ade67e;
+  background: var(--success-soft);
 }
 .auth-form .auth-submit:disabled {
-  background: #e0e7e0;
-  color: #39483e;
+  background: var(--surface-raised);
+  color: var(--ink);
 }
 .project-picker,
 .search-input {
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   border-color: var(--line);
 }
 .console-nav .nav-item.active,
 .console-nav .nav-item.active:hover {
-  color: #164d34;
-  background: #deefdd;
+  color: var(--ink);
+  background: var(--success-soft);
 }
 .console-nav .nav-item:hover {
-  background: #edf3ed;
+  background: var(--surface-raised);
 }
 .brand-sub {
   display: none;
 }
 .console-tool:hover,
 .console-user {
-  color: #284735;
-  background: #eef3ee;
+  color: var(--ink);
+  background: var(--surface-raised);
 }
 .console-user {
-  border: 1px solid #d6e1d7;
+  border: 1px solid var(--line);
 }
 .daybook {
   display: grid;
@@ -159,8 +146,8 @@ button:active:not(:disabled) {
 .day-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: #192b29;
-  color: white;
+  background: var(--inverse-surface);
+  color: var(--on-solid);
   border-radius: 12px;
   padding: 6px;
 }
@@ -172,17 +159,17 @@ button:active:not(:disabled) {
   border-radius: 7px;
 }
 .day-metrics button + button {
-  border-left: 1px solid #42514d;
+  border-left: 1px solid var(--line);
 }
 .day-metrics button:hover {
-  background: #273d36;
+  background: var(--inverse-surface);
 }
 .day-metrics button > span {
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: 13px;
-  color: #dfebe2;
+  color: var(--ink-muted);
   line-height: 1.35;
 }
 .day-metrics button > span svg {
@@ -200,7 +187,7 @@ button:active:not(:disabled) {
   position: absolute;
   bottom: 16px;
   right: 10px;
-  color: #a9c3b4;
+  color: var(--ink-muted);
 }
 .day-panels {
   display: grid;
@@ -261,7 +248,7 @@ button:active:not(:disabled) {
   padding: 18px 0;
 }
 .day-appointment time {
-  border-right: 3px solid #b7a4ff;
+  border-right: 3px solid var(--info-border);
   padding-right: 12px;
 }
 .day-appointment small {
@@ -285,18 +272,18 @@ button:active:not(:disabled) {
 }
 .stage-track,
 .pf-track {
-  background: #eef2ef;
+  background: var(--surface-raised);
 }
 .stage-track > span,
 .pf-track i,
 .report-panel .pipeline-bars i {
-  background: #487f6a;
+  background: var(--success-strong);
 }
 .pipeline-stage:hover,
 .pipeline-stage:focus-visible,
 .lead-row:not(.table-header):hover,
 .customer-row:hover {
-  background: #f0f6ef;
+  background: var(--success-soft);
 }
 .day-metrics button:focus-visible {
   outline-color: var(--lime);
@@ -307,7 +294,7 @@ button:active:not(:disabled) {
 .pf-filters,
 .customer-index,
 .report-filters {
-  background: #f5f7f5;
+  background: var(--surface);
 }
 .table-header {
   text-transform: none;
@@ -329,31 +316,31 @@ button:active:not(:disabled) {
   border-radius: 8px;
 }
 .board-card:hover {
-  background: #fafffa;
-  border-color: #8faf9d;
+  background: var(--surface);
+  border-color: var(--line);
 }
 .board-heading {
   border-radius: 6px;
 }
 .pf-total,
 .sales-summary {
-  background: #e8f3e8;
-  border-color: #adcdb4;
+  background: var(--success-soft);
+  border-color: var(--line);
 }
 .pf-total {
-  border-left-color: #57896c;
+  border-left-color: var(--line);
 }
 .sales-summary .eyebrow {
   letter-spacing: 0.035em;
-  color: #335b45;
+  color: var(--success);
 }
 .tabs button.selected,
 .cq-filters button[aria-pressed='true'],
 .customer-row[aria-pressed='true'],
 .view-switch button[aria-pressed='true'] {
-  color: #194d33;
-  background: #e7f2e8;
-  border-color: #c1d8c7;
+  color: var(--ink);
+  background: var(--success-soft);
+  border-color: var(--line);
 }
 .cq-row,
 .sale-row,
@@ -361,10 +348,10 @@ button:active:not(:disabled) {
   border-color: var(--line);
 }
 .customer-switch {
-  background: #eef2ef;
+  background: var(--surface-raised);
 }
 .customer-switch [aria-pressed='true'] {
-  color: #195133;
+  color: var(--ink);
 }
 .report-table th,
 .report-table td {
@@ -372,12 +359,12 @@ button:active:not(:disabled) {
 }
 .form-error {
   padding: 10px 12px;
-  border-left: 3px solid #a63b32;
-  background: #fff3ef;
-  color: #75261e;
+  border-left: 3px solid var(--danger-border);
+  background: var(--surface);
+  color: var(--danger);
 }
 .auth-page {
-  background: #fff;
+  background: var(--surface);
 }
 .auth-form .login-accent,
 .login-accent {
@@ -415,7 +402,7 @@ button:active:not(:disabled) {
     border: 0;
     border-right: 1px solid var(--line);
     border-radius: 0;
-    background: #f0f4f0;
+    background: var(--surface-raised);
   }
   .console-header .brand {
     padding: 0 10px;
@@ -441,7 +428,7 @@ button:active:not(:disabled) {
   }
   .nav-count {
     margin-left: auto;
-    background: #fff;
+    background: var(--surface);
   }
   .console-header-tools {
     margin: auto 0 0;
@@ -477,10 +464,10 @@ button:active:not(:disabled) {
     min-height: 58px;
   }
   .console-nav {
-    background: #f6f9f5;
+    background: var(--surface);
   }
   .console-nav .nav-item.active > svg {
-    color: #195133;
+    color: var(--ink);
   }
 }
 @media (max-width: 720px) {
@@ -498,7 +485,7 @@ button:active:not(:disabled) {
     border-left: 0;
   }
   .day-metrics button:nth-child(n + 3) {
-    border-top: 1px solid #42514d;
+    border-top: 1px solid var(--line);
   }
   .day-metrics button > svg {
     display: none;
@@ -585,7 +572,7 @@ button:active:not(:disabled) {
   min-width: 0;
   position: relative;
   margin: 3px 5px 4px 0;
-  background: repeating-linear-gradient(to top, #e1e7e3 0 1px, transparent 1px 33%);
+  background: repeating-linear-gradient(to top, var(--surface-raised) 0 1px, transparent 1px 33%);
 }
 .chart-lines svg {
   display: block;
@@ -598,8 +585,8 @@ button:active:not(:disabled) {
 .chart-lines i {
   width: 9px;
   height: 9px;
-  border: 2px solid white;
-  background: #205b3f;
+  border: 2px solid var(--line);
+  background: var(--success-strong);
   position: absolute;
   border-radius: 50%;
   transform: translate(-50%, -50%);
@@ -631,11 +618,11 @@ button:active:not(:disabled) {
 button.bg-primary:not(:disabled),
 .auth-form .auth-submit:not(:disabled) {
   background: var(--lime);
-  color: #193323;
+  color: var(--ink);
   border-color: transparent;
 }
 button.bg-primary:not(:disabled):hover {
-  background: #ace583;
+  background: var(--success-soft);
 }
 .stat-top,
 .sales-summary .eyebrow {

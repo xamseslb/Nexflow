@@ -50,6 +50,9 @@ test('company discovery saves industries, pauses, reviews and links to the queue
     const req = route.request(),
       url = new URL(req.url()),
       path = url.pathname.replace('/api/v1', '')
+    // This fixture exercises discovery while unrelated overview services are unavailable.
+    if (path.endsWith('/orders') || path.endsWith('/activity-statistics'))
+      return route.fulfill({ status: 503, json: { detail: 'Midlertidig utilgjengelig' } })
     if (path === '/projects')
       return route.fulfill({
         json: [
@@ -133,6 +136,7 @@ test('company discovery saves industries, pauses, reviews and links to the queue
   await page.getByLabel('E-postadresse').fill('tester@example.invalid')
   await page.getByLabel('Passord', { exact: true }).fill('test-password')
   await page.getByRole('button', { name: 'Logg inn', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Oversikt', exact: true })).toBeVisible()
   const menu = page.getByRole('button', { name: 'Åpne meny' })
   if (await menu.isVisible()) await menu.click()
   await page

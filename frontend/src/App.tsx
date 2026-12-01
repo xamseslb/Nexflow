@@ -1,11 +1,17 @@
 import { RegistrationDialogs, type WorkspaceDialog } from '@/components/RegistrationDialogs'
 import { loadProjectRecords } from '@/lib/projectRecords'
-import { navigation, type View } from '@/lib/navigation'
+import { navigation, descriptions, type View } from '@/lib/navigation'
+import { useAppearance } from '@/lib/useAppearance'
+import { WorkspaceSettings } from '@/components/WorkspaceSettings'
+import { CustomerMap } from '@/components/CustomerMap'
+import { DayFollowUp } from '@/components/DayFollowUp'
+import { resetCommerceDemo, commerceRequest, type CatalogProduct } from '@/lib/commerce'
 import { LeadListPanel } from '@/components/LeadListPanel'
 import { Badge, labels } from '@/components/StatusBadge'
 import { WorkspaceTour } from '@/components/WorkspaceTour'
 import { BusinessFacts } from '@/components/BusinessFacts'
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
+import { LeadBrief } from '@/components/LeadBrief'
+import { Fragment, Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -21,11 +27,14 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
   Wallet,
   X,
   BriefcaseBusiness,
   RefreshCw,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sun,
+  Moon,
 } from 'lucide-react'
 import { CallQueues } from '@/components/CallQueues'
 import { CustomerWorkspace, type CustomerTarget } from '@/components/CustomerWorkspace'
@@ -45,8 +54,30 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { money, cn } from '@/lib/utils'
 import { apiUrl, request, supabase, passwordLink } from '@/lib/api'
-import { demoProjects, demoLeads, demoProducts, demoSales, initialMeetings } from '@/demo/workspace'
+import { demoProjects, demoLeads, demoSales, initialMeetings } from '@/demo/workspace'
 import type { Project, Lead, Sale, Product, Meeting } from '@/lib/crmTypes'
+
+// The operational modules load on demand; the initial calling workspace stays small.
+const OrdersWorkspace = lazy(() =>
+  import('@/components/commerce/OrdersWorkspace').then((m) => ({ default: m.OrdersWorkspace })),
+)
+const ProductCatalog = lazy(() =>
+  import('@/components/commerce/ProductCatalog').then((m) => ({ default: m.ProductCatalog })),
+)
+const ConversationInbox = lazy(() =>
+  import('@/components/commerce/ConversationInbox').then((m) => ({ default: m.ConversationInbox })),
+)
+const ActivityCalendar = lazy(() =>
+  import('@/components/activity/ActivityCalendar').then((m) => ({ default: m.ActivityCalendar })),
+)
+const PersonalStatistics = lazy(() =>
+  import('@/components/activity/PersonalStatistics').then((m) => ({
+    default: m.PersonalStatistics,
+  })),
+)
+const SalesDayActivity = lazy(() =>
+  import('@/components/activity/SalesDayActivity').then((m) => ({ default: m.SalesDayActivity })),
+)
 
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat('nb-NO', {
@@ -63,6 +94,8 @@ export default function App() {
   const [settingPassword, setSettingPassword] = useState(passwordLink)
   const authenticated = Boolean(userId)
   const tourOwner = demo ? 'demo' : userId
+  const appearance = useAppearance(tourOwner)
+  const [navCollapsed, setNavCollapsed] = useState(false)
   const [tourRun, setTourRun] = useState({ owner: '', count: 0, full: true })
   const [restoringSession, setRestoringSession] = useState(Boolean(supabase))
   const navRef = useRef<HTMLElement>(null)
@@ -70,6 +103,11 @@ export default function App() {
   const [view, setView] = useState<View>('overview')
   const [demoTasks, setDemoTasks] = useState<FollowUpTask[]>([])
   const [customerTarget, setCustomerTarget] = useState<CustomerTarget | null>(null)
+  const [orderTarget, setOrderTarget] = useState<{ project: string; id: string } | null>(null)
+  function openOrder(id: string) {
+    setOrderTarget({ project: projectId, id })
+    setView('orders')
+  }
   const [reportTab, setReportTab] = useState<'portfolio' | 'analysis'>('portfolio')
   const [reportOrigin, setReportOrigin] = useState('')
   const [meetingFocus, setMeetingFocus] = useState('')
@@ -246,9 +284,13 @@ export default function App() {
     if (demo) {
       setLeads(projectId === 'demo-1' ? structuredClone(demoLeads) : [])
       setSales(projectId === 'demo-1' ? structuredClone(demoSales) : [])
-      setProducts(demoProducts)
+      void commerceRequest<CatalogProduct[]>(projectId, true, '/catalog').then((items) => {
+        if (!cancelled) setProducts(items.filter((item) => item.active))
+      })
       setMeetings(projectId === 'demo-1' ? initialMeetings() : [])
-      return
+      return () => {
+        cancelled = true
+      }
     }
     setLoading(true)
     loadProjectRecords(projectId)
@@ -312,7 +354,17 @@ export default function App() {
     if (!role) return
     setView((current) =>
       (['reports', 'discovery'].includes(current) && !['leader', 'admin'].includes(role)) ||
-      (['tasks', 'queues', 'customers'].includes(current) && role === 'partner')
+      ([
+        'tasks',
+        'queues',
+        'customers',
+        'orders',
+        'inbox',
+        'statistics',
+        'calendar',
+        'map',
+      ].includes(current) &&
+        role === 'partner')
         ? 'overview'
         : current,
     )
@@ -333,7 +385,17 @@ export default function App() {
   const visiblePages = navigation.filter(
     (item) =>
       (!['reports', 'discovery'].includes(item.id) || manager) &&
-      (!['tasks', 'queues', 'customers'].includes(item.id) || operator),
+      (![
+        'tasks',
+        'queues',
+        'customers',
+        'orders',
+        'inbox',
+        'statistics',
+        'calendar',
+        'map',
+      ].includes(item.id) ||
+        operator),
   )
   function replayTour(full: boolean) {
     setModal(null)
@@ -629,6 +691,7 @@ export default function App() {
         error={error}
         onLogin={login}
         onDemo={() => {
+          resetCommerceDemo()
           setDemo(true)
           setError('')
           setView('overview')
@@ -637,7 +700,7 @@ export default function App() {
     )
 
   return (
-    <div className="app-shell">
+    <div className={cn('app-shell', navCollapsed && 'nav-collapsed')}>
       {sidebar && (
         <button
           className="sidebar-overlay"
@@ -655,8 +718,18 @@ export default function App() {
             setSidebar(false)
           }}
         >
-          <span className="brand-icon">n</span>Nexflow<span className="brand-sub">CRM</span>
+          <span className="brand-icon">n</span>
+          <span className="brand-word">Nexflow</span>
+          <span className="brand-sub">CRM</span>
         </a>
+        <button
+          className="nav-collapse"
+          aria-label={navCollapsed ? 'Utvid sidemenyen' : 'Minimer sidemenyen'}
+          title={navCollapsed ? 'Utvid sidemenyen' : 'Minimer sidemenyen'}
+          onClick={() => setNavCollapsed((value) => !value)}
+        >
+          {navCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+        </button>
         <nav
           ref={navRef}
           id="workspace-menu"
@@ -671,13 +744,18 @@ export default function App() {
           </div>
           {visiblePages.map((item) => (
             <Fragment key={item.id}>
+              {item.id === 'overview' && <div className="nav-caption">ARBEIDSDAGEN</div>}
+              {item.id === 'orders' && <div className="nav-caption">SALG OG DIALOG</div>}
+              {item.id === 'discovery' && <div className="nav-caption">ARBEIDSOMRÅDE</div>}
               <button
+                title={item.label}
                 data-tour-page={item.id}
                 className={cn('nav-item', view === item.id && 'active')}
                 aria-current={view === item.id ? 'page' : undefined}
                 onClick={() => {
                   setReportOrigin('')
                   setCustomerTarget(null)
+                  setOrderTarget(null)
                   setMeetingFocus('')
                   setView(item.id)
                   if (item.id === 'queues' || item.id === 'customers')
@@ -699,6 +777,15 @@ export default function App() {
           ))}
         </nav>
         <div className="console-header-tools">
+          <button
+            className="console-tool"
+            aria-label={appearance.theme === 'dark' ? 'Bytt til lyst tema' : 'Bytt til mørkt tema'}
+            title={appearance.theme === 'dark' ? 'Lyst tema' : 'Mørkt tema'}
+            disabled={appearance.saving}
+            onClick={() => appearance.choose(appearance.theme === 'dark' ? 'light' : 'dark')}
+          >
+            {appearance.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
           {!demo && (
             <button
               className="console-tool refresh-tool"
@@ -782,27 +869,7 @@ export default function App() {
               <h1>
                 {view === 'overview' ? 'Oversikt' : navigation.find((n) => n.id === view)?.label}
               </h1>
-              <p>
-                {view === 'overview'
-                  ? 'Aktivitet og neste steg i prosjektet.'
-                  : view === 'leads'
-                    ? 'Søk, prioriter og følg opp kontaktene i prosjektet.'
-                    : view === 'queues'
-                      ? 'Velg en ringeliste og arbeid gjennom kontaktene i rekkefølge.'
-                      : view === 'discovery'
-                        ? 'Finn nye bedrifter i Oslo og fyll Cold-køen automatisk.'
-                        : view === 'customers'
-                          ? 'Kontaktinformasjon, salgsfremdrift og historikk.'
-                          : view === 'meetings'
-                            ? 'Bookede møter og kvalifisering for gjeldende prosjekt.'
-                            : view === 'sales'
-                              ? 'Følg salgene og opptjeningen din, hele veien.'
-                              : view === 'reports'
-                                ? 'Aktivitet, salgsutvikling og fordeling i prosjektet.'
-                                : view === 'tasks'
-                                  ? 'Planlegg neste steg og følg opp kontaktene i tide.'
-                                  : 'Velg prosjekt og se hvilke arbeidsområder du har tilgang til.'}
-              </p>
+              <p>{descriptions[view]}</p>
             </div>
             <div className="heading-actions">
               <span className={cn('connection', !online && 'offline')}>
@@ -880,6 +947,123 @@ export default function App() {
             </div>
           ) : (
             <>
+              {appearance.error && view !== 'settings' && (
+                <p role="alert" className="form-error">
+                  {appearance.error}
+                </p>
+              )}
+              <Suspense
+                fallback={
+                  <p className="empty-state" role="status" data-workspace-loading>
+                    Åpner arbeidsområdet…
+                  </p>
+                }
+              >
+                {view === 'orders' && operator && (
+                  <OrdersWorkspace
+                    key={projectId}
+                    projectId={projectId}
+                    role={project.role}
+                    demo={demo}
+                    leads={leads}
+                    initialOrderId={orderTarget?.project === projectId ? orderTarget.id : undefined}
+                    onLead={(id) => openCustomer(projectId, id)}
+                  />
+                )}
+                {view === 'products' && (
+                  <ProductCatalog
+                    key={projectId}
+                    projectId={projectId}
+                    role={project.role}
+                    demo={demo}
+                    leads={leads}
+                    onChanged={() => {
+                      if (demo) {
+                        void commerceRequest<CatalogProduct[]>(projectId, true, '/catalog')
+                          .then((items) => setProducts(items.filter((item) => item.active)))
+                          .catch((e) => setError(e.message))
+                      } else void refresh().catch((e) => setError(e.message))
+                    }}
+                  />
+                )}
+                {view === 'inbox' && operator && (
+                  <ConversationInbox
+                    key={projectId}
+                    projectId={projectId}
+                    role={project.role}
+                    demo={demo}
+                    leads={leads}
+                    onLead={(id) => openCustomer(projectId, id)}
+                  />
+                )}
+                {view === 'calendar' && operator && (
+                  <ActivityCalendar
+                    key={projectId}
+                    projectId={projectId}
+                    role={project.role}
+                    demo={demo}
+                    userId={userId}
+                    leads={leads}
+                    meetings={meetings}
+                    demoFollowUps={demoTasks}
+                    onOrders={openOrder}
+                    setDemoFollowUps={setDemoTasks}
+                    onLead={(id) => openCustomer(projectId, id)}
+                    onCreateMeeting={() => {
+                      setPickQuery('')
+                      setModal('pick-meeting')
+                    }}
+                  />
+                )}
+                {view === 'statistics' && operator && (
+                  <PersonalStatistics
+                    key={projectId}
+                    projectId={projectId}
+                    role={project.role}
+                    demo={demo}
+                    userId={userId}
+                    demoSales={sales}
+                    demoCalls={demoHistory}
+                    onLead={(id) => openCustomer(projectId, id)}
+                  />
+                )}
+                {view === 'map' && operator && (
+                  <CustomerMap
+                    key={projectId}
+                    leads={leads}
+                    onLead={(id) => openCustomer(projectId, id)}
+                  />
+                )}
+                {view === 'settings' && (
+                  <WorkspaceSettings
+                    {...appearance}
+                    demo={demo}
+                    onTour={() => replayTour(true)}
+                    onProjects={() => setView('projects')}
+                  />
+                )}
+                {view === 'overview' && operator && (
+                  <>
+                    <DayFollowUp
+                      key={'attention:' + projectId}
+                      projectId={projectId}
+                      demo={demo}
+                      leads={leads}
+                      onCustomer={(id) => openCustomer(projectId, id)}
+                      onOrders={() => setView('orders')}
+                    />
+                    <SalesDayActivity
+                      key={projectId}
+                      projectId={projectId}
+                      role={project.role}
+                      demo={demo}
+                      userId={userId}
+                      demoSales={sales}
+                      demoCalls={demoHistory}
+                    />
+                  </>
+                )}
+              </Suspense>
               {operator &&
                 (view === 'queues' || (demo && openedWorkspaces.queues === projectId)) && (
                   <div hidden={view !== 'queues'}>
@@ -926,6 +1110,7 @@ export default function App() {
                       </button>
                     )}
                     <CustomerWorkspace
+                      onOrder={openOrder}
                       active={view === 'customers'}
                       target={customerTarget}
                       demoTasks={demoTasks}
@@ -1293,16 +1478,7 @@ export default function App() {
               <Badge status={selected.status} />
               <span className="badge">{selected.kind.toUpperCase()}</span>
             </div>
-            <div className="research-box">
-              <span>
-                <Sparkles size={16} />
-                Samtalegrunnlag {demo && '· eksempel'}
-              </span>
-              <p>
-                {selected.summary ||
-                  'Ingen oppsummering tilgjengelig ennå. Bekreft behov og beslutningstaker i samtalen.'}
-              </p>
-            </div>
+            <LeadBrief lead={selected} />
             {selected.kind === 'b2b' && <BusinessFacts info={selected.enrichment || {}} compact />}
             {operator && (
               <CallHistory

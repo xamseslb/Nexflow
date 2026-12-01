@@ -39,8 +39,8 @@
 }
 .cq-filters button:hover,
 .cq-filters button[aria-pressed='true'] {
-  background: #edf2fb;
-  color: #204eab;
+  background: var(--info-soft);
+  color: var(--info);
 }
 .cq-row {
   display: grid;
@@ -50,10 +50,10 @@
   padding: 20px;
 }
 .cq-row + .cq-row {
-  border-top: 1px solid #e5e9ef;
+  border-top: 1px solid var(--line);
 }
 .cq-row:hover {
-  background: #fbfcfd;
+  background: var(--surface);
 }
 .cq-mark,
 .cq-monogram {
@@ -71,22 +71,22 @@
   font-weight: 600;
 }
 .cq-hot {
-  color: #9d4024;
+  color: var(--danger);
 }
 .cq-mark.cq-hot {
-  background: #fbede7;
+  background: var(--warning-soft);
 }
 .cq-cold {
-  color: #27568d;
+  color: var(--info);
 }
 .cq-mark.cq-cold {
-  background: #eaf1fb;
+  background: var(--info-soft);
 }
 .cq-winback {
-  color: #684588;
+  color: var(--purple);
 }
 .cq-mark.cq-winback {
-  background: #f2edf8;
+  background: var(--purple-soft);
 }
 .cq-title {
   min-width: 0;
@@ -144,12 +144,12 @@
   font-size: 14px;
 }
 .cq-alert {
-  color: #812b2b;
-  background: #fff2f0;
+  color: var(--danger);
+  background: var(--surface);
 }
 .cq-message {
-  color: #21543e;
-  background: #eaf5ed;
+  color: var(--ink);
+  background: var(--success-soft);
 }
 .cq-shell > .cq-alert,
 .cq-shell > .cq-message {
@@ -176,9 +176,9 @@
   width: 100%;
   min-width: 0;
   min-height: 42px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
-  border: 1px solid #b8c2cf;
+  border: 1px solid var(--line);
   border-radius: 7px;
   padding: 8px 10px;
   font: inherit;
@@ -192,7 +192,7 @@
 }
 .cq-form input[type='radio'],
 .cq-form input[type='checkbox'] {
-  accent-color: #2459c4;
+  accent-color: var(--info);
   width: 16px;
   height: 16px;
 }
@@ -212,8 +212,8 @@
   cursor: pointer;
 }
 .cq-category-options label:has(:checked) {
-  border-color: #2459c4;
-  box-shadow: 0 0 0 1px #2459c4 inset;
+  border-color: var(--info-border);
+  box-shadow: 0 0 0 1px var(--info) inset;
 }
 .cq-category-options small {
   width: 100%;
@@ -251,7 +251,7 @@
   padding: 8px 3px;
   gap: 10px;
   min-height: 44px;
-  border-bottom: 1px solid #e5e9ef;
+  border-bottom: 1px solid var(--line);
 }
 .cq-choices small {
   color: var(--ink-muted);
@@ -269,8 +269,8 @@
   overflow-wrap: anywhere;
 }
 .cq-monogram {
-  background: #eaf1fb;
-  color: #234a86;
+  background: var(--info-soft);
+  color: var(--info);
   font-size: 22px;
   font-weight: 600;
   flex-shrink: 0;
@@ -300,7 +300,7 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #f7f9fc;
+  background: var(--surface);
 }
 .cq-result {
   border-top: 1px solid var(--line);
@@ -314,15 +314,15 @@
 .cq-outcomes button {
   min-height: 39px;
   border-radius: 7px;
-  border: 1px solid #bbc7d5;
+  border: 1px solid var(--line);
   gap: 4px;
   padding: 4px 10px;
   font-size: 14px;
 }
 .cq-outcomes button[aria-pressed='true'] {
-  background: #edf2fb;
-  border-color: #2459c4;
-  color: #204eab;
+  background: var(--info-soft);
+  border-color: var(--info-border);
+  color: var(--info);
 }
 .cq-back {
   gap: 6px;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { request } from '@/lib/api'
+import { shortText } from '@/lib/leadBrief'
 
 export type CallEntry = {
   id: string
@@ -21,6 +22,7 @@ const outcomes: Record<string, string> = {
 export const callOutcomeLabel = (outcome: string) => outcomes[outcome] || outcome
 
 function Entry({ entry }: { entry: CallEntry }) {
+  const preview = shortText(entry.note, 160)
   return (
     <div>
       <strong>{callOutcomeLabel(entry.outcome)}</strong>
@@ -32,8 +34,14 @@ function Entry({ entry }: { entry: CallEntry }) {
         })}
       </time>
       <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-        {entry.note || 'Ingen notater registrert.'}
+        {preview || 'Ingen notater registrert.'}
       </p>
+      {preview && preview !== entry.note.replace(/\s+/g, ' ').trim() && (
+        <details>
+          <summary>Les hele notatet</summary>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{entry.note}</p>
+        </details>
+      )}
     </div>
   )
 }
@@ -67,6 +75,7 @@ export function CallHistory({
     return () => controller.abort()
   }, [demo, projectId, leadId])
   const history = demoEntries ?? entries
+  if (history?.length === 0 && !error) return null
   return (
     <section className="lead-activity">
       <h3>

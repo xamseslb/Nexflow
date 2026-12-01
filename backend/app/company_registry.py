@@ -56,7 +56,15 @@ def public_facts(info):
             except (SiteUnavailable, ValueError, UnicodeError):
                 continue
             result["website_phones"].append(
-                {"phone": normal_phone(item["phone"]), "source_url": source}
+                {
+                    "phone": normal_phone(item["phone"]),
+                    "source_url": source,
+                    **{
+                        key: " ".join(item[key].split())[:120]
+                        for key in ("contact_name", "contact_role")
+                        if isinstance(item.get(key), str) and item[key].strip()
+                    },
+                }
             )
     return result
 

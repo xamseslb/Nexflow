@@ -21,7 +21,8 @@ test('customer record links a completed call to a manual manager review', async 
   await expect(example.getByRole('link', { name: 'www.bouvet.no' })).toBeVisible()
   await expect(example).toContainText('Årsregnskap 2025')
   await example.getByRole('button', { name: 'Lukk' }).click()
-  const business = page.getByRole('region', { name: 'Bedriftsopplysninger' })
+  const business = page.locator('.customer-detail details.business-facts')
+  await business.locator('summary').click()
   await expect(
     business.locator('dl > div').filter({ hasText: 'Ansatte' }).locator('dd'),
   ).toHaveText('12')

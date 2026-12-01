@@ -108,6 +108,42 @@ async function setup(page: Page, role = 'admin', metadata: Record<string, unknow
       return route.fulfill({ json: [] })
     }
     if (path.endsWith('/products') || path.endsWith('/meetings')) return route.fulfill({ json: [] })
+    if (path.endsWith('/orders'))
+      return route.fulfill({
+        json: {
+          items: [],
+          total: 0,
+          limit: 2,
+          offset: 0,
+          summary: { total: 0, confirmed: 0, awaiting: 0, overdue: 0 },
+        },
+      })
+    if (path.endsWith('/activity-statistics'))
+      return route.fulfill({
+        json: {
+          totals: {
+            user_id: seller,
+            name: 'Alex Test',
+            calls: 0,
+            answered: 0,
+            sales: 0,
+            revenue_ore: 0,
+            orders: 0,
+            confirmed_orders: 0,
+            answer_rate: null,
+            sales_per_answer: null,
+            talk_seconds: null,
+            work_seconds: null,
+          },
+          leaderboard: [],
+          active_days: 0,
+          generated_at: new Date().toISOString(),
+          days: [],
+          hours: Array.from({ length: 24 }, (_, hour) => ({ hour, calls: 0 })),
+          definitions: {},
+          telephony_connected: false,
+        },
+      })
     if (path.endsWith('/sales'))
       return route.fulfill({
         json: [

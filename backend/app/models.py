@@ -204,6 +204,14 @@ class Product(Record, Scoped, Base):
     hub_bps: Mapped[int] = mapped_column(Integer)
     seller_bps: Mapped[int] = mapped_column(Integer)
     rule_version: Mapped[int] = mapped_column(Integer, default=1)
+    # Catalog details are copied to an order when it is created. Later edits must
+    # never rewrite the agreed price or product description on an existing order.
+    sku: Mapped[str] = mapped_column(String(80), server_default="")
+    description: Mapped[str] = mapped_column(Text, server_default="")
+    category: Mapped[str] = mapped_column(String(100), server_default="")
+    billing_interval: Mapped[str] = mapped_column(String(20), server_default="one_time")
+    price_includes_vat: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    active: Mapped[bool] = mapped_column(Boolean, server_default="true")
 
 
 class Sale(Record, Scoped, Base):

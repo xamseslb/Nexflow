@@ -50,7 +50,7 @@ def test_queue_access_and_atomic_moves(calling):
     engine, pid, _, manager, seller, cold, hot, lead_id = calling
     with as_user(engine, seller) as db:
         assert [q["id"] for q in lists(pid, db)] == [cold]
-        assert [l["id"] for l in list_leads(pid, cold, db)] == [lead_id]
+        assert [lead["id"] for lead in list_leads(pid, cold, db)] == [lead_id]
         with pytest.raises(HTTPException) as exc:
             list_leads(pid, hot, db)
         assert exc.value.status_code == 404

@@ -183,13 +183,29 @@ def website_data(homepage):
         summary = summarize(body)
         phones, links = contacts(body, url)
         partial = False
+        ambiguous = set()
         for link in links:
             try:
                 source, html = read_page(site_url(link), deadline, origin=urlsplit(url).netloc)
                 found, _ = contacts(html, source)
                 for item in found:
-                    if item["phone"] not in {p["phone"] for p in phones}:
+                    previous = next((p for p in phones if p["phone"] == item["phone"]), None)
+                    if previous is None:
                         phones.append(item)
+                    elif item["phone"] in ambiguous:
+                        continue
+                    elif any(
+                        previous.get(key) and item.get(key) and previous[key] != item[key]
+                        for key in ("contact_name", "contact_role")
+                    ):
+                        # Contradictory pages do not establish a unique person.
+                        ambiguous.add(item["phone"])
+                        previous.pop("contact_name", None)
+                        previous.pop("contact_role", None)
+                    elif not previous.get("contact_name") and not previous.get("contact_role"):
+                        # The contact page may identify a number first found in
+                        # the homepage footer. Retain the page supplying that evidence.
+                        previous.update(item)
             except (SiteUnavailable, httpx.HTTPError, OSError, ValueError):
                 partial = True
         return {

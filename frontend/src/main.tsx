@@ -8,6 +8,7 @@ import './workspace.css'
 import './console.css'
 import './nexflow.css'
 import './reporting.css'
+import './theme.css'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

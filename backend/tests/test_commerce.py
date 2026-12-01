@@ -1,0 +1,382 @@
+"""Financial snapshots, lifecycle concurrency and tenant isolation for commerce."""
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from threading import Barrier
+from uuid import uuid4
+
+import pytest
+from db_helpers import as_user
+from fastapi import HTTPException
+from pydantic import ValidationError
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
+
+from app.commerce import (
+    add_message,
+    create_order,
+    create_product,
+    order_detail,
+    page_orders,
+    transition_order,
+    update_order,
+    update_product,
+)
+from app.commerce_models import Order, OrderMessage
+from app.commerce_schemas import (
+    CatalogCreate,
+    CatalogPatch,
+    MessageCreate,
+    OrderCreate,
+    OrderPatch,
+    OrderTransition,
+)
+from app.models import Membership, Product, Project, Sale
+
+
+@pytest.fixture
+def commerce_data(tenant_data):
+    engine, users, partners, projects, lead_id = tenant_data
+    products = [uuid4(), uuid4(), uuid4()]
+    with Session(engine) as db, db.begin():
+        for index, product_id in enumerate(products):
+            foreign = index == 2
+            db.add(
+                Product(
+                    id=product_id,
+                    project_id=projects[int(foreign)],
+                    partner_id=partners[int(foreign)],
+                    name=f"Product {index}",
+                    price_ore=10000 + index * 500,
+                    hub_bps=1000,
+                    seller_bps=2000,
+                    billing_interval="monthly" if index == 1 else "one_time",
+                )
+            )
+    return engine, users, projects, lead_id, products
+
+
+def new_order(lead_id, product_id, **extra):
+    return OrderCreate(
+        lead_id=lead_id,
+        items=[{"product_id": product_id, "quantity": 2}],
+        idempotency_key=uuid4(),
+        **extra,
+    )
+
+
+def promote(engine, project, user):
+    with Session(engine) as db, db.begin():
+        db.execute(
+            Membership.__table__.update()
+            .where(Membership.project_id == project, Membership.user_id == user)
+            .values(role="leader")
+        )
+
+
+def test_input_rejects_client_prices_boolean_money_and_undocumented_replies():
+    with pytest.raises(ValidationError):
+        CatalogCreate(name="   ", price_ore=100)
+    with pytest.raises(ValidationError):
+        CatalogCreate(name="Plan", price_ore=True)
+    with pytest.raises(ValidationError):
+        CatalogCreate(name="Plan", price_ore=100, hub_bps=9000, seller_bps=2000)
+    with pytest.raises(ValidationError):
+        MessageCreate(direction="inbound", body="OK", idempotency_key=uuid4())
+    with pytest.raises(ValidationError):
+        OrderCreate(
+            lead_id=uuid4(),
+            items=[{"product_id": uuid4(), "quantity": 1, "unit_price_ore": 1}],
+            idempotency_key=uuid4(),
+        )
+
+
+@pytest.mark.postgres
+def test_price_snapshot_retry_and_separate_recurring_totals(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    body = OrderCreate(
+        lead_id=lead,
+        items=[
+            {"product_id": products[0], "quantity": 2},
+            {"product_id": products[1], "quantity": 3},
+        ],
+        idempotency_key=uuid4(),
+    )
+    with as_user(engine, users[0]) as db:
+        created = create_order(projects[0], body, db)
+        assert created["totals"] == {"one_time": 20000, "monthly": 31500, "yearly": 0}
+    with Session(engine) as db, db.begin():
+        db.get(Product, products[0]).price_ore = 99900
+    with as_user(engine, users[0]) as db:
+        retried = create_order(projects[0], body, db)
+        assert retried["id"] == created["id"]
+        assert retried["items"][0]["unit_price_ore"] == 10000
+        assert db.scalar(select(func.count()).select_from(Sale)) == 0
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        create_order(projects[0], body.model_copy(update={"note": "different request"}), db)
+    assert error.value.status_code == 409
+
+
+@pytest.mark.postgres
+def test_order_rejects_foreign_inactive_and_duplicate_products(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        create_order(projects[0], new_order(lead, products[2]), db)
+    assert error.value.status_code == 422
+    with Session(engine) as db, db.begin():
+        db.get(Product, products[0]).active = False
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        create_order(projects[0], new_order(lead, products[0]), db)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        create_order(
+            projects[0],
+            OrderCreate(
+                lead_id=lead,
+                items=[{"product_id": products[1]}, {"product_id": products[1]}],
+                idempotency_key=uuid4(),
+            ),
+            db,
+        )
+
+
+@pytest.mark.postgres
+def test_orders_and_messages_hidden_from_other_seller_and_partner(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], new_order(lead, products[0]), db)
+        message = add_message(
+            projects[0],
+            order["id"],
+            MessageCreate(direction="internal", body="Private note", idempotency_key=uuid4()),
+            db,
+        )
+    for user in users[1:]:
+        with as_user(engine, user) as db:
+            assert db.get(Order, order["id"]) is None
+            assert db.get(OrderMessage, message["id"]) is None
+    with as_user(engine, users[1]) as db, pytest.raises(HTTPException) as error:
+        order_detail(projects[0], order["id"], db)
+    assert error.value.status_code == 404
+    promote(engine, projects[0], users[1])
+    with as_user(engine, users[1]) as db:
+        assert order_detail(projects[0], order["id"], db)["messages"][0]["body"] == "Private note"
+
+
+@pytest.mark.postgres
+def test_catalog_manager_permissions_and_optimistic_version(commerce_data):
+    engine, users, projects, _, products = commerce_data
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        create_product(projects[0], CatalogCreate(name="Restricted", price_ore=900), db)
+    assert error.value.status_code == 403
+    with pytest.raises(DBAPIError), as_user(engine, users[0]) as db:
+        db.execute(
+            Product.__table__.insert().values(
+                id=uuid4(),
+                project_id=projects[0],
+                partner_id=db.get(Project, projects[0]).partner_id,
+                name="Direct write",
+                price_ore=100,
+                hub_bps=0,
+                seller_bps=0,
+                rule_version=1,
+            )
+        )
+    promote(engine, projects[0], users[1])
+    with as_user(engine, users[1]) as db:
+        updated = update_product(
+            projects[0], products[0], CatalogPatch(expected_version=1, price_ore=12500), db
+        )
+        assert updated["rule_version"] == 2
+    with as_user(engine, users[1]) as db, pytest.raises(HTTPException) as error:
+        update_product(projects[0], products[0], CatalogPatch(expected_version=1, name="stale"), db)
+    assert error.value.status_code == 409
+
+
+@pytest.mark.postgres
+def test_lifecycle_records_evidence_and_never_creates_approved_sale(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], new_order(lead, products[0]), db)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        transition_order(
+            projects[0],
+            order["id"],
+            OrderTransition(version=1, status="completed", evidence="Not a valid shortcut"),
+            db,
+        )
+    for version, state in enumerate(["offered", "customer_confirmed", "completed"], start=1):
+        with as_user(engine, users[0]) as db:
+            result = transition_order(
+                projects[0],
+                order["id"],
+                OrderTransition(version=version, status=state, evidence=f"Documented {state}"),
+                db,
+            )
+            assert result["status"] == state
+            assert result["version"] == version + 1
+    with as_user(engine, users[0]) as db:
+        detail = order_detail(projects[0], order["id"], db)
+        assert len(detail["messages"]) == 3
+        assert all(m["source"] == "workflow" for m in detail["messages"])
+        assert detail["messages"][1]["evidence"] == "Documented customer_confirmed"
+        assert db.scalar(select(func.count()).select_from(Sale)) == 0
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        update_order(projects[0], order["id"], OrderPatch(version=4, note="late edit"), db)
+
+
+@pytest.mark.postgres
+def test_stale_draft_edit_rejected_and_offered_price_database_guard(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], new_order(lead, products[0]), db)
+        update_order(projects[0], order["id"], OrderPatch(version=1, note="Latest"), db)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        update_order(projects[0], order["id"], OrderPatch(version=1, note="Stale"), db)
+    assert error.value.status_code == 409
+    with as_user(engine, users[0]) as db:
+        transition_order(
+            projects[0],
+            order["id"],
+            OrderTransition(version=2, status="offered", evidence="Email archive 001"),
+            db,
+        )
+    with pytest.raises(DBAPIError), as_user(engine, users[0]) as db:
+        row = db.get(Order, order["id"])
+        row.items = [{**row.items[0], "unit_price_ore": 1, "line_total_ore": 2}]
+        row.total_ore = 2
+        row.version += 1
+        db.flush()
+
+
+@pytest.mark.postgres
+def test_messages_idempotent_immutable_and_do_not_accept_order(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    body = MessageCreate(
+        direction="inbound", body="OK", evidence="Recorded email reference", idempotency_key=uuid4()
+    )
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], new_order(lead, products[0]), db)
+        first = add_message(projects[0], order["id"], body, db)
+        retried = add_message(projects[0], order["id"], body, db)
+        assert first["id"] == retried["id"]
+        assert order_detail(projects[0], order["id"], db)["status"] == "draft"
+    with pytest.raises(DBAPIError), as_user(engine, users[0]) as db:
+        db.execute(
+            text("UPDATE hub.order_messages SET body = 'tampered' WHERE id=:id"),
+            {"id": first["id"]},
+        )
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        add_message(
+            projects[0],
+            order["id"],
+            body.model_copy(
+                update={
+                    "occurred_at": datetime.now(timezone.utc) + timedelta(days=1),
+                    "idempotency_key": uuid4(),
+                }
+            ),
+            db,
+        )
+
+
+@pytest.mark.postgres
+def test_summary_covers_full_search_not_page_and_status_filters(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    with as_user(engine, users[0]) as db:
+        for _ in range(3):
+            create_order(
+                projects[0],
+                new_order(lead, products[0], due_at=datetime.now(timezone.utc) - timedelta(days=1)),
+                db,
+            )
+        page = page_orders(db, projects[0], "Test", "draft", 1, 0, "customer", "asc")
+        assert page["total"] == 3
+        assert len(page["items"]) == 1
+        assert page["summary"]["draft"] == page["summary"]["overdue"] == 3
+        none = page_orders(db, projects[0], "%", "", 50, 0)
+        assert none["total"] == 0  # Search treats wildcard characters literally.
+        empty_state = page_orders(db, projects[0], "Test", "completed", 50, 0)
+        assert empty_state["total"] == 0 and empty_state["summary"]["draft"] == 3
+
+
+@pytest.mark.postgres
+def test_simultaneous_retries_create_one_order(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    body = new_order(lead, products[0])
+    barrier = Barrier(2)
+
+    def create(_):
+        with as_user(engine, users[0]) as db:
+            barrier.wait(timeout=10)
+            return create_order(projects[0], body, db)["id"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ids = list(pool.map(create, range(2)))
+    assert ids[0] == ids[1]
+
+
+@pytest.mark.postgres
+def test_paused_project_blocks_new_orders(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    with Session(engine) as db, db.begin():
+        db.get(Project, projects[0]).active = False
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        create_order(projects[0], new_order(lead, products[0]), db)
+    assert error.value.status_code == 409
+
+
+@pytest.mark.postgres
+def test_offered_order_keeps_management_and_can_reschedule_without_changing_prices(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    old_due = datetime.now(timezone.utc) - timedelta(days=1)
+    new_due = datetime.now(timezone.utc) + timedelta(days=2)
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], new_order(lead, products[0], due_at=old_due), db)
+        offered = transition_order(
+            projects[0],
+            order["id"],
+            OrderTransition(version=1, status="offered", evidence="Email archive reference"),
+            db,
+        )
+        assert offered["can_manage"] is True and offered["can_edit"] is False
+        rescheduled = update_order(
+            projects[0],
+            order["id"],
+            OrderPatch(version=2, due_at=new_due, note="Kunden ønsker oppfølging senere"),
+            db,
+        )
+        assert rescheduled["due_at"] == new_due
+        assert rescheduled["items"] == order["items"]
+        assert rescheduled["total_ore"] == order["total_ore"]
+        assert page_orders(db, projects[0], "", "", 50, 0)["summary"]["overdue"] == 0
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        update_order(
+            projects[0],
+            order["id"],
+            OrderPatch(version=3, items=[{"product_id": products[1], "quantity": 1}]),
+            db,
+        )
+    assert error.value.status_code == 409
+    with Session(engine) as db, db.begin():
+        db.get(Project, projects[0]).active = False
+    with as_user(engine, users[0]) as db:
+        assert order_detail(projects[0], order["id"], db)["can_manage"] is False
+
+
+@pytest.mark.postgres
+def test_mixed_tax_basis_rejected_on_create_and_draft_edit(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    with Session(engine) as db, db.begin():
+        db.get(Product, products[1]).price_includes_vat = False
+    mixed = [{"product_id": products[0], "quantity": 1}, {"product_id": products[1], "quantity": 1}]
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        create_order(
+            projects[0], OrderCreate(lead_id=lead, items=mixed, idempotency_key=uuid4()), db
+        )
+    assert error.value.status_code == 422
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], new_order(lead, products[0]), db)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        update_order(projects[0], order["id"], OrderPatch(version=1, items=mixed), db)
+    assert error.value.status_code == 422

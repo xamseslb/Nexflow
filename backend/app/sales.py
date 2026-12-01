@@ -21,7 +21,9 @@ def products(project_id: UUID, db: Session = Db):
     project_access(db, project_id)
     return [
         {"id": p.id, "name": p.name, "price_ore": p.price_ore}
-        for p in db.scalars(select(Product).where(Product.project_id == project_id))
+        for p in db.scalars(
+            select(Product).where(Product.project_id == project_id, Product.active.is_(True))
+        )
     ]
 
 
@@ -83,10 +85,14 @@ def register_sale(project_id: UUID, body: SaleCreate, db: Session = Db):
     ):
         raise HTTPException(409, "Reserver leadet før salg registreres")
     product = db.scalar(
-        select(Product).where(Product.id == body.product_id, Product.project_id == project_id)
+        select(Product)
+        .where(Product.id == body.product_id, Product.project_id == project_id)
+        .with_for_update()
     )
     if not product:
         raise HTTPException(404, "Produktet finnes ikke i prosjektet")
+    if not product.active:
+        raise HTTPException(409, "Produktet er arkivert og kan ikke selges")
     # Store both the amounts and the rule used so later price changes cannot alter history.
     allocation = allocate(product.price_ore, product.hub_bps, product.seller_bps)
     sale = Sale(

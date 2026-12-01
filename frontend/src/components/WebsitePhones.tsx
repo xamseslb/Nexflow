@@ -1,4 +1,5 @@
-export type WebsitePhone = { phone: string; source_url: string }
+import { websitePhones, phoneDescription, type WebsitePhone } from '@/lib/leadBrief'
+export type { WebsitePhone } from '@/lib/leadBrief'
 
 export function WebsitePhones({
   phones,
@@ -11,19 +12,7 @@ export function WebsitePhones({
   checked?: string | null
   onChoose?: (phone: string) => void
 }) {
-  const items = (Array.isArray(phones) ? phones : []).filter((p) => {
-    try {
-      const url = new URL(p.source_url)
-      return (
-        /^\+47[2-9]\d{7}$/.test(p.phone) &&
-        url.protocol === 'https:' &&
-        !url.username &&
-        !url.password
-      )
-    } catch {
-      return false
-    }
-  })
+  const items = websitePhones(phones)
   if (!status && !items.length) return null
   const stamp =
     checked && Number.isFinite(Date.parse(checked))
@@ -39,6 +28,7 @@ export function WebsitePhones({
             {items.map((p) => (
               <li key={p.phone}>
                 <strong>{p.phone}</strong>
+                <small>{phoneDescription(p, items.length)}</small>
                 {' · '}
                 <a href={p.source_url} target="_blank" rel="noopener noreferrer">
                   Se kilde

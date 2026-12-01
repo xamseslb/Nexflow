@@ -1,4 +1,5 @@
 import { BusinessFacts } from './BusinessFacts'
+import { LeadBrief } from './LeadBrief'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -8,7 +9,6 @@ import {
   CornerUpLeft,
   Flame,
   ListFilter,
-  MapPin,
   Phone,
   Plus,
   RotateCcw,
@@ -494,19 +494,7 @@ export function CallQueues({
                         </p>
                       </div>
                     </div>
-                    <div className="cq-contact-meta">
-                      <span>
-                        <Phone />
-                        {session.lead.phone}
-                      </span>
-                      {session.lead.city && (
-                        <span>
-                          <MapPin />
-                          {session.lead.city}
-                        </span>
-                      )}
-                    </div>
-                    {session.lead.summary && <p className="cq-summary">{session.lead.summary}</p>}
+                    <LeadBrief lead={session.lead} />
                     {session.lead.kind === 'b2b' && (
                       <BusinessFacts info={session.lead.enrichment || {}} compact />
                     )}

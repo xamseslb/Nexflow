@@ -19,6 +19,8 @@ import { Dialog } from '@/components/ui/dialog'
 import type { CallEntry } from '@/components/CallHistory'
 import { meetingOutcomeLabel } from './MeetingActions'
 import { BusinessFacts } from './BusinessFacts'
+import { LeadBrief } from './LeadBrief'
+import { CustomerOrders } from './commerce/CustomerOrders'
 import bouvetExample from '@/lib/bouvet-example.json'
 import './customer.css'
 
@@ -53,6 +55,7 @@ type Props = {
   leads: Lead[]
   role: string
   onLead: (lead: Lead) => void
+  onOrder?: (id: string) => void
   sales?: Sale[]
   meetings?: Meeting[]
   demoCalls?: Record<string, CallEntry[]>
@@ -110,6 +113,7 @@ export function CustomerWorkspace({
   leads,
   role,
   onLead,
+  onOrder,
   sales = [],
   meetings = [],
   demoCalls = {},
@@ -438,15 +442,8 @@ export function CustomerWorkspace({
                     <ArrowUpRight />
                   </Button>
                 </header>
+                <LeadBrief lead={profile.lead} />
                 <dl className="customer-facts">
-                  <div>
-                    <dt>Kontaktperson</dt>
-                    <dd>{profile.lead.contact || 'Ikke oppgitt'}</dd>
-                  </div>
-                  <div>
-                    <dt>Telefon</dt>
-                    <dd>{profile.lead.phone}</dd>
-                  </div>
                   <div>
                     <dt>Organisasjonsnummer</dt>
                     <dd>
@@ -456,7 +453,7 @@ export function CustomerWorkspace({
                   </div>
                 </dl>
                 {profile.lead.kind === 'b2b' && (
-                  <BusinessFacts info={profile.lead.enrichment || {}} />
+                  <BusinessFacts info={profile.lead.enrichment || {}} compact />
                 )}
                 <section className="customer-stage">
                   <div>
@@ -600,6 +597,15 @@ export function CustomerWorkspace({
                     ))}
                     {!profile.sales.length && (
                       <p className="customer-muted">Ingen registrerte salg å vise.</p>
+                    )}
+                    {onOrder && (
+                      <CustomerOrders
+                        projectId={projectId}
+                        leadId={profile.lead.id}
+                        demo={demo}
+                        active={active}
+                        onOpenOrder={onOrder}
+                      />
                     )}
                   </section>
                 </div>

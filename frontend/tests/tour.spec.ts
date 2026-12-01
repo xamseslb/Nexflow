@@ -12,15 +12,22 @@ test('complete walkthrough follows the actual workspace menu from overview to re
   const tour = page.getByRole('dialog', { name: 'Omvisning i Nexflow' })
   const pages = [
     ['Oversikt', 'Les leadstatusen'],
+    ['Min statistikk', 'Dine tall og ledertavlen'],
     ['Ringeliste', 'Bytt mellom tavle og liste'],
     ['Ringekøer', 'Velg type ringekø'],
     ['Kunder', 'Se et ekte bedriftsoppslag'],
+    ['Kart', 'Velg sted og kunde'],
+    ['Ordre', 'Opprett en ordre'],
+    ['Samtaler innboks', 'Hold dialogen samlet'],
+    ['Kalender', 'Naviger i kalenderen'],
+    ['Produkter', 'Finn riktig produkt'],
     ['Finn bedrifter', 'Velg hvem systemet skal finne'],
     ['Møter', 'Book et møte'],
     ['Salg og opptjening', 'Registrer et salg'],
     ['Prosjekter', 'Les prosjektkortet'],
     ['Oppfølging', 'Sett fristen'],
     ['Rapporter', 'Se utviklingen over tid'],
+    ['Innstillinger', 'Velg mørkt eller lyst tema'],
   ]
   async function chooseDestination(name: string) {
     const hint = page.getByRole('complementary', { name: 'Neste side i omvisningen' })

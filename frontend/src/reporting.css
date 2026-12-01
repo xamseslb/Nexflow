@@ -1,10 +1,10 @@
 .report-switch {
   display: inline-flex;
   gap: 4px;
-  border: 1px solid #d9e1df;
+  border: 1px solid var(--line);
   padding: 4px;
   border-radius: 9px;
-  background: #eaf0ed;
+  background: var(--surface-raised);
   margin: 0 0 20px;
 }
 .report-switch button {
@@ -12,11 +12,11 @@
   padding: 6px 16px;
   border-radius: 6px;
   font-size: 14px;
-  color: #43564f;
+  color: var(--ink-muted);
 }
 .report-switch button[aria-pressed='true'] {
-  background: #fff;
-  color: #163c32;
+  background: var(--surface);
+  color: var(--ink);
   font-weight: 650;
   box-shadow: 0 1px 3px #142e231c;
 }
@@ -37,7 +37,7 @@
 .analysis-panel p {
   font-size: 13px;
   line-height: 1.55;
-  color: #52665e;
+  color: var(--ink-muted);
   margin-top: 4px;
 }
 .analysis-heading .report-filters {
@@ -57,8 +57,8 @@
   gap: 16px;
 }
 .analysis-panel {
-  background: #fff;
-  border: 1px solid #d8e1dd;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: clamp(16px, 1.6vw, 26px);
   min-width: 0;
@@ -74,7 +74,7 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 16px 0 18px;
-  border-bottom: 1px solid #dbe2df;
+  border-bottom: 1px solid var(--line);
 }
 .metric-strip button {
   display: flex;
@@ -87,7 +87,7 @@
   border-bottom: 3px solid transparent;
 }
 .metric-strip button span {
-  color: #52645e;
+  color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.3;
 }
@@ -98,12 +98,12 @@
   font-variant-numeric: tabular-nums;
 }
 .metric-strip button[aria-pressed='true'] {
-  background: #eaf5ef;
-  border-color: #26735c;
+  background: var(--success-soft);
+  border-color: var(--success-border);
 }
 .metric-strip button:hover,
 .status-list button:hover {
-  background: #f2f6f4;
+  background: var(--surface-raised);
 }
 .trend-readout {
   display: flex;
@@ -112,10 +112,10 @@
   gap: 8px;
   margin: 4px 0 16px;
   font-size: 13px;
-  color: #495e55;
+  color: var(--ink-muted);
 }
 .trend-readout strong {
-  color: #14382d;
+  color: var(--ink);
   font-size: 19px;
   font-variant-numeric: tabular-nums;
 }
@@ -124,7 +124,7 @@
   align-items: center;
   gap: 4px;
   margin-left: auto;
-  color: #155d4b;
+  color: var(--ink);
   min-height: 34px;
   font-weight: 600;
 }
@@ -141,7 +141,7 @@
   align-items: flex-end;
   justify-content: space-between;
   font-size: 11px;
-  color: #52675e;
+  color: var(--ink-muted);
   line-height: 1;
 }
 .trend-plot {
@@ -163,15 +163,15 @@
   margin: 0;
 }
 .trend-plot:focus-within {
-  outline: 2px solid #147861;
+  outline: 2px solid var(--success-border);
   outline-offset: 4px;
 }
 .trend-point {
   position: absolute;
   width: 9px;
   height: 9px;
-  background: #125e4b;
-  border: 2px solid white;
+  background: var(--inverse-surface);
+  border: 2px solid var(--line);
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
@@ -180,7 +180,7 @@
   display: flex;
   justify-content: space-between;
   gap: 4px;
-  color: #52675e;
+  color: var(--ink-muted);
   font-size: 11px;
 }
 .pipeline-total {
@@ -192,7 +192,7 @@
 }
 .pipeline-total small {
   font-size: 13px;
-  color: #53665f;
+  color: var(--ink-muted);
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -202,22 +202,22 @@
   gap: 2px;
   border-radius: 4px;
   overflow: hidden;
-  background: #edf1ef;
+  background: var(--surface-raised);
 }
 .status-panel [data-stage='new'] {
-  background: #50839c;
+  background: var(--info-strong);
 }
 .status-panel [data-stage='callback'] {
-  background: #c99145;
+  background: var(--warning-strong);
 }
 .status-panel [data-stage='meeting'] {
-  background: #8377a8;
+  background: var(--line);
 }
 .status-panel [data-stage='sold'] {
-  background: #398670;
+  background: var(--success-strong);
 }
 .status-panel [data-stage='declined'] {
-  background: #96a09c;
+  background: var(--line);
 }
 .status-list {
   margin-top: 14px;
@@ -229,8 +229,8 @@
   align-items: center;
   gap: 8px;
   min-height: 39px;
-  border-bottom: 1px solid #e8eeea;
-  color: #223f35;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
   text-align: left;
   font-size: 13px;
 }
@@ -243,7 +243,7 @@
   text-align: right;
 }
 .status-list button small {
-  color: #617168;
+  color: var(--ink-muted);
 }
 .sales-insight {
   display: grid;
@@ -253,11 +253,11 @@
 }
 .sales-insight > div + div {
   padding-left: 20px;
-  border-left: 1px solid #dbe3df;
+  border-left: 1px solid var(--line);
 }
 .sales-insight h2 {
   font-size: 14px;
-  color: #4b5f55;
+  color: var(--ink-muted);
 }
 .sales-insight strong {
   display: block;
@@ -286,17 +286,17 @@
   right: 6px;
   top: 50%;
   transform: translateY(-50%);
-  color: #42755e;
+  color: var(--success);
 }
 .pf-record-link:hover {
-  background: #edf5ef;
+  background: var(--success-soft);
 }
 .pf-record-link strong,
 .record-name {
-  color: #185c49;
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: #9cb9aa;
+  text-decoration-color: var(--line);
 }
 .record-back {
   margin-bottom: 12px;
@@ -307,7 +307,7 @@
   width: 100%;
 }
 .day-appointment:hover {
-  background: #f3f7f4;
+  background: var(--surface);
 }
 .day-appointment > svg {
   margin-left: auto;
@@ -332,7 +332,7 @@
   }
   .sales-insight > div + div {
     border-left: 0;
-    border-top: 1px solid #dbe3df;
+    border-top: 1px solid var(--line);
     padding: 12px 0 0;
   }
   .metric-strip {
@@ -362,7 +362,7 @@
 
 .customer-event summary {
   cursor: pointer;
-  color: #235d48;
+  color: var(--ink);
   padding: 6px 0;
   font-size: 14px;
   font-weight: 600;

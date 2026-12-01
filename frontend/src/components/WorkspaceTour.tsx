@@ -254,7 +254,11 @@ function ChapterTour({
   const [cursor, setCursor] = useState<number>(atEnd ? Infinity : 0)
   useLayoutEffect(() => {
     function collect() {
-      const visible = candidates.filter((step) => tourTarget(step.target))
+      // A lazy workspace has a heading before its controls arrive. Wait for the
+      // module so the introduction cannot incorrectly become the only step.
+      const visible = document.querySelector('[data-workspace-loading]')
+        ? []
+        : candidates.filter((step) => tourTarget(step.target))
       setSteps((previous) =>
         previous.length === visible.length && previous.every((step, i) => step === visible[i])
           ? previous

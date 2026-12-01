@@ -2,10 +2,10 @@
   min-width: 0;
   margin-block: 1rem;
   padding: 1rem;
-  border: 1px solid #d7e0dd;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
-  color: #1e302c;
+  background: var(--surface);
+  color: var(--ink);
 }
 .business-facts h3,
 .business-facts summary {
@@ -28,7 +28,7 @@
 }
 .business-facts section,
 .business-facts > dl {
-  border-top: 1px solid #e1e8e5;
+  border-top: 1px solid var(--line);
   margin-top: 0.8rem;
   padding-top: 0.8rem;
 }
@@ -40,7 +40,7 @@
 .business-facts dt,
 .business-facts small {
   font-size: 0.76rem;
-  color: #50615a;
+  color: var(--ink-muted);
 }
 .business-facts small {
   display: block;
@@ -54,7 +54,7 @@
   margin: 0.15rem 0 0;
 }
 .business-facts a {
-  color: #14614c;
+  color: var(--success);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }

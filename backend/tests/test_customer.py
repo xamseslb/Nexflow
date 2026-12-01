@@ -17,7 +17,7 @@ from app.customer import (
     review_flag,
     set_stage,
 )
-from app.models import Call, Lead, Membership, Project
+from app.models import Call, Lead, Membership
 
 
 def test_sold_stage_cannot_be_set_by_profile():

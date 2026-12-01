@@ -2,6 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 from app.config import settings
 from app.models import Base
+from app import commerce_models  # noqa: F401 — register order tables for autogeneration
 
 url = settings().migration_database_url
 if not url:

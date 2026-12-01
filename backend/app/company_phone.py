@@ -1,5 +1,6 @@
 """Conservative extraction of explicitly labelled public business numbers."""
 
+import json
 import re
 from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit
@@ -24,9 +25,14 @@ class ContactPage(HTMLParser):
         self.links = []
         self.phones = []
         self.anchor = None
+        self.structured = []
+        self.json_buffer = None
+        self.phone_labels = {}
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "script" and attrs.get("type", "").lower() == "application/ld+json":
+            self.json_buffer = []
         if tag in {"script", "style", "noscript", "template"}:
             self.hidden.append(tag)
         if self.hidden:
@@ -38,6 +44,12 @@ class ContactPage(HTMLParser):
             self.anchor = [href, ""]
 
     def handle_endtag(self, tag):
+        if tag == "script" and self.json_buffer is not None:
+            try:
+                self.structured.append(json.loads("".join(self.json_buffer)))
+            except (ValueError, RecursionError):
+                pass
+            self.json_buffer = None
         if self.hidden:
             if self.hidden[-1] == tag:
                 self.hidden.pop()
@@ -51,16 +63,69 @@ class ContactPage(HTMLParser):
                 phone = normal_phone(unquote(href[4:]))
                 if phone:
                     self.phones.append(phone)
+                    # Only explicit link labels describe a department. Nearby
+                    # employee headings are deliberately not treated as ownership.
+                    label_key = label.strip().casefold()
+                    departments = {
+                        "sentralbord": "Sentralbord",
+                        "resepsjon": "Resepsjon",
+                        "kundeservice": "Kundeservice",
+                        "salg": "Salg",
+                        "support": "Support",
+                    }
+                    if label_key in departments:
+                        self.phone_labels[phone] = {"contact_role": departments[label_key]}
             self.links.append(tuple(self.anchor))
             self.anchor = None
         if tag in {"p", "div", "li", "tr"}:
             self.lines.append("\n")
 
     def handle_data(self, data):
+        if self.json_buffer is not None:
+            self.json_buffer.append(data)
         if not self.hidden:
             self.lines.append(data)
             if self.anchor:
                 self.anchor[1] += data
+
+
+def contact_labels(documents):
+    """Read identity only from a Person/ContactPoint with its own exact number.
+
+    Do not inherit a company telephone into an employee object. Ambiguous shared
+    numbers are left unassigned instead of guessing which employee will answer.
+    """
+    candidates = {}
+    pending = list(documents)
+    for _ in range(2000):
+        if not pending:
+            break
+        value = pending.pop()
+        if isinstance(value, list):
+            pending.extend(value)
+        elif isinstance(value, dict):
+            pending.extend(value.values())
+            kinds = value.get("@type", [])
+            if isinstance(kinds, str):
+                kinds = [kinds]
+            if not isinstance(kinds, list):
+                continue
+            phone = normal_phone(value.get("telephone"))
+            fields = {}
+            if "Person" in kinds:
+                fields = {"contact_name": value.get("name"), "contact_role": value.get("jobTitle")}
+            elif "ContactPoint" in kinds:
+                fields = {"contact_role": value.get("contactType")}
+            fields = {
+                key: " ".join(item.split())[:120]
+                for key, item in fields.items()
+                if isinstance(item, str) and item.strip()
+            }
+            if phone and fields:
+                candidates.setdefault(phone, []).append(fields)
+    return {
+        phone: rows[0] for phone, rows in candidates.items() if all(row == rows[0] for row in rows)
+    }
 
 
 def contacts(html, url):
@@ -90,4 +155,7 @@ def contacts(html, url):
             and target not in links
         ):
             links.append(target)
-    return [{"phone": p, "source_url": url} for p in dict.fromkeys(page.phones)][:5], links[:2]
+    labels = {**page.phone_labels, **contact_labels(page.structured)}
+    return [
+        {"phone": p, "source_url": url, **labels.get(p, {})} for p in dict.fromkeys(page.phones)
+    ][:5], links[:2]

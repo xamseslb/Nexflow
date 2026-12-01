@@ -23,6 +23,115 @@ const book = step(
 )
 
 const pages: Record<string, Step[]> = {
+  statistics: [
+    step(
+      '.activity-main-tabs',
+      'Dine tall og ledertavlen',
+      'Min statistikk viser dine registreringer. Ledere kan også åpne ledertavlen for å sammenligne aktivitet i prosjektet.',
+    ),
+    step(
+      '.activity-date-controls',
+      'Velg en sammenlignbar periode',
+      'Velg dag, uke eller måned og bla mellom periodene. Datoene følger norsk tid. Svarandel beregnes fra registrerte samtaleutfall.',
+    ),
+    step(
+      '.activity-chart-panel',
+      'Undersøk aktiviteten',
+      'Bytt mellom dager og klokkeslett. Vis tallene i tabell for å lese det samme datagrunnlaget uten diagrammet.',
+    ),
+    step(
+      '.activity-measurements',
+      'Se hva tallene bygger på',
+      'Samtaletid og arbeidstid trenger en tilkoblet tjeneste. Frem til da står de som utilgjengelige. Rådene kommer fra CRM-registreringer.',
+    ),
+  ],
+  map: [
+    step(
+      '.geo-toolbar',
+      'Velg sted og kunde',
+      'Velg en by for å finne kunder som er registrert der. Søk etter kunden og åpne kundekortet direkte fra listen.',
+    ),
+    step(
+      '.geo-map',
+      'Åpne områdekartet',
+      'Vis områdekart laster OpenStreetMap for den valgte byen. Kartet viser området; nøyaktige kundeadresser og leverandørdekning er ikke lagt inn.',
+    ),
+  ],
+  orders: [
+    step(
+      '.commerce-heading',
+      'Opprett en ordre',
+      'Ny ordre starter med en kunde og ett eller flere produkter. Prisene hentes fra katalogen og lagres på ordren. Engangsbeløp, månedlige og årlige priser holdes adskilt.',
+    ),
+    step(
+      '.commerce-toolbar',
+      'Finn tilbudet du skal følge opp',
+      'Søk etter kunde, telefon eller ordrenummer. Filtrer etter status eller forfalt oppfølging. Kolonnevelgeren lar deg tilpasse tabellen.',
+    ),
+    step(
+      '.commerce-table-wrap',
+      'Følg ordren gjennom salget',
+      'Åpne ordren for å se varelinjer, notater og historikk. Registrer tilbud og kundebekreftelse med dokumentasjon. Registrering her sender ingen melding til kunden.',
+    ),
+  ],
+  inbox: [
+    step(
+      '.commerce-heading',
+      'Hold dialogen samlet',
+      'Innboksen samler registrerte meldinger og notater per ordre. Den er koblet til samme ordre som i ordreoversikten.',
+    ),
+    step(
+      '.commerce-toolbar',
+      'Avgrens samtalene',
+      'Søk etter kunden eller bruk statusfilteret. Velg en samtale for å se historikk og registrere et notat eller et kundesvar.',
+    ),
+    step(
+      '.commerce-inbox',
+      'Registrer hva kunden sa',
+      'Notater er interne. Kundesvar og tidligere utsendte tilbud registreres manuelt med tidspunkt og dokumentasjon. En vanlig melding bekrefter ikke ordren automatisk.',
+    ),
+  ],
+  calendar: [
+    step(
+      '.activity-date-controls',
+      'Naviger i kalenderen',
+      'Velg dato eller bla bakover og fremover. I dag tar deg tilbake til dagens dato i norsk tid.',
+    ),
+    step(
+      '.activity-toolbar',
+      'Bytt kalenderoversikt',
+      'Velg måned, uke, dag eller liste. Filtrer på tilbakekallinger, møter eller oppfølging. Ledere kan også vise prosjektets avtaler.',
+    ),
+    step(
+      '.activity-heading',
+      'Planlegg neste steg',
+      'Ny oppfølging oppretter en oppgave på en kunde. Book møte åpner den eksisterende møteflyten med kvalifisering og møteansvarlig.',
+    ),
+  ],
+  products: [
+    step(
+      '.commerce-toolbar',
+      'Finn riktig produkt',
+      'Søk etter navn eller varenummer og filtrer på kategori. Prisene viser om beløpet gjelder en gang, per måned eller per år.',
+    ),
+    step(
+      '.commerce-products',
+      'Les produktvilkårene',
+      'Åpne en produktlinje for beskrivelse og prisopplysninger. En leder kan redigere og arkivere produkter. Gamle ordre beholder prisen de ble opprettet med.',
+    ),
+  ],
+  settings: [
+    step(
+      '[data-tour="appearance"]',
+      'Velg mørkt eller lyst tema',
+      'Velg temaet som passer deg. For innloggede brukere lagres valget på kontoen, mens demonstrasjonen lagrer valget lokalt.',
+    ),
+    step(
+      '.connection-list',
+      'Se tilkoblingene',
+      'Her ser du hvilke eksterne tjenester som gjenstår. CRM-funksjonene kan brukes med manuelle registreringer mens integrasjonene klargjøres.',
+    ),
+  ],
   discovery: [
     step(
       '[data-tour="discovery-settings"]',
@@ -243,6 +352,13 @@ const pages: Record<string, Step[]> = {
 }
 
 const introductions: Record<string, string> = {
+  statistics: 'Følg egne resultater over tid. Tallene viser hva som er registrert i Nexflow.',
+  map: 'Finn kunder etter sted og åpne et områdekart.',
+  orders: 'Her følger du tilbud og ordre fra utkast til kundebekreftelse og fullføring.',
+  inbox: 'Hold notater og kundesvar samlet rundt hver ordre.',
+  calendar: 'Tilbakekallinger, møter og oppfølging vises samlet i kalenderen.',
+  products: 'Produktkatalogen er prisgrunnlaget for nye ordre og salg.',
+  settings: 'Tilpass utseendet og finn informasjon om tilkoblinger og hjelp.',
   leads:
     'Her velger du én kontakt å arbeide med. Bruk søk eller statusfilter, og åpne et leadkort for å forberede samtalen.',
   queues:

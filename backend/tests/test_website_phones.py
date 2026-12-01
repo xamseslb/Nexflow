@@ -6,6 +6,69 @@ from app.company_phone import contacts
 from app.company_registry import company_data, public_facts
 
 
+def test_contact_identity_requires_exact_phone_on_same_person():
+    html = """<a href="tel:22001122">Ring</a><a href="tel:90000000">Salg</a>
+    <script type="application/ld+json">{"@graph":[
+      {"@type":"Person","name":"Ada Eksempel","jobTitle":"Daglig leder","telephone":"22 00 11 22"},
+      {"@type":"Organization","telephone":"90000000","employee":{"@type":"Person","name":"Annen Person","jobTitle":"Direktør"}}
+    ]}</script>"""
+    phones, _ = contacts(html, "https://example.no/kontakt")
+    assert phones[0]["contact_name"] == "Ada Eksempel"
+    assert phones[0]["contact_role"] == "Daglig leder"
+    assert phones[1]["contact_role"] == "Salg"
+    assert "contact_name" not in phones[1]
+    assert public_facts({"website_phones": phones})["website_phones"] == phones
+
+
+def test_ambiguous_people_and_hidden_only_numbers_are_not_assigned():
+    phones, _ = contacts(
+        """<a href="tel:22001122">Ring</a>
+    <script type="application/ld+json">[
+      {"@type":"Person","name":"Ada","telephone":"22001122"},
+      {"@type":"Person","name":"Bo","telephone":"22001122"},
+      {"@type":"Person","name":"Ce","telephone":"90000000"}
+    ]</script>""",
+        "https://example.no/",
+    )
+    assert phones == [{"phone": "+4722001122", "source_url": "https://example.no/"}]
+    # A broken or adversarial JSON-LD value must not break ordinary extraction.
+    phones, _ = contacts(
+        '<script type="application/ld+json">{broken</script><p>Tlf: 22001122</p>',
+        "https://example.no/",
+    )
+    assert phones[0]["phone"] == "+4722001122"
+
+
+def test_contact_page_enriches_existing_homepage_number(monkeypatch):
+    def read(url, deadline, **kwargs):
+        if url.endswith("/kontakt"):
+            return (
+                url,
+                """<a href="tel:22001122">Ring</a><script type="application/ld+json">
+            {"@type":"Person","name":"Ada Eksempel","jobTitle":"Salgssjef","telephone":"22001122"}</script>""",
+            )
+        return url, '<a href="tel:22001122">Ring</a><a href="/kontakt">Kontakt</a>'
+
+    monkeypatch.setattr(company_site, "read_page", read)
+    data = company_site.website_data("https://example.no/")
+    assert len(data["website_phones"]) == 1
+    assert data["website_phones"][0]["contact_role"] == "Salgssjef"
+    assert data["website_phones"][0]["source_url"].endswith("/kontakt")
+
+
+def test_conflicting_contact_pages_keep_number_without_guessing_person(monkeypatch):
+    def read(url, deadline, **kwargs):
+        name = "Ada" if url.endswith("/kontakt") else "Bo"
+        return url, '<a href="/kontakt">Kontakt</a><a href="tel:22001122">Ring</a>' + (
+            '<script type="application/ld+json">'
+            '{"@type":"Person","name":"' + name + '","telephone":"22001122"}</script>'
+        )
+
+    monkeypatch.setattr(company_site, "read_page", read)
+    phones = company_site.website_data("https://example.no/")["website_phones"]
+    assert len(phones) == 1 and "contact_name" not in phones[0]
+
+
 def test_only_explicit_phones_not_org_prices_scripts_or_fax():
     phones, links = contacts(
         """<footer><p>Tlf: <b>455 06 925</b></p>

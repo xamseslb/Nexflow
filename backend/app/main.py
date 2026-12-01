@@ -7,6 +7,8 @@ from sqlalchemy.exc import IntegrityError
 
 from .api import router
 from .booking import router as booking_router
+from .commerce import router as commerce_router
+from .activity_insights import router as activity_insights_router
 from .call_lists import router as call_lists_router
 from .calls import router as calls_router
 from .config import settings
@@ -50,6 +52,8 @@ app.include_router(customer_router)
 app.include_router(meeting_workflow_router)
 app.include_router(call_lists_router)
 app.include_router(discovery_router)
+app.include_router(commerce_router)
+app.include_router(activity_insights_router)
 
 
 @app.middleware("http")

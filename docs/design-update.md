@@ -1,6 +1,6 @@
 ## Gjeldende design for Nexflow
 
-Arbeidsflatene deler typografi, navigasjon og skjemaelementer. På stor skjerm ligger arbeidsområdene i en venstremeny. På mobil kan menyen åpnes med tastatur og lukkes med Escape. Hvit bakgrunn, mørk tekst, grønne handlinger og tabulære tall følger prinsippene i Vyros designsystem. Primærhandlingen på møtesiden starter en booking, mens salgssiden åpner en salgsregistrering. Begge starter med kontaktvalg.
+Arbeidsflatene deler typografi, navigasjon og skjemaelementer. På stor skjerm ligger arbeidsområdene i en venstremeny som kan minimeres. På mobil kan menyen åpnes med tastatur og lukkes med Escape. Mørkt tema er standard, med et lagret lyst alternativ. Nexflows grønne merke beholdes; blå handlinger og tette tabeller følger kundens nye CRM-referanser. Primærhandlingen på møtesiden starter en booking, mens salgssiden åpner en salgsregistrering. Begge starter med kontaktvalg. [Den nye funksjons- og designbeskrivelsen](crm-workspaces.md) skiller observerte funksjoner fra egne tolkninger og utsatte integrasjoner.
 
 Oversikten viser prosjektets nåværende tall. Hver statusrad åpner de tilsvarende kontaktene. I prosjektrapporten kan man velge periode, måltall og dato i kurven. Datotabellen gir de samme tallene i tekst. Bevegelse følger brukerens innstilling for redusert bevegelse.
 

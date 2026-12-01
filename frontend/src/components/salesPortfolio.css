@@ -1,6 +1,6 @@
 .pf-panel {
   margin-bottom: 22px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
@@ -34,7 +34,7 @@
   grid-template-columns: auto repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 12px;
-  background: #f7f9fc;
+  background: var(--surface);
   border-block: 1px solid var(--line);
   padding: 12px 22px;
 }
@@ -52,8 +52,8 @@
   width: 100%;
   min-width: 0;
   min-height: 38px;
-  border: 1px solid #c8d1dd;
-  background: #fff;
+  border: 1px solid var(--line);
+  background: var(--surface);
   color: var(--ink);
   border-radius: 6px;
   padding: 5px 8px;
@@ -69,8 +69,8 @@
   align-items: stretch;
 }
 .pf-total {
-  background: #edf2fc;
-  border-left: 3px solid #3766c5;
+  background: var(--info-soft);
+  border-left: 3px solid var(--info-border);
   display: grid;
   align-content: center;
   gap: 4px;
@@ -143,7 +143,7 @@
 }
 .pf-projects button:hover,
 .pf-sale:hover {
-  background: #f5f8fd;
+  background: var(--surface);
 }
 .pf-projects button span:first-child,
 .pf-projects strong {
@@ -153,13 +153,13 @@
 .pf-track {
   height: 8px;
   border-radius: 3px;
-  background: #eaf0fa;
+  background: var(--info-soft);
   overflow: hidden;
 }
 .pf-track i {
   display: block;
   height: 100%;
-  background: #547ac7;
+  background: var(--info-strong);
 }
 .pf-projects strong {
   text-align: right;
@@ -175,7 +175,7 @@
   gap: 12px;
   padding: 12px 4px;
   text-align: left;
-  border-top: 1px solid #e4e9ef;
+  border-top: 1px solid var(--line);
 }
 .pf-sales > p {
   margin-bottom: 12px;
@@ -204,14 +204,14 @@
   justify-self: start;
   font-size: 12px;
   font-weight: 500;
-  color: #73510f;
-  background: #f9f2df;
+  color: var(--warning);
+  background: var(--warning-soft);
   border-radius: 4px;
   padding: 2px 5px;
 }
 .pf-approved {
-  background: #e5f2e9;
-  color: #23563e;
+  background: var(--success-soft);
+  color: var(--ink);
 }
 .pf-empty {
   border: 1px dashed var(--line);
@@ -324,7 +324,7 @@
 }
 .pf-metrics button:hover,
 .pf-metrics button:focus-visible {
-  background: #eff5f1;
+  background: var(--success-soft);
 }
 .pf-metrics button:focus-visible {
   outline-offset: -3px;
@@ -342,7 +342,7 @@
 }
 .pf-sale .pf-party strong {
   text-decoration: underline;
-  text-decoration-color: #b4c8bf;
+  text-decoration-color: var(--line);
   text-underline-offset: 3px;
 }
 .pf-selection {

@@ -178,9 +178,9 @@ def test_import_review_exclusions_and_idempotency(configured):
             )
         )
         assert len(leads) == 2
-        assert all(l.partner_id == partners[0] for l in leads)
-        ready = next(l for l in leads if l.phone)
-        missing = next(l for l in leads if not l.phone)
+        assert all(lead.partner_id == partners[0] for lead in leads)
+        ready = next(lead for lead in leads if lead.phone)
+        missing = next(lead for lead in leads if not lead.phone)
         assert ready.call_list_id == queue and not ready.review_required
         assert missing.call_list_id is None and missing.review_required
         review_id = db.scalar(
