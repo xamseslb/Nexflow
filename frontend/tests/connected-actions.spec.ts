@@ -178,6 +178,70 @@ async function go(page: Page, name: string) {
   await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
 }
 
+test('phone markers and filters preserve review and blocked states in list and board', async ({
+  page,
+}, testInfo) => {
+  await setup(page)
+  const base = {
+    project_id: 'one',
+    contact: 'Registrert person',
+    kind: 'b2b',
+    status: 'new',
+    priority: 10,
+    industry: 'Bygg',
+    city: 'Oslo',
+    summary: '',
+    blocked: false,
+    enrichment: {},
+    phone: '+4722001122',
+  }
+  const leads = [
+    { ...base, id: 'ready', company: 'Klar bedrift' },
+    { ...base, id: 'missing', company: 'Uten nummer AS', phone: '  ' },
+    {
+      ...base,
+      id: 'suggested',
+      company: 'Nummerforslag AS',
+      phone: '',
+      review_required: true,
+      enrichment: {
+        website_phones: [{ phone: '+4722001133', source_url: 'https://example.no/kontakt' }],
+      },
+    },
+    { ...base, id: 'blocked', company: 'Sperret bedrift', blocked: true },
+  ]
+  await page.route('**/projects/one/leads', (route) => route.fulfill({ json: leads }))
+  await login(page, 'test-only-password')
+  await go(page, 'Ringeliste')
+  await page.getByRole('button', { name: 'Liste', exact: true }).click()
+  const rows = page.locator('button.lead-row')
+  await expect(rows).toHaveCount(4)
+  await expect(rows.filter({ hasText: 'Uten nummer AS' })).toContainText('Mangler telefon')
+  await expect(rows.filter({ hasText: 'Nummerforslag AS' })).toContainText(
+    'Telefon funnet · må godkjennes',
+  )
+  await expect(rows.filter({ hasText: 'Nummerforslag AS' })).toContainText('Må gjennomgås')
+  await expect(rows.filter({ hasText: 'Sperret bedrift' })).toContainText('Sperret')
+  await page.getByLabel('Telefonnummer', { exact: true }).selectOption('found')
+  await expect(rows).toHaveCount(3)
+  await page.getByRole('button', { name: 'Klar til samtale', exact: true }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('Klar bedrift')
+  await page.getByLabel('Telefonnummer', { exact: true }).selectOption('all')
+  await expect(rows).toHaveCount(1)
+  await page.getByRole('button', { name: 'Alle leads', exact: true }).click()
+  await page.getByLabel('Telefonnummer', { exact: true }).selectOption('missing')
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('Uten nummer AS')
+  await page.getByRole('button', { name: 'Tavle', exact: true }).click()
+  await expect(page.locator('.board-card')).toHaveCount(1)
+  await expect(page.locator('.board-card')).toContainText('Mangler telefon')
+  await page.getByLabel('Telefonnummer', { exact: true }).selectOption('all')
+  await page.getByRole('button', { name: 'Liste', exact: true }).click()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  await page.screenshot({ path: testInfo.outputPath('phone-status.png'), fullPage: true })
+})
+
 test('a skipped tour follows the account to another device with empty browser storage', async ({
   page,
   browser,

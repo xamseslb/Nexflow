@@ -1,9 +1,11 @@
 import { BusinessFacts } from './BusinessFacts'
 import { LeadBrief } from './LeadBrief'
+import { PhoneAvailability } from './PhoneAvailability'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
   Check,
+  ChevronLeft,
   ChevronRight,
   CircleCheck,
   CornerUpLeft,
@@ -60,7 +62,13 @@ type Props = {
   demoHistory?: Record<string, CallEntry[]>
   onDemoCall?: (leadId: string, entry: CallEntry, callbackAt: string | null) => void
 }
-type Session = { list: CallList; lead: Lead | null; callId: string | null; completed: number }
+type Session = {
+  list: CallList
+  lead: Lead | null
+  callId: string | null
+  completed: number
+  reserved: boolean
+}
 type Editor = { kind: 'create' } | { kind: 'manage'; list: CallList }
 const getMemberName = (member: Member) => member.name?.trim() || member.id
 
@@ -108,6 +116,7 @@ export function CallQueues({
   const [message, setMessage] = useState('')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [session, setSession] = useState<Session | null>(null)
+  const [contacts, setContacts] = useState<QueueLead[]>([])
   const [disposition, setDisposition] = useState<{ lead: Lead; kind: 'meeting' | 'sale' } | null>(
     null,
   )
@@ -173,21 +182,36 @@ export function CallQueues({
     }
   }
   async function next(list: CallList, completed: number) {
+    const members = demo
+      ? leads.filter((lead) => example.membership.get(lead.id) === list.id)
+      : await service.members(list.id)
     const lead = demo ? example.next(list.id, leads) : await service.next(list.id)
-    if (alive.current) setSession({ list, lead, completed, callId: null })
+    if (alive.current) {
+      setContacts(members)
+      setSession({ list, lead, completed, callId: null, reserved: Boolean(lead) })
+    }
   }
+  // Browsing is read-only. Only the explicit call action authorizes a call.
+  function browse(index: number) {
+    if (!session || session.callId || !contacts[index]) return
+    void action(async () => {
+      if (session.lead && session.reserved && !demo) await service.release(session.lead.id)
+      if (alive.current) setSession({ ...session, lead: contacts[index], reserved: false })
+    })
+  }
+  const contactIndex = contacts.findIndex((lead) => lead.id === session?.lead?.id)
   useEffect(() => {
     if (dispositionOpen || !resume.current) return
     const pending = resume.current
     resume.current = null
-    setSession({ ...pending, lead: null, callId: null })
+    setSession({ ...pending, lead: null, callId: null, reserved: false })
     void action(() => next(pending.list, pending.completed))
   }, [dispositionOpen])
 
   function openDisposition() {
     if (!session || !disposition || !onDisposition || session.callId) return
     void action(async () => {
-      if (session.lead && !demo) await service.release(session.lead.id)
+      if (session.lead && session.reserved && !demo) await service.release(session.lead.id)
       if (!alive.current) return
       resume.current = { list: session.list, completed: session.completed }
       setSession(null)
@@ -207,7 +231,7 @@ export function CallQueues({
       const call = demo ? { id: crypto.randomUUID(), phone: '' } : await service.authorize(lead.id)
       if (!alive.current) return
       setDisposition(null)
-      setSession({ ...session, callId: call.id })
+      setSession({ ...session, callId: call.id, reserved: true })
       if (!demo && /^\+[1-9]\d{7,14}$/.test(call.phone)) window.location.href = `tel:${call.phone}`
     })
   }
@@ -221,7 +245,7 @@ export function CallQueues({
       } else await service.finish(callId, lead.id, result)
       if (!alive.current) return
       setDiscard(false)
-      setSession({ list, lead: null, completed: completed + 1, callId: null })
+      setSession({ list, lead: null, completed: completed + 1, callId: null, reserved: false })
       setMessage('Samtaleutfallet er lagret.')
       if (
         result.outcome === 'meeting' ||
@@ -240,7 +264,7 @@ export function CallQueues({
       return
     }
     void action(async () => {
-      if (session.lead && !demo) {
+      if (session.lead && session.reserved && !demo) {
         try {
           await service.release(session.lead.id)
         } catch {
@@ -438,6 +462,15 @@ export function CallQueues({
                   'Kontaktene er flyttet til listen.',
                 )
               }
+              onRemove={(ids) =>
+                update(
+                  () =>
+                    demo
+                      ? example.remove(editor.list.id, ids)
+                      : service.remove(editor.list.id, ids),
+                  'Kontaktene er tatt ut av listen. Historikken er beholdt.',
+                )
+              }
             />
           )}
         </Dialog>
@@ -454,6 +487,30 @@ export function CallQueues({
         >
           <div className="cq-session">
             {alerts}
+            <div className="cq-browse" aria-label="Bla i listekontakter">
+              <Button
+                variant="outline"
+                disabled={busy || !!session.callId || contactIndex <= 0}
+                onClick={() => browse(contactIndex - 1)}
+              >
+                <ChevronLeft /> Forrige
+              </Button>
+              <span aria-live="polite">
+                {contactIndex < 0
+                  ? `${contacts.length} i listen`
+                  : `${contactIndex + 1} av ${contacts.length}`}
+              </span>
+              <Button
+                variant="outline"
+                disabled={busy || !!session.callId || contactIndex >= contacts.length - 1}
+                onClick={() => browse(contactIndex + 1)}
+              >
+                Neste <ChevronRight />
+              </Button>
+            </div>
+            {session.callId && (
+              <p className="cq-browse-help">Lagre samtaleutfallet før du blar videre.</p>
+            )}
             {disposition && onDisposition && (
               <div className="cq-follow-on">
                 <span>{disposition.lead.company}</span>
@@ -514,7 +571,19 @@ export function CallQueues({
                     {session.callId ? (
                       <OutcomeForm key={session.callId} busy={busy || !canWork} onFinish={finish} />
                     ) : (
-                      <Button disabled={busy || !canWork} onClick={authorize}>
+                      <Button
+                        disabled={
+                          busy ||
+                          !canWork ||
+                          session.lead.blocked ||
+                          session.lead.review_required ||
+                          !session.lead.phone.trim() ||
+                          ['sold', 'declined'].includes(session.lead.status) ||
+                          (session.lead.status === 'callback' &&
+                            Date.parse(session.lead.callback_at || '') > Date.now())
+                        }
+                        onClick={authorize}
+                      >
                         <Phone />
                         {demo ? 'Simuler oppringing' : 'Ring kontakt'}
                       </Button>
@@ -624,6 +693,7 @@ function ManageList({
   busy,
   onAssign,
   onMove,
+  onRemove,
 }: {
   list: CallList
   lists: CallList[]
@@ -631,27 +701,34 @@ function ManageList({
   leads: QueueLead[]
   membership?: Map<string, string>
   busy: boolean
-  searchProject?: (query: string, signal: AbortSignal) => Promise<QueueLead[]>
+  searchProject?: (
+    query: string,
+    signal: AbortSignal,
+    listId: string,
+    scope: string,
+  ) => Promise<QueueLead[]>
   onAssign: (id: string | null) => void
   onMove: (ids: string[]) => void
+  onRemove: (ids: string[]) => void
 }) {
   const [assignee, setAssignee] = useState(list.assignee_id || '')
   const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState<string[]>([])
+  const [selected, setSelected] = useState<QueueLead[]>([])
+  const [scope, setScope] = useState<'all' | 'inside' | 'outside'>('all')
   const [matches, setMatches] = useState<QueueLead[]>([])
   const [searchError, setSearchError] = useState('')
   const [searching, setSearching] = useState(false)
   const term = search.trim()
   useEffect(() => {
     setSearchError('')
-    if (!searchProject || !term) {
+    if (!searchProject || (!term && scope === 'all')) {
       setSearching(false)
       return
     }
     const controller = new AbortController()
     setSearching(true)
     const timer = setTimeout(() => {
-      searchProject(term, controller.signal)
+      searchProject(term, controller.signal, list.id, scope)
         .then((rows) => {
           if (!controller.signal.aborted) setMatches(rows)
         })
@@ -666,14 +743,19 @@ function ManageList({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [term, searchProject])
+  }, [term, searchProject, list.id, scope])
   const listOf = (lead: QueueLead) => (membership ? membership.get(lead.id) : lead.call_list_id)
-  const filtered =
-    searchProject && term
+  const matchesSearch =
+    searchProject && (term || scope !== 'all')
       ? matches
       : leads.filter((l) =>
           `${l.company} ${l.contact}`.toLowerCase().includes(search.trim().toLowerCase()),
         )
+  const filtered = matchesSearch.filter(
+    (lead) => scope === 'all' || (listOf(lead) === list.id) === (scope === 'inside'),
+  )
+  const inside = selected.filter((lead) => listOf(lead) === list.id).map((lead) => lead.id)
+  const outside = selected.filter((lead) => listOf(lead) !== list.id).map((lead) => lead.id)
   return (
     <div className="cq-form">
       <form
@@ -704,6 +786,28 @@ function ManageList({
       </form>
       <fieldset>
         <legend>Kontakter i prosjektet</legend>
+        <div className="cq-filters" aria-label="Listemedlemskap">
+          {(
+            [
+              ['all', 'Alle'],
+              ['inside', 'I denne listen'],
+              ['outside', 'Utenfor listen'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={scope === value}
+              onClick={() => {
+                setScope(value)
+                setSelected([])
+              }}
+              disabled={busy}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <label className="cq-search">
           <Search size={16} />
           <input
@@ -731,13 +835,13 @@ function ManageList({
                 <label key={lead.id}>
                   <input
                     type="checkbox"
-                    checked={current || selected.includes(lead.id)}
-                    disabled={busy || current}
+                    checked={selected.some((row) => row.id === lead.id)}
+                    disabled={busy}
                     onChange={(e) =>
                       setSelected(
                         e.target.checked
-                          ? [...selected, lead.id]
-                          : selected.filter((id) => id !== lead.id),
+                          ? [...selected, lead]
+                          : selected.filter((row) => row.id !== lead.id),
                       )
                     }
                   />
@@ -748,20 +852,34 @@ function ManageList({
                         ? 'I denne listen'
                         : lists.find((row) => row.id === source)?.name || 'Uten ringeliste'}
                     </small>
+                    <PhoneAvailability lead={lead} />
                   </span>
                 </label>
               )
             })
           )}
           {!searching && !searchError && !filtered.length && <p>Ingen kontakter funnet.</p>}
-          {!searching && !searchError && filtered.length === 500 && (
+          {!searching && !searchError && matchesSearch.length === 500 && (
             <p>De første 500 treffene vises. Avgrens søket for å finne flere kontakter.</p>
           )}
         </div>
       </fieldset>
-      <Button disabled={busy || selected.length === 0} onClick={() => onMove(selected)}>
-        Flytt til listen ({selected.length})<ArrowRight />
-      </Button>
+      <div className="cq-membership-actions">
+        {scope !== 'inside' && (
+          <Button disabled={busy || outside.length === 0} onClick={() => onMove(outside)}>
+            Flytt til listen ({outside.length})<ArrowRight />
+          </Button>
+        )}
+        {scope !== 'outside' && (
+          <Button
+            variant="outline"
+            disabled={busy || inside.length === 0}
+            onClick={() => onRemove(inside)}
+          >
+            Ta ut av listen ({inside.length})
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

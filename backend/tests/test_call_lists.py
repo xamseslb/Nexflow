@@ -19,6 +19,7 @@ from app.call_lists import (
     list_leads,
     lists,
     move_leads,
+    remove_leads,
     next_contact,
 )
 from app.calls import authorize_call, complete_call, release, reserve
@@ -71,6 +72,41 @@ def test_queue_access_and_atomic_moves(calling):
         assign_list(pid, hot, ListAssignment(assignee_id=seller), db)
     with as_user(engine, seller) as db:
         assert next_contact(pid, hot, db)["lead"]["id"] == lead_id
+
+
+def test_remove_preserves_history_and_status_and_requires_manager(calling):
+    engine, pid, _, manager, seller, cold, _, lead_id = calling
+    with as_user(engine, seller) as db, pytest.raises(HTTPException) as exc:
+        remove_leads(pid, cold, ListLeads(lead_ids=[lead_id]), db)
+    assert exc.value.status_code == 403
+    with Session(engine) as db, db.begin():
+        lead = db.get(Lead, lead_id)
+        lead.status = "declined"
+        lead.queue_completed_at = datetime.now(timezone.utc)
+    with as_user(engine, manager) as db:
+        assert remove_leads(pid, cold, ListLeads(lead_ids=[lead_id]), db) == {"updated": 1}
+        lead = db.get(Lead, lead_id)
+        assert lead.call_list_id is None
+        assert lead.status == "declined"
+        assert lead.queue_completed_at is not None
+    with as_user(engine, manager) as db, pytest.raises(HTTPException) as exc:
+        remove_leads(pid, cold, ListLeads(lead_ids=[lead_id]), db)
+    assert exc.value.status_code == 409
+
+
+def test_remove_rejects_reserved_or_stale_selection_atomically(calling):
+    engine, pid, _, manager, seller, cold, _, lead_id = calling
+    with as_user(engine, seller) as db:
+        next_contact(pid, cold, db)
+    with as_user(engine, manager) as db, pytest.raises(HTTPException) as exc:
+        remove_leads(pid, cold, ListLeads(lead_ids=[lead_id]), db)
+    assert exc.value.status_code == 409
+    with as_user(engine, seller) as db:
+        release(pid, lead_id, db)
+    with as_user(engine, manager) as db, pytest.raises(HTTPException):
+        remove_leads(pid, cold, ListLeads(lead_ids=[lead_id, uuid4()]), db)
+    with as_user(engine, manager) as db:
+        assert list_leads(pid, cold, db)[0]["id"] == lead_id
 
 
 def test_next_retry_completion_and_callback(calling):

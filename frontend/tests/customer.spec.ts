@@ -1,5 +1,73 @@
 import { expect, test } from '@playwright/test'
 
+test('customer names, sales stages and history remain legible in both themes', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
+  const menu = page.getByRole('button', { name: 'Åpne meny' })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Kunder', exact: true }).click()
+  for (const theme of ['dark', 'light']) {
+    if (theme === 'light') await page.getByRole('button', { name: 'Bytt til lyst tema' }).click()
+    const name = page.locator('.customer-row strong').first()
+    await expect(name).toBeVisible()
+    async function checkContrast(selector: string) {
+      const measure = () =>
+        page.locator(selector).evaluateAll((nodes) =>
+          nodes
+            .filter((node) => node.getBoundingClientRect().height > 0)
+            .map((node) => {
+              const rgb = (color: string) => (color.match(/[\d.]+/g) || []).map(Number)
+              const luminance = (color: number[]) =>
+                color
+                  .slice(0, 3)
+                  .map((n) => n / 255)
+                  .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
+                  .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0)
+              let ancestor: Element | null = node
+              let background = [255, 255, 255]
+              while (ancestor) {
+                const color = rgb(getComputedStyle(ancestor).backgroundColor)
+                if (color.length === 3 || color[3] === 1) {
+                  background = color
+                  break
+                }
+                ancestor = ancestor.parentElement
+              }
+              const fg = luminance(rgb(getComputedStyle(node).color)),
+                bg = luminance(background)
+              return {
+                text: node.textContent?.slice(0, 50),
+                ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
+              }
+            }),
+        )
+      // Theme colors transition briefly; inspect the settled palette rather than an animation frame.
+      await expect
+        .poll(
+          async () => {
+            const contrasts = await measure()
+            return contrasts.length ? Math.min(...contrasts.map((item) => item.ratio)) : 0
+          },
+          { message: `${theme}: ${selector}` },
+        )
+        .toBeGreaterThanOrEqual(4.5)
+    }
+    await checkContrast('.customer-row strong')
+    await page.locator('.customer-row').first().click()
+    await checkContrast(
+      '.customer-stage h3, .customer-stage p, .customer-stage label, .customer-columns h3, .customer-muted',
+    )
+    await page.screenshot({ path: testInfo.outputPath(`customer-${theme}.png`), fullPage: true })
+    await page.getByRole('button', { name: 'Se ekte bedriftsoppslag' }).click()
+    await checkContrast('[role="dialog"] .text-muted-foreground')
+    await page.getByRole('dialog').getByRole('button', { name: 'Lukk' }).click()
+    const back = page.locator('.customer-back')
+    if (await back.isVisible()) await back.click()
+  }
+})
+
 test('customer record links a completed call to a manual manager review', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()

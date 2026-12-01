@@ -31,8 +31,14 @@ export function projectQueues(projectId: string) {
       request(`${base}/${id}`, change('PATCH', { assignee_id })),
     move: (id: string, lead_ids: string[]) =>
       request(`${base}/${id}/leads`, change('POST', { lead_ids })),
-    search: (query: string, signal: AbortSignal) =>
-      request<QueueLead[]>(`${root}/leads?${new URLSearchParams({ search: query })}`, { signal }),
+    remove: (id: string, lead_ids: string[]) =>
+      request(`${base}/${id}/leads`, change('DELETE', { lead_ids })),
+    members: (id: string) => request<QueueLead[]>(`${base}/${id}/leads`),
+    search: (query: string, signal: AbortSignal, listId: string, scope: string) =>
+      request<QueueLead[]>(
+        `${root}/leads?${new URLSearchParams({ search: query, call_list_id: listId, list_scope: scope })}`,
+        { signal },
+      ),
     next: async (id: string) =>
       (await request<{ lead: Lead | null }>(`${base}/${id}/next`, change('POST'))).lead,
     authorize: (id: string) =>
@@ -128,6 +134,11 @@ export class DemoQueues {
     const dueAt = (lead: Lead) =>
       this.callbacks.get(lead.id) ?? (Date.parse(lead.callback_at || '') || Infinity)
     return eligible.sort((a, b) => dueAt(a) - dueAt(b) || b.priority - a.priority)[0] || null
+  }
+  remove(id: string, leadIds: string[]) {
+    for (const leadId of leadIds) {
+      if (this.membership.get(leadId) === id) this.membership.delete(leadId)
+    }
   }
   finish(leadId: string, result: CallResult) {
     if (result.callback_at) this.callbacks.set(leadId, Date.parse(result.callback_at))

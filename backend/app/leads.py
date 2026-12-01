@@ -1,6 +1,7 @@
 """Project-scoped lead reads, creation, import and public enrichment fields."""
 
 from uuid import UUID
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select
@@ -42,9 +43,23 @@ def lead_payload(lead: Lead):
 
 
 @router.get("/projects/{project_id}/leads")
-def leads(project_id: UUID, search: str = Query(default="", max_length=100), db: Session = Db):
+def leads(
+    project_id: UUID,
+    search: str = Query(default="", max_length=100),
+    db: Session = Db,
+    call_list_id: UUID | None = None,
+    list_scope: Literal["all", "inside", "outside"] = "all",
+):
     project_access(db, project_id)
     query = select(Lead).where(Lead.project_id == project_id)
+    # Apply membership before the result limit, including projects with more than 500 leads.
+    if list_scope != "all":
+        if call_list_id is None:
+            raise HTTPException(422, "Velg en ringeliste før du filtrerer medlemskap")
+        if list_scope == "inside":
+            query = query.where(Lead.call_list_id == call_list_id)
+        else:
+            query = query.where((Lead.call_list_id != call_list_id) | Lead.call_list_id.is_(None))
     if search:
         query = query.where(
             Lead.company.icontains(search, autoescape=True)

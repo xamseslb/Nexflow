@@ -1,7 +1,8 @@
 .customer-workspace {
-  --cust-line: #dbe1e9;
-  --cust-ink: #202b3b;
-  --cust-muted: #526173;
+  /* Inherit the active palette so the directory and dossier change theme together. */
+  --cust-line: var(--line);
+  --cust-ink: var(--ink);
+  --cust-muted: var(--ink-muted);
   color: var(--cust-ink);
   min-width: 0;
 }

@@ -2,6 +2,7 @@ import { Phone } from 'lucide-react'
 import type { Lead } from '@/lib/crmTypes'
 import { leadBrief } from '@/lib/leadBrief'
 import './lead-brief.css'
+import { PhoneAvailability } from './PhoneAvailability'
 
 /** The same pre-call scan appears on a lead, in a call queue and in the customer profile. */
 export function LeadBrief({ lead }: { lead: Lead }) {
@@ -12,10 +13,10 @@ export function LeadBrief({ lead }: { lead: Lead }) {
         <Phone size={18} aria-hidden="true" />
         <div>
           <strong>{brief.phone || 'Ingen telefon funnet'}</strong>
+          <PhoneAvailability lead={lead} />
           {(brief.phone || lead.contact?.trim()) && (
             <p className="lead-brief-identity">{brief.identity}</p>
           )}
-          {brief.phone && brief.needsReview && <small>Nummerforslag · må godkjennes</small>}
         </div>
         {brief.source && (
           <a href={brief.source} target="_blank" rel="noreferrer">

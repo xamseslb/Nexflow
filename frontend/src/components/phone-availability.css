@@ -1,0 +1,36 @@
+.phone-availability {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+}
+.phone-availability svg {
+  flex-shrink: 0;
+}
+.phone-found {
+  color: var(--success);
+}
+.phone-missing {
+  color: var(--danger);
+}
+.phone-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.5rem 1rem;
+  color: var(--ink-muted);
+}
+.phone-filter select {
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0.4rem 0.6rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}

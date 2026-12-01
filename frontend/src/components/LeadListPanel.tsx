@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronRight, Search, ShieldCheck, X } from 'lucide-react'
 import { Badge, labels } from './StatusBadge'
 import type { Lead } from '@/lib/crmTypes'
 import { cn } from '@/lib/utils'
+import { leadBrief } from '@/lib/leadBrief'
+import { PhoneAvailability } from './PhoneAvailability'
 
 type Layout = 'board' | 'list'
 type Props = {
@@ -63,6 +65,7 @@ export function LeadListPanel({
   openLeadList,
   onSelect,
 }: Props) {
+  const [phoneFilter, setPhoneFilter] = useState('all')
   // This filter is a convenience for browsing. The server rechecks eligibility before a call.
   const filtered = useMemo(() => {
     const query = search.toLowerCase()
@@ -70,17 +73,18 @@ export function LeadListPanel({
       const available =
         !lead.blocked &&
         !lead.review_required &&
-        Boolean(lead.phone) &&
+        Boolean(lead.phone.trim()) &&
         ['new', 'callback'].includes(lead.status)
       const matchesStatus =
         filter === 'all' ||
         (filter === 'available' ? available : !lead.blocked && lead.status === filter)
       return (
         matchesStatus &&
+        (phoneFilter === 'all' || Boolean(leadBrief(lead).phone) === (phoneFilter === 'found')) &&
         [lead.company, lead.contact, lead.city].join(' ').toLowerCase().includes(query)
       )
     })
-  }, [leads, filter, search])
+  }, [leads, filter, search, phoneFilter])
 
   return (
     <section className="panel leads-panel">
@@ -133,6 +137,18 @@ export function LeadListPanel({
           />
         </label>
       </div>
+      <label className="phone-filter">
+        Telefonnummer
+        <select
+          aria-label="Telefonnummer"
+          value={phoneFilter}
+          onChange={(event) => setPhoneFilter(event.target.value)}
+        >
+          <option value="all">Alle leads</option>
+          <option value="found">Med telefon</option>
+          <option value="missing">Uten telefon</option>
+        </select>
+      </label>
       {view === 'leads' && (
         <div className="view-switch" aria-label="Visning av leads">
           <button
@@ -175,6 +191,7 @@ export function LeadListPanel({
                         <span className="board-contact">
                           {lead.contact || 'Ingen kontaktperson'}
                         </span>
+                        <PhoneAvailability lead={lead} />
                         <span className="board-company">
                           {lead.industry || 'Ikke beriket'}
                           {lead.city ? ` · ${lead.city}` : ''}
@@ -212,6 +229,7 @@ export function LeadListPanel({
                     {lead.contact || 'Ingen kontaktperson'}
                     {lead.city ? ` · ${lead.city}` : ''}
                   </small>
+                  <PhoneAvailability lead={lead} />
                 </div>
               </div>
               <span className="industry-cell">{lead.industry || 'Ikke beriket'}</span>
