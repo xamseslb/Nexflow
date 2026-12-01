@@ -63,4 +63,4 @@ Før en ekstern leverandør kobles til, må adapteren ha egne idempotente jobber
 - PWA: frakoblet oppstart og første åpning av ordre/kalender uten nett bestått. API-svar blir ikke lagt i statisk cache.
 - Prettier, Ruff og diff-kontroll: bestått. Mørke og lyse skjermbilder kontrollert på PC og mobil.
 
-Den større CRM-utvidelsen og produksjonsdatabasen er ikke endret av denne gjennomgangen. Leadvisningen er senere publisert separat; se [publiseringsnotatet](lead-brief-release.md). Nettlesertestene for CRM-utvidelsen bruker demo eller isolerte API-/Supabase-svar; reell drift av utvidelsen krever utrullingskontrollen i README.
+Hele CRM-utvidelsen er senere samme dag publisert med migrasjon 0013, ny API-versjon og komplett frontend. Se [publiseringsnotatet for hele CRM](full-crm-release.md) for versjoner, produksjonskontroll og tilbakeføring. Nettlesertestene bruker demo eller isolerte API-/Supabase-svar; publiseringsnotatet skiller disse fra kontrollen med kundens faktiske tilgang.
