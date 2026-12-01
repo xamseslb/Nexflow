@@ -3,6 +3,25 @@
 Kundeversjonen er publisert på https://gorgeous-concha-82f7a1.netlify.app/.
 Dette erstatter den isolerte leadpubliseringen tidligere samme dag.
 
+## Kundeoppdatering kl. 22:37
+
+Denne oppdateringen erstatter versjonene oppført nedenfor fra kl. 21:14.
+
+- Kildekode: `c6548c26e544374c0c8416f50526adfa0ee321e3`, [PR 3](https://github.com/xamseslb/Nexflow/pull/3).
+- Netlify: `6b0f3e0f699613c5f3a1c411`, publisert 1. desember kl. 22:37 norsk tid.
+- Render: `dep-dc7jrn59fdbs73ae9oag`, samme kildecommit, «Deploy succeeded» etter 39,8 sekunder. API-helse svarte HTTP 200.
+- Hovedmodul: `assets/index-JfQL5OCo.js`; stilark: `assets/index-La5dTasP.css`; PWA-cache: `hub-static-4ec5329cd1676bd2`. Alle ble kontrollert på den offentlige kundelenken etter publisering.
+- Produksjonspakke SHA-256: `C5A51D0A76D4C341547276608DDC4B31B9FDA4D4910C1B68DC1A2AA1EF98740D`.
+- Ingen databasemigrasjon. Tidligere publiseringer nedenfor er tilgjengelige for tilbakeføring.
+
+Telefonstatus vises med grønn hake/rødt kryss og tekst. Søk kan filtrere med/uten telefon. Ringelisteadministrasjonen skiller kontakter i og utenfor listen, og tillater uttak uten å slette historikk. Forrige/neste lar brukeren bla uten å registrere samtaler. Kunderegisteret og felles dialogtekster følger mørk/lys palett.
+
+161 backendtester bestod lokalt med PostgreSQL/RLS. [Full CI for funksjonsendringene](https://github.com/xamseslb/Nexflow/actions/runs/46749301187) bestod frontend og backend. Den etterfølgende rettingen av felles temafarger bestod særskilt kontrasttest i begge temaer på PC og mobil, produksjonsbygg og PWA-test. [CI for publisert kildecommit](https://github.com/xamseslb/Nexflow/actions/runs/46750425419) viser det endelige samlede kontrollresultatet.
+
+Innlogget produksjonskontroll bekreftet telefonfilter, kundeprofil og lesbar salgsprosess/historikk på 1440 px og 390 px bredde. Ingen vannrett overflyt på mobil eller registrerte konsollfeil under kontrollen. Den tilgjengelige selgerkontoen hadde 222 leads og ingen tildelte ringelister; køadministrasjon og forrige/neste ble derfor kontrollert med fiktive data og API-tester, ikke ved å flytte virkelige kundekontakter. Ingen reelle samtaler, tilbud eller ordre ble opprettet.
+
+Se [testomfang og begrensninger](crm-customer-audit.md). Mobilkontrollen er nettleseremulering, ikke testing på fysisk telefon.
+
 ## Versjoner i drift
 
 - GitHub: [PR 1](https://github.com/xamseslb/Nexflow/pull/1), slått sammen som `41a3e14f74999f8a5d9bf97a40e645a2afb21362` etter vellykkede kontroller.
