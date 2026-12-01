@@ -171,6 +171,8 @@ async function login(page: Page, password: string) {
   await page.getByRole('button', { name: 'Logg inn', exact: true }).click()
 }
 async function go(page: Page, name: string) {
+  // Authentication finishes asynchronously; wait for the workspace before checking its menu.
+  await expect(page.getByRole('button', { name: 'Logg ut', exact: true })).toBeVisible()
   const menu = page.getByRole('button', { name: 'Åpne meny' })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()

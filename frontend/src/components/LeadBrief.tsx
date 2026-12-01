@@ -12,7 +12,9 @@ export function LeadBrief({ lead }: { lead: Lead }) {
         <Phone size={18} aria-hidden="true" />
         <div>
           <strong>{brief.phone || 'Ingen telefon funnet'}</strong>
-          {brief.phone && <p className="lead-brief-identity">{brief.identity}</p>}
+          {(brief.phone || lead.contact?.trim()) && (
+            <p className="lead-brief-identity">{brief.identity}</p>
+          )}
           {brief.phone && brief.needsReview && <small>Nummerforslag · må godkjennes</small>}
         </div>
         {brief.source && (
