@@ -51,5 +51,23 @@ def test_manager_assigns_then_seller_logs_and_advances(tenant_data):
         assert (
             client.get(f"{root}/customers/{lead_id}").json()["calls"][0]["note"] == outcome["note"]
         )
+        removal = {"lead_ids": [str(lead_id)]}
+        assert client.request("DELETE", queue + "/leads", json=removal).status_code == 403
+        actor = manager
+        filters = {"call_list_id": response.json()["id"], "list_scope": "inside"}
+        assert [row["id"] for row in client.get(root + "/leads", params=filters).json()] == [
+            str(lead_id)
+        ]
+        filters["list_scope"] = "outside"
+        assert str(lead_id) not in [
+            row["id"] for row in client.get(root + "/leads", params=filters).json()
+        ]
+        assert client.request("DELETE", queue + "/leads", json=removal).json() == {"updated": 1}
+        assert str(lead_id) in [
+            row["id"] for row in client.get(root + "/leads", params=filters).json()
+        ]
+        profile = client.get(f"{root}/customers/{lead_id}").json()
+        assert profile["lead"]["call_list_id"] is None
+        assert profile["calls"][0]["note"] == outcome["note"]
     finally:
         app.dependency_overrides.pop(session)

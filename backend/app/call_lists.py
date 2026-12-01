@@ -168,6 +168,34 @@ def move_leads(project_id: UUID, list_id: UUID, body: ListLeads, db: Session = D
     return {"updated": len(leads)}
 
 
+@router.delete("/{list_id}/leads")
+def remove_leads(project_id: UUID, list_id: UUID, body: ListLeads, db: Session = Db):
+    """Return contacts to the shared pool without deleting their history or sales status."""
+    project = active_project(db, project_id, MANAGERS)
+    access_list(db, project_id, list_id, write=True)
+    ids = set(body.lead_ids)
+    leads = list(
+        db.scalars(
+            select(Lead)
+            .where(Lead.project_id == project_id, Lead.id.in_(ids))
+            .order_by(Lead.id)
+            .with_for_update()
+        )
+    )
+    if len(leads) != len(ids) or any(lead.call_list_id != list_id for lead in leads):
+        raise HTTPException(409, "Utvalget er endret. Oppdater listen og velg kontaktene på nytt.")
+    # Validate the whole selection before mutating; a concurrent operator keeps their reservation.
+    if any(lead.reserved_until and lead.reserved_until > now() for lead in leads):
+        raise HTTPException(
+            409, "En kontakt er i bruk. Avslutt ringeøkten før du tar den ut av listen."
+        )
+    for lead in leads:
+        lead.call_list_id = None
+        lead.reserved_by = lead.reserved_until = None
+        audit(db, project, "lead.list_changed", lead.id, {"call_list_id": None})
+    return {"updated": len(leads)}
+
+
 @router.post("/{list_id}/next")
 def next_contact(project_id: UUID, list_id: UUID, db: Session = Db):
     lock_operator(db)

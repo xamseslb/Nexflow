@@ -11,6 +11,55 @@ test.beforeEach(async ({ page }) => {
   await navigate(page, 'Ringekøer')
 })
 
+test('list membership filters move contacts in and out without changing their status', async ({
+  page,
+}, testInfo) => {
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Administrer Interesserte bedrifter' }).click()
+  await dialog.getByRole('button', { name: 'I denne listen', exact: true }).click()
+  await expect(dialog.getByRole('checkbox')).toHaveCount(2)
+  await expect(dialog.getByRole('checkbox', { name: /Fjord & Form/ })).toBeEnabled()
+  await dialog.getByRole('checkbox', { name: /Fjord & Form/ }).check()
+  await dialog.getByRole('button', { name: 'Ta ut av listen (1)' }).click()
+  await page.getByRole('button', { name: 'Administrer Interesserte bedrifter' }).click()
+  await dialog.getByRole('button', { name: 'I denne listen', exact: true }).click()
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1)
+  await dialog.getByRole('button', { name: 'Utenfor listen', exact: true }).click()
+  await expect(dialog.getByRole('checkbox', { name: /Nordlys Elektro/ })).toHaveCount(0)
+  await dialog.getByLabel('Søk i prosjektkontakter').fill('Fjord')
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1)
+  await expect(dialog.getByRole('checkbox')).toHaveAccessibleName(/Uten ringeliste/)
+  await dialog.getByRole('checkbox').check()
+  await page.screenshot({ path: testInfo.outputPath('queue-membership.png'), fullPage: true })
+  await dialog.getByRole('button', { name: 'Flytt til listen (1)' }).click()
+  await page.getByRole('button', { name: 'Åpne Interesserte bedrifter' }).click()
+  await expect(dialog.getByRole('heading', { name: 'Fjord & Form' })).toBeVisible()
+  await expect(dialog).toContainText('0 fullførte samtaler')
+})
+
+test('previous and next browse contacts without logging calls and protect an active call', async ({
+  page,
+}, testInfo) => {
+  await page.getByRole('button', { name: 'Åpne Interesserte bedrifter' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('1 av 2')
+  await expect(dialog.getByRole('button', { name: 'Forrige', exact: true })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Neste', exact: true }).click()
+  await expect(dialog.getByRole('heading', { name: 'Nordlys Elektro' })).toBeVisible()
+  await expect(dialog).toContainText('2 av 2')
+  await expect(dialog.getByRole('button', { name: 'Neste', exact: true })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Forrige', exact: true }).click()
+  await expect(dialog.getByRole('heading', { name: 'Fjord & Form' })).toBeVisible()
+  await expect(dialog).toContainText('0 fullførte samtaler')
+  await page.screenshot({ path: testInfo.outputPath('queue-navigation.png'), fullPage: true })
+  await dialog.getByRole('button', { name: 'Simuler oppringing' }).click()
+  await expect(dialog.getByRole('button', { name: 'Neste', exact: true })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Svar', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Lagre og vis neste kontakt' }).click()
+  await expect(dialog.getByRole('heading', { name: 'Nordlys Elektro' })).toBeVisible()
+  await expect(dialog).toContainText('1 fullført samtale')
+})
+
 test('manager creates and assigns list, moves contacts and progresses after saved outcome', async ({
   page,
 }) => {

@@ -20,6 +20,7 @@ import type { CallEntry } from '@/components/CallHistory'
 import { meetingOutcomeLabel } from './MeetingActions'
 import { BusinessFacts } from './BusinessFacts'
 import { LeadBrief } from './LeadBrief'
+import { PhoneAvailability } from './PhoneAvailability'
 import { CustomerOrders } from './commerce/CustomerOrders'
 import bouvetExample from '@/lib/bouvet-example.json'
 import './customer.css'
@@ -380,6 +381,7 @@ export function CustomerWorkspace({
                 <span>
                   <strong>{lead.company}</strong>
                   <small>{lead.contact || lead.phone}</small>
+                  <PhoneAvailability lead={lead} />
                 </span>
                 <ChevronRight size={15} />
               </button>

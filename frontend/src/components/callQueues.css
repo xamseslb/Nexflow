@@ -452,3 +452,23 @@
 .cq-contact h3:focus {
   outline: none;
 }
+.cq-browse {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.cq-browse span,
+.cq-browse-help {
+  color: var(--ink-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.cq-membership-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cq-membership-actions button {
+  flex: 1 1 180px;
+}
