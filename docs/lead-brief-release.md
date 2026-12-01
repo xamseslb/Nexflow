@@ -1,5 +1,7 @@
 # Publisering av kort leadvisning – 1. desember 2026
 
+Dette er et historisk notat. Den isolerte utgaven er erstattet av [publiseringen av hele CRM](full-crm-release.md) senere samme dag.
+
 Leadvisningen er publisert på https://gorgeous-concha-82f7a1.netlify.app/.
 Netlify-deploy: `6b0ec05cb9c5fa09d3be4882`.
 Produksjonsfil: `assets/index-Br5oTzn7.js`.
