@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { commerceDate, orderNumber, useCommerce, type OrderPage } from '@/lib/commerce'
+import { CommerceError, OrderBadge } from './shared'
+import './commerce.css'
+
+type Props = {
+  projectId: string
+  leadId: string
+  demo: boolean
+  onOpenOrder: (id: string) => void
+  active?: boolean
+}
+
+// Kept-alive customer pages do not make background requests while another workspace is open.
+export function CustomerOrders({ active = true, ...props }: Props) {
+  return active ? <CustomerOrderList key={`${props.projectId}:${props.leadId}`} {...props} /> : null
+}
+
+function CustomerOrderList({ projectId, leadId, demo, onOpenOrder }: Omit<Props, 'active'>) {
+  const [page, setPage] = useState(0)
+  const [revision, setRevision] = useState(0)
+  const params = new URLSearchParams({ lead_id: leadId, limit: '5', offset: String(page * 5) })
+  const result = useCommerce<OrderPage>(projectId, demo, '/orders?' + params, revision)
+  return (
+    <section className="commerce-workspace commerce-customer-orders" aria-label="Kundens ordre">
+      <h3>
+        <ClipboardList size={16} />
+        Tilbud og ordre {result.data && <small>{result.data.total}</small>}
+      </h3>
+      {result.error ? (
+        <CommerceError message={result.error} retry={() => setRevision((v) => v + 1)} />
+      ) : !result.data ? (
+        <p className="commerce-note" role="status">
+          Henter kundens ordre …
+        </p>
+      ) : result.data.items.length ? (
+        <>
+          <ul>
+            {result.data.items.map((order) => (
+              <li key={order.id}>
+                <button className="commerce-customer-order" onClick={() => onOpenOrder(order.id)}>
+                  <div>
+                    <strong>{orderNumber(order)}</strong>
+                    <small>{order.items.map((item) => item.name).join(' + ')}</small>
+                    <small>{commerceDate(order.created_at)}</small>
+                  </div>
+                  <span>
+                    <OrderBadge status={order.status} />
+                    <ArrowUpRight size={15} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {result.data.total > 5 && (
+            <div className="commerce-pagination">
+              <span>
+                {page * 5 + 1}–{Math.min((page + 1) * 5, result.data.total)} av {result.data.total}
+              </span>
+              <div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Forrige side med kundens ordre"
+                  disabled={page === 0}
+                  onClick={() => setPage((v) => v - 1)}
+                >
+                  <ChevronLeft />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Neste side med kundens ordre"
+                  disabled={(page + 1) * 5 >= result.data.total}
+                  onClick={() => setPage((v) => v + 1)}
+                >
+                  <ChevronRight />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="commerce-note">
+          Ingen ordre å vise for denne kunden. Ordretilgangen følger rollen din i prosjektet.
+        </p>
+      )}
+    </section>
+  )
+}

@@ -1,0 +1,96 @@
+"""Strict write contracts: clients select products; the server determines prices."""
+
+from typing import Literal
+from uuid import UUID
+
+from pydantic import AwareDatetime, Field, model_validator
+
+from .schemas import Input
+
+BillingInterval = Literal["one_time", "monthly", "yearly"]
+OrderStatus = Literal["draft", "offered", "customer_confirmed", "completed", "cancelled"]
+
+
+class CatalogCreate(Input):
+    name: str = Field(min_length=1, max_length=200)
+    price_ore: int = Field(gt=0, le=1_000_000_000, strict=True)
+    sku: str = Field(default="", max_length=80)
+    description: str = Field(default="", max_length=4000)
+    category: str = Field(default="", max_length=100)
+    billing_interval: BillingInterval = "one_time"
+    price_includes_vat: bool = True
+    active: bool = True
+    hub_bps: int = Field(default=0, ge=0, le=10000, strict=True)
+    seller_bps: int = Field(default=0, ge=0, le=10000, strict=True)
+
+    @model_validator(mode="after")
+    def valid_allocation(self):
+        if self.hub_bps + self.seller_bps > 10000:
+            raise ValueError("Samlet provisjonsandel kan ikke overstige 100 prosent")
+        return self
+
+
+class CatalogPatch(Input):
+    expected_version: int = Field(gt=0)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    price_ore: int | None = Field(default=None, gt=0, le=1_000_000_000, strict=True)
+    sku: str | None = Field(default=None, max_length=80)
+    description: str | None = Field(default=None, max_length=4000)
+    category: str | None = Field(default=None, max_length=100)
+    billing_interval: BillingInterval | None = None
+    price_includes_vat: bool | None = None
+    active: bool | None = None
+    hub_bps: int | None = Field(default=None, ge=0, le=10000, strict=True)
+    seller_bps: int | None = Field(default=None, ge=0, le=10000, strict=True)
+
+    @model_validator(mode="after")
+    def no_explicit_null(self):
+        if any(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError("Produktfelter kan ikke settes til null")
+        return self
+
+
+class OrderItemInput(Input):
+    product_id: UUID
+    quantity: int = Field(default=1, ge=1, le=100, strict=True)
+
+
+class OrderCreate(Input):
+    lead_id: UUID
+    items: list[OrderItemInput] = Field(min_length=1, max_length=50)
+    note: str = Field(default="", max_length=4000)
+    due_at: AwareDatetime | None = None
+    idempotency_key: UUID
+
+
+class OrderPatch(Input):
+    version: int = Field(gt=0)
+    items: list[OrderItemInput] | None = Field(default=None, min_length=1, max_length=50)
+    note: str | None = Field(default=None, max_length=4000)
+    due_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def no_null_content(self):
+        if any(getattr(self, key) is None for key in self.model_fields_set & {"items", "note"}):
+            raise ValueError("Ordrelinjer og notat kan ikke settes til null")
+        return self
+
+
+class OrderTransition(Input):
+    version: int = Field(gt=0)
+    status: OrderStatus
+    evidence: str = Field(min_length=3, max_length=4000)
+
+
+class MessageCreate(Input):
+    direction: Literal["internal", "inbound", "outbound"]
+    body: str = Field(min_length=1, max_length=8000)
+    evidence: str = Field(default="", max_length=4000)
+    occurred_at: AwareDatetime | None = None
+    idempotency_key: UUID
+
+    @model_validator(mode="after")
+    def external_evidence(self):
+        if self.direction != "internal" and len(self.evidence) < 3:
+            raise ValueError("Oppgi hvor den eksterne meldingen eller kundesvaret er dokumentert")
+        return self
