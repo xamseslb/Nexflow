@@ -38,6 +38,8 @@ import {
   PanelLeftOpen,
   Sun,
   Moon,
+  MessagesSquare,
+  History,
 } from 'lucide-react'
 import { CallQueues } from '@/components/CallQueues'
 import { CustomerWorkspace, type CustomerTarget } from '@/components/CustomerWorkspace'
@@ -1561,28 +1563,40 @@ export default function App() {
                   demoTasks={demoTasks}
                   setDemoTasks={setDemoTasks}
                 />
-                <details className="lead-activity">
-                  <summary>Avtaler og kundedialog</summary>
-                  <CustomerOrders
-                    role={project!.role}
-                    projectId={projectId}
-                    leadId={selected.id}
-                    lead={selected}
-                    demo={demo}
-                    onOpenOrder={openOrder}
-                    onAgreementChanged={agreementChanged}
-                    inlineDetails
-                    hideCreate
-                  />
+                <details className="lead-activity customer-card-disclosure">
+                  <summary>
+                    <MessagesSquare className="customer-card-disclosure-icon" aria-hidden="true" />
+                    <span>Avtaler og kundedialog</span>
+                    <ChevronRight className="customer-card-chevron" aria-hidden="true" />
+                  </summary>
+                  <div className="customer-card-disclosure-content">
+                    <CustomerOrders
+                      role={project!.role}
+                      projectId={projectId}
+                      leadId={selected.id}
+                      lead={selected}
+                      demo={demo}
+                      onOpenOrder={openOrder}
+                      onAgreementChanged={agreementChanged}
+                      inlineDetails
+                      hideCreate
+                    />
+                  </div>
                 </details>
-                <details className="lead-activity">
-                  <summary>Aktivitetshistorikk</summary>
-                  <LeadActivity
-                    key={`${projectId}:${selected.id}`}
-                    projectId={projectId}
-                    leadId={selected.id}
-                    demo={demo}
-                  />
+                <details className="lead-activity customer-card-disclosure">
+                  <summary>
+                    <History className="customer-card-disclosure-icon" aria-hidden="true" />
+                    <span>Aktivitetshistorikk</span>
+                    <ChevronRight className="customer-card-chevron" aria-hidden="true" />
+                  </summary>
+                  <div className="customer-card-disclosure-content">
+                    <LeadActivity
+                      key={`${projectId}:${selected.id}`}
+                      projectId={projectId}
+                      leadId={selected.id}
+                      demo={demo}
+                    />
+                  </div>
                 </details>
               </>
             )}
