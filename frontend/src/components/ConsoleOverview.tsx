@@ -1,3 +1,6 @@
+// Oppsummering av leadstatus, neste møter og innganger til arbeidslistene.
+// Handlinger sendes opp til App.tsx gjennom props.
+
 import {
   ArrowRight,
   CalendarDays,

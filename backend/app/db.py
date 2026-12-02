@@ -1,3 +1,6 @@
+# Én databaseøkt og transaksjon per API-kall, knyttet til verifisert bruker.
+# Db-avhengigheten i project_access.py sørger for commit før et vellykket HTTP-svar.
+
 import json
 from functools import lru_cache
 from uuid import UUID

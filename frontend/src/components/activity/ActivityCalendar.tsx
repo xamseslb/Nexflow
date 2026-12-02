@@ -1,3 +1,6 @@
+// Kalender for møter, tilbakekallinger og oppfølgingsoppgaver.
+// Behold hendelsestypen ved navigasjon; et oppgavenavn gjør ikke oppgaven til et møte.
+
 import {
   useEffect,
   useRef,

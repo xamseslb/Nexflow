@@ -1,3 +1,6 @@
+// Kompakt telefon- og bedriftsoppsummering før samtalen.
+// Datatolkning er samlet i lib/leadBrief.ts så visningene bruker samme regler.
+
 import { Phone } from 'lucide-react'
 import type { Lead } from '@/lib/crmTypes'
 import { leadBrief } from '@/lib/leadBrief'

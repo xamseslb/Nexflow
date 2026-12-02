@@ -1,3 +1,6 @@
+# Små domeneregler uten database eller HTTP: ringetillatelse og salgsfordeling.
+# Beløp er heltall i øre; prosentandeler uttrykkes i basispunkter.
+
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID

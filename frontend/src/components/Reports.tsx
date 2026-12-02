@@ -1,3 +1,6 @@
+// Rapportfiltre, nøkkeltall og tilgjengelige diagrammer.
+// Måldefinisjoner beskrives i docs/reporting-and-follow-ups.md og beregnes på serveren.
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowUpRight, ChevronRight, Loader2 } from 'lucide-react'
 import { Dialog } from './ui/dialog'

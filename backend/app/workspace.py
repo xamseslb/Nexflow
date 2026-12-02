@@ -1,3 +1,6 @@
+# Rapportendepunkt, oppfølgingsoppgaver og samlet aktivitetshistorikk per lead.
+# Selgere oppretter egne oppgaver; MANAGERS kan tildele andre med lead-tilgang.
+
 """Reporting, follow-up queue and a redacted lead activity timeline."""
 
 from datetime import date, datetime, timedelta
@@ -18,6 +21,7 @@ router = APIRouter(prefix="/api/v1/projects/{project_id}")
 
 
 @router.get("/reports")
+# SEKSJON: Rapportens datagrunnlag. Periodegrenser kommer fra reporting.py.
 def report(
     project_id: UUID,
     start: date | None = None,
@@ -106,6 +110,7 @@ def report(
     return assemble_report(start, end, timezone, rows, pipeline, cohort, distributions)
 
 
+# SEKSJON: Oppfølgingsoppgaver, tildeling og fullføring.
 def task_payload(task: FollowUp, current: datetime):
     return {
         key: getattr(task, key)
@@ -161,6 +166,7 @@ def follow_ups(
 def create_follow_up(project_id: UUID, body: FollowUpCreate, db: Session = Db):
     project = project_access(db, project_id, OPERATORS)
     uid = db.info["user_id"]
+    # Uten eksplisitt mottaker blir oppgaven brukerens egen, også fra kundekortet.
     assignee = body.assignee_id or uid
     if assignee != uid:
         project_access(db, project_id, MANAGERS)
@@ -262,6 +268,7 @@ def update_follow_up(project_id: UUID, task_id: UUID, body: FollowUpUpdate, db: 
 
 
 @router.get("/leads/{lead_id}/activity")
+# SEKSJON: Historikk samler hendelser uten å endre kilderegistreringene.
 def lead_activity(
     project_id: UUID,
     lead_id: UUID,

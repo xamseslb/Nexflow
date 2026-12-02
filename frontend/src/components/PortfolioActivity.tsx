@@ -1,3 +1,6 @@
+// Detaljvisning av hendelsene bak et valgt tall i salgsoversikten.
+// Holder rapportforklaring og navigasjon til kunden samlet.
+
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { request } from '@/lib/api'

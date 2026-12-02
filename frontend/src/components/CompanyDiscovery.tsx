@@ -1,3 +1,6 @@
+// Lederens bransjevalg, importstatus og gjennomgang av bedriftsnummer.
+// Innhentingen skjer i worker; komponenten viser og oppdaterer søkeinnstillinger.
+
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowRight,

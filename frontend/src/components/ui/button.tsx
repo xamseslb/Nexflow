@@ -1,3 +1,6 @@
+// Felles knapp med varianter, fokusmarkering og støtte for Radix Slot.
+// Domenehandlinger sendes inn fra komponentene som bruker knappen.
+
 import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'

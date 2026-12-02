@@ -1,3 +1,6 @@
+// Manuell journal for notater og kundesvar knyttet til én avtale/ordre.
+// Lagring her sender ikke SMS eller e-post til kunden.
+
 import { useState, type FormEvent } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'

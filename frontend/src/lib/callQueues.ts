@@ -1,3 +1,6 @@
+// API-adapter og typer for ringekøer, pluss separat demomodell.
+// projectQueues bruker serveren; DemoQueues holder bare fiktiv tilstand i minnet.
+
 import { request } from '@/lib/api'
 import type { Lead, Project } from '@/lib/crmTypes'
 import type { CallEntry } from '@/components/CallHistory'

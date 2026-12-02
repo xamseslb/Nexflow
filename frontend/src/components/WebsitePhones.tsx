@@ -1,3 +1,6 @@
+// Viser telefonfunn fra nettsider med kilde og eventuell person/rolle.
+// Utdrag og beskrivelser gjenbruker lib/leadBrief.ts.
+
 import { websitePhones, phoneDescription, type WebsitePhone } from '@/lib/leadBrief'
 export type { WebsitePhone } from '@/lib/leadBrief'
 

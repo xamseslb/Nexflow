@@ -1,3 +1,6 @@
+// Personlig/teamstatistikk med periodevalg og fiktivt demodatagrunnlag.
+// Produksjonstallene kommer fra activity_insights.py.
+
 import { useEffect, useState } from 'react'
 import {
   ArrowDown,

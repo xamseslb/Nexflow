@@ -1,3 +1,6 @@
+// Dagens innganger til tilbakekallinger og ordre som trenger oppfølging.
+// Bruker callback-handlinger for å åpne riktig arbeidsområde.
+
 import { ArrowRight, Bell, CalendarClock } from 'lucide-react'
 import { useCommerce, type OrderPage } from '@/lib/commerce'
 import type { Lead } from '@/lib/crmTypes'

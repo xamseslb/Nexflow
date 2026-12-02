@@ -1,3 +1,6 @@
+// React-inngang og eksplisitt CSS-rekkefølge. Senere stilark overstyrer tidligere.
+// Service worker registreres bare i produksjonsbygget; se scripts/build-sw.mjs.
+
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'

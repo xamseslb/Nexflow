@@ -1,3 +1,6 @@
+// Tastatur- og mobiltilpasset omvisning med fokus på synlige elementer.
+// Steg og målselektorer ligger i workspaceTourSteps.ts.
+
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'

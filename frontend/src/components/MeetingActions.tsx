@@ -1,3 +1,6 @@
+// Handlinger for bookede møter, møteutfall og nedlasting av kalenderfil.
+// ICS-eksport er en lokal fil, ikke automatisk synkronisering med ekstern kalender.
+
 import { useState } from 'react'
 import { Download, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'

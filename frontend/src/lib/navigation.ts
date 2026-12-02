@@ -1,3 +1,6 @@
+// Navn, grupper og beskrivelser for navigasjonen.
+// App.tsx filtrerer hvilke valg rollen ser; API-et håndhever de reelle rettighetene.
+
 import {
   Phone,
   Wallet,

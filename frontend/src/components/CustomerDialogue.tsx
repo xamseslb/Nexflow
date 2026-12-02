@@ -1,3 +1,6 @@
+// Felles kundenotater og oppfølging for leadkort og kunderegister.
+// refreshVersion/onChanged synkroniserer visningene etter lagring; demo er minnebasert.
+
 import {
   useEffect,
   useRef,
@@ -49,6 +52,7 @@ export function CustomerDialogue(props: DialogueProps) {
   const noteKey = useRef(crypto.randomUUID())
   const taskKey = useRef(crypto.randomUUID())
   const root = `/projects/${projectId}`
+  // Lasting er knyttet til prosjekt, kunde og revisjon; avbrutte svar får ikke fylle et nytt kort.
   useEffect(() => {
     if (demo) return
     const controller = new AbortController()
@@ -83,6 +87,7 @@ export function CustomerDialogue(props: DialogueProps) {
   const taskRows = demo ? allTasks.slice(taskPage * 50, taskPage * 50 + 50) : tasks?.items
   const moreNotes = demo ? allNotes.length > (notesPage + 1) * 20 : notes?.has_more
   const moreTasks = demo ? allTasks.length > (taskPage + 1) * 50 : tasks?.has_more
+  // Samme nøkkel beholdes ved nettverksretry. Endret skjema eller vellykket lagring får ny nøkkel.
   async function save(event: FormEvent<HTMLFormElement>, kind: 'note' | 'task') {
     event.preventDefault()
     if (busy) return
@@ -142,6 +147,7 @@ export function CustomerDialogue(props: DialogueProps) {
       setBusy(false)
     }
   }
+  // Fullføring oppdaterer samme oppgave som kalenderen og oppfølgingslisten viser.
   async function complete(task: FollowUpTask) {
     if (busy) return
     setBusy(true)

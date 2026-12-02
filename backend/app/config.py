@@ -1,3 +1,6 @@
+# Miljøkonfigurasjon for API, migrering og worker. Verdiene caches per prosess.
+# Hver database-URL har en egen rolle; runtime skal ikke bruke migreringsrettigheter.
+
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict

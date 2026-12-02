@@ -1,3 +1,6 @@
+// Lager kort samtalegrunnlag og telefonbeskrivelser fra lagrede lead-fakta.
+// Utfører ikke scraping; worker har allerede hentet kildene.
+
 import type { Lead } from './crmTypes'
 
 export type WebsitePhone = {

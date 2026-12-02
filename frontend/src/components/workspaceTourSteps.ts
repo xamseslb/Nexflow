@@ -1,3 +1,6 @@
+// Innhold og målselektorer for omvisningen i hvert arbeidsområde.
+// Oppdater selektorene sammen med UI-endringer, og kjør omvisningstestene.
+
 type Step = { target: string; title: string; body: string }
 const step = (target: string, title: string, body: string): Step => ({ target, title, body })
 

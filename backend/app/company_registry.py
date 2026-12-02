@@ -1,3 +1,6 @@
+# Samler registerfakta, lederroller, regnskap og data fra bedriftens nettsted.
+# public_facts avgrenser feltene API-et kan vise på kundekortet.
+
 """Collect only the company facts displayed on a B2B customer card."""
 
 import re
@@ -35,6 +38,7 @@ TEXT_FIELDS = (
 AMOUNTS = ("revenue", "operating_profit", "equity")
 
 
+# SEKSJON: API-grense. Bare eksplisitt tillatte felter sendes videre til klienten.
 def public_facts(info):
     result = {
         key: info[key]
@@ -69,6 +73,7 @@ def public_facts(info):
     return result
 
 
+# SEKSJON: Registerklient og tolkning av de ulike kildesvarene.
 def get_json(client, url, **kwargs):
     response = client.get(url, **kwargs)
     if response.status_code == 404:
@@ -139,6 +144,7 @@ def management(record):
     }
 
 
+# SEKSJON: Samlet berikelse. Tidligere fakta kan beholdes ved midlertidige kildefeil.
 def company_data(org_number, client, previous=None, *, read_site=website_data):
     if not isinstance(org_number, str) or not re.fullmatch(r"[0-9]{9}", org_number):
         raise ValueError("Invalid organization number")

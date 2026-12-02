@@ -1,3 +1,5 @@
+/* Telefonstatus med lesbar tekst og semantisk farge i begge temaer. */
+
 .phone-availability {
   display: flex;
   align-items: center;

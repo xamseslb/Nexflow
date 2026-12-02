@@ -1,3 +1,5 @@
+/* Stiler for kalender og aktivitetsstatistikk, inkludert mobile perioder og skjemaer. */
+
 /* Shared calendar/statistics surfaces inherit the workspace theme. */
 .activity-workspace {
   color: var(--text);

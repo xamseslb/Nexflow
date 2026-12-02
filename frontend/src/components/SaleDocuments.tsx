@@ -1,3 +1,6 @@
+// Private vedlegg til den eksisterende salgsregistreringen.
+// Tilgang og metadata følger salget; filene lagres i Supabase Storage.
+
 import { useEffect, useState } from 'react'
 import { Download, Paperclip } from 'lucide-react'
 import { supabase } from '@/lib/api'

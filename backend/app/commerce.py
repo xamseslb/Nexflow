@@ -1,3 +1,6 @@
+# Nettsideavtaler, eldre produktordre og deres manuelle dialogjournal.
+# Avtaler bruker Order internt; create_agreement krever ikke katalogprodukt.
+
 """Catalog, order lifecycle and manually recorded customer conversations.
 
 No route sends a message or submits an order to a supplier. External activity
@@ -46,6 +49,7 @@ TRANSITIONS = {
 }
 
 
+# SEKSJON: Felles tilgang, idempotens og kataloggrunnlag.
 def request_digest(body):
     """Keep a retry comparable even if catalog prices change after creation."""
     return hashlib.sha256(
@@ -136,6 +140,7 @@ def update_product(project_id: UUID, product_id: UUID, body: CatalogPatch, db: S
     return catalog_payload(product)
 
 
+# SEKSJON: Prisgrunnlag kopieres til historiske linjer før ordren opprettes.
 def snapshot_items(db, project_id, requested):
     ids = [item.product_id for item in requested]
     if len(ids) != len(set(ids)):
@@ -179,6 +184,7 @@ def snapshot_items(db, project_id, requested):
     return rows
 
 
+# SEKSJON: Tilgangsavgrenset lesing og responsbygging.
 def visible_orders(db, project_id):
     project_access(db, project_id, OPERATORS)
     query = select(Order).where(Order.project_id == project_id)
@@ -357,6 +363,7 @@ def orders(
     return page_orders(db, project_id, search, status, limit, offset, sort, direction)
 
 
+# SEKSJON: To innganger til samme lagring: eldre produktordre og direkte nettsideavtale.
 @router.post("/orders", status_code=201)
 def create_order(project_id: UUID, body: OrderCreate, db: Session = Db):
     return persist_order(project_id, body, db)
@@ -367,6 +374,7 @@ def create_agreement(project_id: UUID, body: AgreementCreate, db: Session = Db):
     return persist_order(project_id, body, db)
 
 
+# Direkte avtaler registrerer avtalte beløp og bekreftelse atomisk. Produktordre henter katalogpris.
 def persist_order(project_id, body, db):
     project = write_project(db, project_id)
     uid = db.info["user_id"]
@@ -460,6 +468,7 @@ def order_detail(project_id: UUID, order_id: UUID, db: Session = Db):
     }
 
 
+# SEKSJON: Endring med versjonskontroll. En gammel skjerm skal ikke overskrive nyere data.
 @router.patch("/orders/{order_id}")
 def update_order(project_id: UUID, order_id: UUID, body: OrderPatch, db: Session = Db):
     project = write_project(db, project_id)
@@ -528,6 +537,7 @@ def transition_order(project_id: UUID, order_id: UUID, body: OrderTransition, db
     return order_payload(db, order)
 
 
+# SEKSJON: Manuell dialogjournal. Lagring er ikke utsending eller leveringsbekreftelse.
 @router.get("/orders/{order_id}/messages")
 def messages(
     project_id: UUID,

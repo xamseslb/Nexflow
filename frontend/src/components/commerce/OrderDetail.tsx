@@ -1,3 +1,6 @@
+// Detaljer, tillatte statusoverganger, frist og journal for én avtale/ordre.
+// Versjonsnummer sendes tilbake slik at serveren kan oppdage samtidige endringer.
+
 import { useState, type FormEvent } from 'react'
 import { ArrowUpRight, Check, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'

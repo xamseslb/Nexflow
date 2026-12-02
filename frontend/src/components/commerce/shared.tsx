@@ -1,3 +1,6 @@
+// Felles presentasjon for avtaler: statuser, tomtilstander, feil, summer og datoer.
+// Summering holder betalingsintervaller adskilt.
+
 import { Inbox, RefreshCw } from 'lucide-react'
 import { osloParts } from '@/components/activity/dates'
 import { Button } from '@/components/ui/button'

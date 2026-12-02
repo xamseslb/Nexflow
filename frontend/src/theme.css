@@ -1,3 +1,5 @@
+/* Autoritative fargetokens for mørkt/lyst tema og kontrastoverstyringer. Lastes sist blant de globale stilarkene. */
+
 /* One palette for every workspace, including dialogs rendered through portals.
    Dark is the product default. Status colors always include a text label. */
 :root {

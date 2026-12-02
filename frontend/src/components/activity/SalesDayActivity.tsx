@@ -1,3 +1,6 @@
+// Kompakte aktivitetstall og timefordeling på oversikten.
+// Deler statistikkontrakt med PersonalStatistics.
+
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { request } from '@/lib/api'

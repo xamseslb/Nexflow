@@ -1,3 +1,5 @@
+/* Rapportdiagrammer, filtre og detaljvisning. Endrer presentasjon, ikke beregning av rapporttall. */
+
 .report-switch {
   display: inline-flex;
   gap: 4px;

@@ -1,3 +1,6 @@
+// Den eksisterende katalogbaserte ordreflyten.
+// Nettsideavtaler opprettes gjennom AgreementForm; denne beholdes for kompatibilitet.
+
 import { useState, type FormEvent } from 'react'
 import { osloInputToIso } from '@/components/activity/dates'
 import { Plus, Trash2 } from 'lucide-react'

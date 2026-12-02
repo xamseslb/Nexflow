@@ -1,3 +1,6 @@
+# Henter én registerside, filtrerer treff og oppretter leads med berikelsesjobber.
+# Kvote, fremdrift og importerte poster lagres samlet for å tåle gjentatte kjøringer.
+
 """Scan one page of eligible companies and enqueue enrichment in a single transaction."""
 
 import re
@@ -13,6 +16,7 @@ from .company_registry import ENTITIES, get_json
 from .models import CallList, DiscoveryRecord, DiscoverySettings, Job, Lead, Project
 
 
+# Norsk kalenderdag brukes til kvoten; et UTC-døgn kan ha andre grenser.
 def imported_today(db, project_id):
     # Both new Cold leads and records awaiting a phone check consume the same daily quota.
     return (
@@ -30,6 +34,7 @@ def imported_today(db, project_id):
     )
 
 
+# Filtrering gjøres også lokalt; registerets søkefilter alene er ikke nok til å godta et treff.
 def exclusion(row, industries):
     if not isinstance(row, dict) or not re.fullmatch(
         r"[0-9]{9}", str(row.get("organisasjonsnummer", ""))
@@ -59,6 +64,7 @@ def exclusion(row, industries):
     return None
 
 
+# SEKSJON: En låst konfigurasjonsrad eier side, offset og kvote for denne importtransaksjonen.
 def run_discovery_once(engine, client):
     """One page per transaction/run. A locked settings row serializes quota usage."""
     with Session(engine) as db, db.begin():

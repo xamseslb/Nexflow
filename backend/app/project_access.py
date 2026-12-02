@@ -1,3 +1,6 @@
+# Felles tilgangsgrenser for alle rutere: medlemskap, roller, lead-oppslag og audit.
+# Rutekontroll og RLS utfyller hverandre; ingen av dem erstatter den andre.
+
 """Shared membership checks, transaction locks and audit records for CRM operations."""
 
 from datetime import datetime, timezone

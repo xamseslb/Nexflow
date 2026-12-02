@@ -1,3 +1,6 @@
+// Eksisterende produktadministrasjon for den katalogbaserte modellen.
+// Ikke et menypunkt i nettsidesalgsflyten; eldre data og komponenten beholdes.
+
 import { useState, type FormEvent } from 'react'
 import { ChevronRight, Package, Pencil, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'

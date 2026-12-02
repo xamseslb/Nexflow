@@ -1,3 +1,6 @@
+// Bygger service worker etter Vite med innholdshash som cacheversjon.
+// Bare statiske appfiler caches; API-data og brukerhandlinger må fortsatt gå på nett.
+
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 const assets = (await readdir('dist/assets')).map((name) => `/assets/${name}`)

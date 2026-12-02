@@ -1,3 +1,5 @@
+/* Grunnstil og generelle byggesteiner. Importrekkefølgen er dokumentert i main.tsx. */
+
 @import 'tailwindcss';
 
 @theme inline {

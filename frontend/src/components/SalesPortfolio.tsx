@@ -1,3 +1,6 @@
+// Salgsarkiv/lederoversikt med perioder, medarbeidere og detaljinnsyn.
+// Direkte nettsideavtaler vises i commerce/OrdersWorkspace.tsx.
+
 import { useEffect, useMemo, useState } from 'react'
 import {
   BriefcaseBusiness,

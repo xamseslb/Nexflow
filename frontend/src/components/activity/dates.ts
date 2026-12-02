@@ -1,3 +1,6 @@
+// Kalenderperioder og konvertering mellom norske klokkeslett og ISO-tid.
+// Europe/Oslo og sommertid håndteres eksplisitt; bruk disse hjelperne i datofeltene.
+
 // Calendar arithmetic uses UTC date-only values; event labels always use Oslo time.
 // This avoids a calendar changing day when opened on a device in another timezone.
 export const osloDay = (value: Date = new Date()) =>

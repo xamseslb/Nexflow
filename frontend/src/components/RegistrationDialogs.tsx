@@ -1,3 +1,6 @@
+// Delte dialoger for registrering av lead, møte og samtaleutfall.
+// App.tsx sender inn hendelsesbehandlere og styrer dialogenes livssyklus.
+
 import type { FormEventHandler } from 'react'
 import { CalendarDays, Loader2 } from 'lucide-react'
 import { Button } from './ui/button'

@@ -1,3 +1,5 @@
+/* Omvisningens fremheving, hint og tilgjengelige mobil-/skrivebordsplassering. */
+
 .tour-nav-slot:empty,
 .tour-mobile-slot:empty {
   display: none;

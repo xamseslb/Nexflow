@@ -1,3 +1,6 @@
+# Personlig/teamstatistikk og kalender fra registrerte samtaler, møter og oppgaver.
+# En kalenderhendelse er en visning av kildedata, ikke en separat lagret booking.
+
 """Personal activity and a unified calendar, using recorded CRM events only.
 
 These endpoints deliberately do not infer talk time from a call authorization.

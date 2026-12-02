@@ -1,3 +1,6 @@
+// Brukerens arbeidsflateinnstillinger, inkludert mørkt/lyst tema.
+// Lagring av tema håndteres av lib/useAppearance.ts.
+
 import { Moon, Sun, BookOpen, PlugZap, Check } from 'lucide-react'
 import type { Theme } from '@/lib/useAppearance'
 import { Button } from './ui/button'

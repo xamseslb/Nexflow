@@ -1,3 +1,6 @@
+# Kunderegister, kundenotater, salgssteg og manuell kvalitetskontroll av samtaler.
+# Kunden er fortsatt et Lead; profilvisningen samler relaterte hendelser.
+
 """Customer profiles and manual review of completed calls."""
 
 from uuid import UUID
@@ -26,6 +29,7 @@ from .schemas import Input
 router = APIRouter(prefix="/api/v1/projects/{project_id}")
 
 
+# SEKSJON: Kundenotater er en egen historikk på leadet, uavhengig av avtalejournalen.
 class NoteCreate(Input):
     body: str = Field(min_length=1, max_length=4000)
     idempotency_key: UUID
@@ -91,6 +95,7 @@ def create_customer_note(project_id: UUID, lead_id: UUID, body: NoteCreate, db: 
     return note_payload(note)
 
 
+# SEKSJON: Register/profil og salgssteg.
 class StageChange(Input):
     expected: int = Field(ge=1, le=7)
     step: int = Field(ge=1, le=7)
@@ -219,6 +224,7 @@ def set_stage(project_id: UUID, lead_id: UUID, body: StageChange, db: Session = 
     return {"step": body.step}
 
 
+# SEKSJON: Manuell kvalitetskontroll av registrerte samtaler.
 @router.post("/customers/{lead_id}/calls/{call_id}/flag")
 def flag_call(project_id: UUID, lead_id: UUID, call_id: UUID, body: FlagReason, db: Session = Db):
     project = project_access(db, project_id, OPERATORS)
@@ -311,6 +317,7 @@ def review_flag(project_id: UUID, flag_id: UUID, body: FlagReview, db: Session =
     return {"id": flag.id, "reviewed_at": flag.reviewed_at}
 
 
+# SEKSJON: Prosjekttype styrer hvilke salgssteg som er relevante.
 class ProjectTypeChange(Input):
     project_type: str = Field(max_length=80)
     expected: str | None = Field(default=None, max_length=80)

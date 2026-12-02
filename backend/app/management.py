@@ -1,3 +1,6 @@
+# Administrasjon av prosjektmedlemskap og lederens salgsoversikt.
+# Tilgangsendringer må også rydde reservasjoner/køtildeling i samme transaksjon.
+
 """Project membership administration and manager-only sales drill-down."""
 
 from typing import Literal

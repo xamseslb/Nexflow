@@ -1,3 +1,6 @@
+// Viser tidligere registrerte samtaler for et lead i gjeldende prosjekt.
+// Samtaleutfall lagres gjennom calls.py; dette er en lesevisning.
+
 import { useEffect, useState } from 'react'
 import { request } from '@/lib/api'
 import { shortText } from '@/lib/leadBrief'

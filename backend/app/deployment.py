@@ -1,3 +1,6 @@
+# Oppstartskontroll av produksjonskonfigurasjon og databaseprivilegier.
+# Brukes av både API og worker; feil skal ikke røpe forbindelsesstrenger.
+
 """Fail closed on incomplete production configuration, without logging secrets."""
 
 from urllib.parse import urlsplit
