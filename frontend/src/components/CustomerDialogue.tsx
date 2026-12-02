@@ -6,7 +6,7 @@ import {
   type SetStateAction,
   type FormEvent,
 } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { Check, Plus, StickyNote, Save } from 'lucide-react'
 import { request } from '@/lib/api'
 import type { Lead } from '@/lib/crmTypes'
 import type { FollowUpTask } from './FollowUps'
@@ -253,29 +253,36 @@ export function CustomerDialogue(props: DialogueProps) {
           </details>
         )}
       </div>
-      <div className="customer-dialogue-section">
-        <h3>Kundenotater</h3>
+      <div className="customer-dialogue-section customer-notes-section">
+        <h3 className="customer-notes-heading">
+          <StickyNote size={18} aria-hidden="true" />
+          Kundenotater
+        </h3>
         <form
-          className="form-stack"
+          className="customer-note-composer"
           onSubmit={(e) => save(e, 'note')}
           onChange={() => {
             noteKey.current = crypto.randomUUID()
           }}
         >
-          <label>
+          <label className="customer-note-label">
             Nytt kundenotat
             <textarea
               name="note"
-              rows={2}
+              rows={3}
               maxLength={4000}
               required
               disabled={busy}
-              placeholder="Det neste selgeren trenger å vite …"
+              placeholder="Hva avtalte dere? Hva er viktig neste gang?"
             />
           </label>
-          <Button variant="outline" size="sm" disabled={busy}>
-            Lagre notat
-          </Button>
+          <div className="customer-note-toolbar">
+            <span>Lagres på kunden</span>
+            <Button size="sm" disabled={busy}>
+              <Save size={16} aria-hidden="true" />
+              Lagre notat
+            </Button>
+          </div>
         </form>
         {noteRows?.map((note) => (
           <article className="customer-dialogue-note" key={note.id}>
@@ -290,7 +297,7 @@ export function CustomerDialogue(props: DialogueProps) {
             )}
           </article>
         ))}
-        {noteRows?.length === 0 && <p>Ingen kundenotater ennå.</p>}
+        {noteRows?.length === 0 && <p className="customer-notes-empty">Ingen kundenotater ennå.</p>}
         {(notesPage > 0 || moreNotes) && (
           <div className="customer-dialogue-paging">
             <Button
