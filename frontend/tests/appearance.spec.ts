@@ -18,7 +18,6 @@ test('dark default, saved light choice and every new workspace fits the viewport
     'Avtaler',
     'Samtaler innboks',
     'Kalender',
-    'Produkter',
     'Kart',
     'Innstillinger',
   ].entries()) {

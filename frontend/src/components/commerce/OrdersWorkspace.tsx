@@ -26,7 +26,6 @@ import {
   type OrderPage,
 } from '@/lib/commerce'
 import { CommerceEmpty, CommerceError, CommerceLoading, OrderBadge, operatorRoles } from './shared'
-import { OrderForm } from './OrderForm'
 import { AgreementForm } from './AgreementForm'
 import { OrderDetail } from './OrderDetail'
 import './commerce.css'
@@ -42,7 +41,9 @@ const columnNames = {
 type Column = keyof typeof columnNames
 type Sort = 'created_at' | 'number' | 'customer' | 'due_at'
 
-export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string | null }) {
+export function OrdersWorkspace(
+  props: CommerceProps & { initialOrderId?: string | null; onDetailClosed?: () => void },
+) {
   const { projectId, demo, role } = props
   const [revision, setRevision] = useState(0)
   const [query, setQuery] = useState('')
@@ -60,7 +61,6 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
     'phone',
   ])
   const [selected, setSelected] = useState<string[]>([])
-  const [creating, setCreating] = useState(false)
   const [agreement, setAgreement] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(props.initialOrderId || null)
   useEffect(() => {
@@ -104,6 +104,7 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
   function updated() {
     setRevision((v) => v + 1)
     setSelected([])
+    props.onAgreementChanged?.()
   }
   const sortable = (key: Sort, label: string) => (
     <button onClick={() => sortBy(key)}>
@@ -114,6 +115,7 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
   const customerLink = props.onLead
     ? (id: string) => {
         setDetailId(null)
+        props.onDetailClosed?.()
         props.onLead?.(id)
       }
     : undefined
@@ -135,17 +137,11 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
               Registrer avtale
             </Button>
           )}
-          {operatorRoles.includes(role) && (
-            <Button variant="outline" onClick={() => setCreating(true)}>
-              <Plus />
-              Tilbud fra katalog
-            </Button>
-          )}
         </div>
       </div>
       <div className="commerce-metrics" aria-label="Oppsummering av ordre">
         <Metric
-          title="Avtaler og tilbud"
+          title="Registrerte avtaler"
           value={summaryTotal}
           note={search ? 'Søkeresultatet' : 'Alle tilgjengelige ordre'}
         />
@@ -154,7 +150,7 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
           value={summary ? summary.customer_confirmed + summary.completed : undefined}
           note="Inkludert fullførte"
         />
-        <Metric title="Venter på svar" value={summary?.offered} note="Registrerte tilbud" />
+        <Metric title="Fullførte" value={summary?.completed} note="Leveransen er ferdig" />
         <Metric
           title="Forfalt oppfølging"
           value={summary?.overdue}
@@ -420,24 +416,12 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
         />
       </Dialog>
       <Dialog
-        open={creating}
-        onOpenChange={setCreating}
-        title="Ny ordre"
-        description="Velg kunde og produkter. Ordren opprettes som et utkast som du kan følge opp."
-      >
-        <OrderForm
-          {...props}
-          onSaved={(order) => {
-            setCreating(false)
-            setDetailId(order.id)
-            updated()
-          }}
-        />
-      </Dialog>
-      <Dialog
         open={!!detailId}
         onOpenChange={(open) => {
-          if (!open) setDetailId(null)
+          if (!open) {
+            setDetailId(null)
+            props.onDetailClosed?.()
+          }
         }}
         title="Ordredetaljer"
         description="Avtalt leveranse, pris, kundebekreftelse og oppfølging."

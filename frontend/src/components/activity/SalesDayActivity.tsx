@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { request } from '@/lib/api'
-import { money } from '@/lib/utils'
 import { addDays, dateLabel, osloDay, periodRange, shiftMonth } from './dates'
 import type { Sale } from '@/lib/crmTypes'
 import type { CallEntry } from '@/components/CallHistory'
@@ -108,9 +107,9 @@ export function SalesDayActivity({
         <>
           <div className="activity-kpis">
             <div>
-              <span>Registrerte salg</span>
-              <strong>{data.totals.sales}</strong>
-              <small>{money(data.totals.revenue_ore)} i salgsverdi</small>
+              <span>Besvarte samtaler</span>
+              <strong>{data.totals.answered}</strong>
+              <small>Registrerte samtaleutfall</small>
             </div>
             <div>
               <span>Inngåtte avtaler</span>

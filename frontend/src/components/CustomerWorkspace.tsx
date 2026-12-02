@@ -57,6 +57,7 @@ type Props = {
   role: string
   onLead: (lead: Lead) => void
   onOrder?: (id: string) => void
+  onAgreementChanged?: () => void
   sales?: Sale[]
   meetings?: Meeting[]
   demoCalls?: Record<string, CallEntry[]>
@@ -71,7 +72,7 @@ const stageNames = [
   'Oppfølging',
   'Tilbud / forhandling',
   'Closing',
-  'Salg gjennomført',
+  'Avtale inngått',
 ]
 const outcomeNames: Record<string, string> = {
   answered: 'Svar',
@@ -115,6 +116,7 @@ export function CustomerWorkspace({
   role,
   onLead,
   onOrder,
+  onAgreementChanged,
   sales = [],
   meetings = [],
   demoCalls = {},
@@ -489,7 +491,7 @@ export function CustomerWorkspace({
                       </select>
                     </label>
                   )}
-                  {profile.step === 7 && <p>Registrer salget fra leadkortet for å fullføre.</p>}
+                  {profile.step === 7 && <p>Velg «Registrer avtale» når kunden har takket ja.</p>}
                 </section>
                 <div className="customer-columns">
                   <section>
@@ -598,7 +600,9 @@ export function CustomerWorkspace({
                       </details>
                     ))}
                     {!profile.sales.length && (
-                      <p className="customer-muted">Ingen registrerte salg å vise.</p>
+                      <p className="customer-muted">
+                        Ingen historiske produktsalg. Nye avtaler vises nedenfor.
+                      </p>
                     )}
                     {onOrder && (
                       <CustomerOrders
@@ -608,6 +612,7 @@ export function CustomerWorkspace({
                         demo={demo}
                         active={active}
                         onOpenOrder={onOrder}
+                        onAgreementChanged={onAgreementChanged}
                       />
                     )}
                   </section>

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { osloInputToIso } from '@/components/activity/dates'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -92,7 +93,7 @@ export function OrderForm({
               : { lead_id: data.get('lead'), idempotency_key: idempotencyKey }),
             items: lines,
             note: String(data.get('note')).trim(),
-            due_at: data.get('due') ? new Date(String(data.get('due'))).toISOString() : null,
+            due_at: data.get('due') ? osloInputToIso(String(data.get('due'))) : null,
           }),
         },
         leads,

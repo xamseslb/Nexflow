@@ -301,7 +301,7 @@ test('signed-in admin can retry login, refresh, update access, move seller and t
   await page.getByLabel('Nytt prosjekt').selectOption('two')
   await page.getByRole('button', { name: 'Flytt selger', exact: true }).click()
   await expect.poll(service.moved).toBeTruthy()
-  await go(page, 'Salg og opptjening')
+  await go(page, 'Salgsarkiv')
   await page.getByRole('button', { name: 'Vedlegg' }).click()
   const file = page.getByLabel('Legg til vedlegg')
   await file.setInputFiles({
@@ -346,7 +346,7 @@ test('partner has read-only sale view and no document or administrative actions'
   expect(headings).not.toContain('Legg til en kontakt')
   await tour.getByRole('button', { name: 'Hopp over' }).click()
   await expect(tour).toHaveCount(0)
-  await go(page, 'Salg og opptjening')
+  await go(page, 'Salgsarkiv')
   await expect(page.getByRole('button', { name: 'Vedlegg' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Godkjenn' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Eksporter CSV' })).toBeDisabled()

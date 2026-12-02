@@ -132,12 +132,19 @@ for (const kind of ['Salg', 'Møte'] as const) {
     await dialog.getByRole('button', { name: 'Lagre og vis neste kontakt' }).click()
     await expect(dialog.getByRole('heading', { name: 'Nordlys Elektro' })).toBeVisible()
     await dialog
-      .getByRole('button', { name: kind === 'Salg' ? 'Registrer salg' : 'Book møte', exact: true })
+      .getByRole('button', {
+        name: kind === 'Salg' ? 'Registrer avtale' : 'Book møte',
+        exact: true,
+      })
       .click()
     await expect(dialog).toContainText('Fjord & Form')
-    if (kind === 'Salg')
-      await dialog.getByRole('button', { name: 'Registrer og send til godkjenning' }).click()
-    else {
+    if (kind === 'Salg') {
+      await dialog.getByLabel('Avtalt pris (kr)').fill('19000')
+      await dialog
+        .getByLabel('Kundens bekreftelse', { exact: true })
+        .fill('Kunden bekreftet på e-post')
+      await dialog.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
+    } else {
       await dialog.getByLabel('Tidspunkt').fill('2099-11-23T11:00')
       await dialog.getByLabel('Closer').selectOption({ index: 1 })
       for (const label of ['Behov', 'Budsjett', 'Beslutningstaker', 'Tidslinje'])

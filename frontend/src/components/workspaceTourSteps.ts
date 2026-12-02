@@ -61,17 +61,17 @@ const pages: Record<string, Step[]> = {
     step(
       '.commerce-heading',
       'Registrer en inngått avtale',
-      'Registrer avtale når kunden har takket ja til en nettside. Velg kunde, beskriv leveransen og oppgi pris og kundens bekreftelse. Produktkatalogen er valgfri. Månedlig drift holdes adskilt fra engangsbeløpet.',
+      'Registrer avtale når kunden har takket ja til en nettside. Velg kunde, beskriv leveransen og oppgi pris og kundens bekreftelse. Månedlig drift holdes adskilt fra engangsbeløpet.',
     ),
     step(
       '.commerce-toolbar',
-      'Finn tilbudet du skal følge opp',
+      'Finn avtalen du skal følge opp',
       'Søk etter kunde, telefon eller ordrenummer. Filtrer etter status eller forfalt oppfølging. Kolonnevelgeren lar deg tilpasse tabellen.',
     ),
     step(
       '.commerce-table-wrap',
-      'Følg ordren gjennom salget',
-      'Åpne ordren for å se varelinjer, notater og historikk. Registrer tilbud og kundebekreftelse med dokumentasjon. Registrering her sender ingen melding til kunden.',
+      'Følg avtalen til levering',
+      'Åpne avtalen for å se leveranse, pris, notater og kundens bekreftelse. Sett oppfølgingsfrist og marker fullført når nettsiden er levert. Registrering her sender ingen melding til kunden.',
     ),
   ],
   inbox: [
@@ -254,13 +254,8 @@ const pages: Record<string, Step[]> = {
   sales: [
     step(
       '.sales-summary h2',
-      'Les opptjeningen',
+      'Les historiske salg',
       'Beløpet viser foreløpig provisjon for salgene i prosjektet. Status på hver salgsrad viser hvor langt salget har kommet i godkjenningen.',
-    ),
-    step(
-      '[data-tour="meeting-sale"]',
-      'Registrer et salg',
-      'Velg kunden og produktet, og send salget til godkjenning. På salgssiden kan du deretter følge status og opptjening.',
     ),
     step(
       '.sale-row .record-name',

@@ -34,7 +34,8 @@ from app.commerce_schemas import (
     OrderPatch,
     OrderTransition,
 )
-from app.models import Lead, Membership, Product, Project, Sale
+from app.models import Lead, Meeting, Membership, Product, Project, Sale
+from app.meeting_workflow import MeetingResult, record_meeting_result
 
 
 @pytest.mark.postgres
@@ -65,6 +66,10 @@ def test_direct_agreement_without_catalog_freezes_price_and_retries_once(tenant_
         assert all(m["evidence"] == body.evidence for m in detail["messages"])
         assert db.scalar(select(func.count()).select_from(Order)) == 1
         assert db.scalar(select(func.count()).select_from(Sale)) == 0
+        customer = db.get(Lead, lead)
+        assert customer.status == "sold"
+        assert customer.callback_at is None
+        assert customer.reserved_by is None
     with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
         create_agreement(projects[0], body.model_copy(update={"price_ore": 100}), db)
     for user in users[1:]:
@@ -76,6 +81,119 @@ def test_direct_agreement_without_catalog_freezes_price_and_retries_once(tenant_
         row.total_ore = 1
         row.version += 1
         db.flush()
+
+
+@pytest.mark.postgres
+def test_agreement_customer_lifecycle_and_meeting_without_product_sale(tenant_data):
+    engine, users, partners, projects, lead = tenant_data
+    pid, mid = projects[0], uuid4()
+    stamp = datetime.now(timezone.utc)
+    with Session(engine) as db, db.begin():
+        db.get(Membership, (pid, users[0])).role = "leader"
+        customer = db.get(Lead, lead)
+        customer.status = "callback"
+        customer.callback_at = stamp + timedelta(days=1)
+        customer.reserved_by = users[0]
+        customer.reserved_until = stamp + timedelta(minutes=5)
+        db.add(
+            Meeting(
+                id=mid,
+                project_id=pid,
+                partner_id=partners[0],
+                lead_id=lead,
+                booker_id=users[0],
+                closer_id=users[0],
+                starts_at=stamp - timedelta(hours=2),
+                ends_at=stamp - timedelta(hours=1),
+                qualification={"needs": "Nettside"},
+            )
+        )
+    body = AgreementCreate(
+        lead_id=lead,
+        description="Ny nettside",
+        price_ore=1200000,
+        price_includes_vat=False,
+        evidence="Bekreftet per e-post",
+        idempotency_key=uuid4(),
+    )
+    with as_user(engine, users[0]) as db:
+        first = create_agreement(pid, body, db)
+        second = create_agreement(pid, body.model_copy(update={"idempotency_key": uuid4()}), db)
+    with as_user(engine, users[0]) as db:
+        customer = db.get(Lead, lead)
+        assert (
+            customer.status,
+            customer.callback_at,
+            customer.reserved_by,
+            customer.reserved_until,
+        ) == ("sold", None, None, None)
+        assert db.scalar(select(func.count()).select_from(Sale)) == 0
+        assert (
+            record_meeting_result(pid, mid, MeetingResult(outcome="sold"), db)["outcome"] == "sold"
+        )
+        transition_order(
+            pid,
+            first["id"],
+            OrderTransition(
+                version=first["version"], status="cancelled", evidence="Første avtale erstattet"
+            ),
+            db,
+        )
+    with as_user(engine, users[0]) as db:
+        assert db.get(Lead, lead).status == "sold"  # Another confirmed agreement remains.
+        transition_order(
+            pid,
+            second["id"],
+            OrderTransition(
+                version=second["version"], status="cancelled", evidence="Kunden kansellerte"
+            ),
+            db,
+        )
+    with as_user(engine, users[0]) as db:
+        assert db.get(Lead, lead).status == "new"
+        third = create_agreement(pid, body.model_copy(update={"idempotency_key": uuid4()}), db)
+        transition_order(
+            pid,
+            third["id"],
+            OrderTransition(
+                version=third["version"], status="completed", evidence="Nettsiden levert"
+            ),
+            db,
+        )
+    with as_user(engine, users[0]) as db:
+        assert db.get(Lead, lead).status == "sold"
+
+
+@pytest.mark.postgres
+def test_cancelling_own_agreement_preserves_other_sellers_confirmed_customer(tenant_data):
+    engine, users, _, projects, lead = tenant_data
+    body = AgreementCreate(
+        lead_id=lead,
+        description="Ny nettside",
+        price_ore=900000,
+        price_includes_vat=False,
+        evidence="Kundens bekreftelse",
+        idempotency_key=uuid4(),
+    )
+    with as_user(engine, users[0]) as db:
+        first = create_agreement(projects[0], body, db)
+    with as_user(engine, users[1]) as db:
+        second = create_agreement(
+            projects[0], body.model_copy(update={"idempotency_key": uuid4()}), db
+        )
+    with as_user(engine, users[0]) as db:
+        assert db.get(Order, second["id"]) is None
+        transition_order(
+            projects[0],
+            first["id"],
+            OrderTransition(
+                version=first["version"], status="cancelled", evidence="Erstattet av annen avtale"
+            ),
+            db,
+        )
+    with as_user(engine, users[0]) as db:
+        assert db.get(Lead, lead).status == "sold"
+        assert db.get(Order, second["id"]) is None
 
 
 @pytest.mark.postgres

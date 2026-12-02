@@ -1,4 +1,5 @@
 import { Inbox, RefreshCw } from 'lucide-react'
+import { osloParts } from '@/components/activity/dates'
 import { Button } from '@/components/ui/button'
 import {
   billingLabels,
@@ -60,7 +61,6 @@ export function OrderTotals({ totals }: { totals: Record<BillingInterval, number
 }
 export function localDateInput(value: string | null) {
   if (!value) return ''
-  const date = new Date(value)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  return osloParts(new Date(value))
 }
 export const operatorRoles = ['seller', 'booker', 'closer', 'leader', 'admin']

@@ -12,7 +12,7 @@ const outcomes: Record<string, string> = {
   not_qualified: 'Ikke kvalifisert',
   no_show: 'Ikke møtt',
   offer_sent: 'Tilbud sendt',
-  sold: 'Salg',
+  sold: 'Avtale inngått',
 }
 export const meetingOutcomeLabel = (outcome: string) => outcomes[outcome] || outcome
 
@@ -101,7 +101,7 @@ export function MeetingActions({
     setBusy(true)
     try {
       if (demo && result === 'sold' && !sold)
-        throw new Error('Registrer salget på leadkortet først.')
+        throw new Error('Registrer avtaleet på leadkortet først.')
       if (!demo)
         await request(`/projects/${projectId}/meetings/${meeting.id}/outcome`, {
           method: 'PATCH',

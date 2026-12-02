@@ -41,7 +41,7 @@ export const timeLabel = (timestamp: string) =>
     timeZone: 'Europe/Oslo',
   }).format(new Date(timestamp))
 
-function osloParts(value: Date) {
+export function osloParts(value: Date) {
   const parts = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Oslo',
     year: 'numeric',

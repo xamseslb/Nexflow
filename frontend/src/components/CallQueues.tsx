@@ -520,7 +520,7 @@ export function CallQueues({
                   disabled={busy || !canWork}
                   onClick={openDisposition}
                 >
-                  {disposition.kind === 'meeting' ? 'Book møte' : 'Registrer salg'}
+                  {disposition.kind === 'meeting' ? 'Book møte' : 'Registrer avtale'}
                   <ArrowRight />
                 </Button>
               </div>
@@ -927,7 +927,7 @@ function OutcomeForm({
       {(outcome === 'sale' || outcome === 'meeting') && (
         <p>
           {outcome === 'sale'
-            ? 'Salg med beløp og godkjenning registreres separat.'
+            ? 'Registrer avtalen med pris og kundens bekreftelse i neste steg.'
             : 'Møtet trenger også tidspunkt og closer.'}
         </p>
       )}

@@ -1,3 +1,4 @@
+import { AgreementForm } from '@/components/commerce/AgreementForm'
 import { RegistrationDialogs, type WorkspaceDialog } from '@/components/RegistrationDialogs'
 import { loadProjectRecords } from '@/lib/projectRecords'
 import { navigation, descriptions, type View } from '@/lib/navigation'
@@ -5,7 +6,7 @@ import { useAppearance } from '@/lib/useAppearance'
 import { WorkspaceSettings } from '@/components/WorkspaceSettings'
 import { CustomerMap } from '@/components/CustomerMap'
 import { DayFollowUp } from '@/components/DayFollowUp'
-import { resetCommerceDemo, commerceRequest, type CatalogProduct } from '@/lib/commerce'
+import { resetCommerceDemo, syncDemoAgreementLeads } from '@/lib/commerce'
 import { LeadListPanel } from '@/components/LeadListPanel'
 import { Badge, labels } from '@/components/StatusBadge'
 import { WorkspaceTour } from '@/components/WorkspaceTour'
@@ -55,14 +56,11 @@ import { Dialog } from '@/components/ui/dialog'
 import { money, cn } from '@/lib/utils'
 import { apiUrl, request, supabase, passwordLink } from '@/lib/api'
 import { demoProjects, demoLeads, demoSales, initialMeetings } from '@/demo/workspace'
-import type { Project, Lead, Sale, Product, Meeting } from '@/lib/crmTypes'
+import type { Project, Lead, Sale, Meeting } from '@/lib/crmTypes'
 
 // The operational modules load on demand; the initial calling workspace stays small.
 const OrdersWorkspace = lazy(() =>
   import('@/components/commerce/OrdersWorkspace').then((m) => ({ default: m.OrdersWorkspace })),
-)
-const ProductCatalog = lazy(() =>
-  import('@/components/commerce/ProductCatalog').then((m) => ({ default: m.ProductCatalog })),
 )
 const ConversationInbox = lazy(() =>
   import('@/components/commerce/ConversationInbox').then((m) => ({ default: m.ConversationInbox })),
@@ -125,7 +123,6 @@ export default function App() {
   activeProject.current = projectId
   const [leads, setLeads] = useState<Lead[]>([])
   const [sales, setSales] = useState<Sale[]>([])
-  const [products, setProducts] = useState<Product[]>([])
   const [meetings, setMeetings] = useState<Meeting[]>([])
   const [closers, setClosers] = useState<{ id: string; name: string }[]>([])
   const [search, setSearch] = useState('')
@@ -188,7 +185,6 @@ export default function App() {
       setLeads([])
       setSales([])
       setMeetings([])
-      setProducts([])
       setSelected(null)
       setModal(null)
     }
@@ -280,13 +276,15 @@ export default function App() {
     setLeads([])
     setSales([])
     setMeetings([])
-    setProducts([])
     if (demo) {
-      setLeads(projectId === 'demo-1' ? structuredClone(demoLeads) : [])
+      setLeads(
+        syncDemoAgreementLeads(
+          projectId,
+          projectId === 'demo-1' ? structuredClone(demoLeads) : [],
+          projectId === 'demo-1' ? demoSales : [],
+        ),
+      )
       setSales(projectId === 'demo-1' ? structuredClone(demoSales) : [])
-      void commerceRequest<CatalogProduct[]>(projectId, true, '/catalog').then((items) => {
-        if (!cancelled) setProducts(items.filter((item) => item.active))
-      })
       setMeetings(projectId === 'demo-1' ? initialMeetings() : [])
       return () => {
         cancelled = true
@@ -294,11 +292,10 @@ export default function App() {
     }
     setLoading(true)
     loadProjectRecords(projectId)
-      .then(({ leads, sales, products, meetings }) => {
+      .then(({ leads, sales, meetings }) => {
         if (!cancelled) {
           setLeads(leads)
           setSales(sales)
-          setProducts(products)
           setMeetings(meetings)
         }
       })
@@ -420,11 +417,10 @@ export default function App() {
   }
   async function refresh() {
     if (demo) return
-    const { leads, sales, products, meetings } = await loadProjectRecords(projectId)
+    const { leads, sales, meetings } = await loadProjectRecords(projectId)
     if (activeProject.current === projectId) {
       setLeads(leads)
       setSales(sales)
-      setProducts(products)
       setMeetings(meetings)
     }
   }
@@ -459,7 +455,6 @@ export default function App() {
       setLeads([])
       setSales([])
       setMeetings([])
-      setProducts([])
       setSelected(null)
       setModal(null)
       setView('overview')
@@ -568,43 +563,10 @@ export default function App() {
       await refresh()
     })
   }
-  async function submitSale(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const data = new FormData(e.currentTarget)
-    if (!selected) return
-    await action(async () => {
-      const product = products.find((p) => p.id === data.get('product'))!
-      if (demo) {
-        const seller = Math.floor(product.price_ore / 10),
-          hub = Math.floor(product.price_ore / 5)
-        setSales((ss) => [
-          ...ss,
-          {
-            id: crypto.randomUUID(),
-            lead_id: selected.id,
-            amount_ore: product.price_ore,
-            created_at: new Date().toISOString(),
-            status: selected.kind === 'b2c' ? 'awaiting_confirmation' : 'registered',
-            allocation: { seller, hub, partner: product.price_ore - seller - hub },
-          },
-        ])
-        setLeads((ls) => ls.map((l) => (l.id === selected.id ? { ...l, status: 'sold' } : l)))
-      } else {
-        await request(`${root}/leads/${selected.id}/reserve`, { method: 'POST' })
-        await request(`${root}/sales`, {
-          method: 'POST',
-          body: JSON.stringify({
-            lead_id: selected.id,
-            product_id: product.id,
-            idempotency_key: crypto.randomUUID(),
-          }),
-        })
-      }
-      setModal(null)
-      setSelected(null)
-      setNotice('Salg registrert og sendt til godkjenning')
-      await refresh()
-    })
+  function agreementChanged() {
+    if (demo) {
+      setLeads((current) => syncDemoAgreementLeads(projectId, current, sales))
+    } else void refresh().catch((e) => setError(e.message))
   }
   async function submitMeeting(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -906,7 +868,7 @@ export default function App() {
                   Nytt lead
                 </Button>
               )}
-              {((view === 'meetings' && operator) || (view === 'sales' && canSell)) && (
+              {view === 'meetings' && operator && (
                 <Button
                   data-tour="meeting-sale"
                   disabled={!project?.active || !online}
@@ -916,7 +878,7 @@ export default function App() {
                   }}
                 >
                   <Plus />
-                  {view === 'meetings' ? 'Book møte' : 'Registrer salg'}
+                  {view === 'meetings' ? 'Book møte' : 'Registrer avtale'}
                 </Button>
               )}
             </div>
@@ -967,23 +929,9 @@ export default function App() {
                     demo={demo}
                     leads={leads}
                     initialOrderId={orderTarget?.project === projectId ? orderTarget.id : undefined}
+                    onDetailClosed={() => setOrderTarget(null)}
                     onLead={(id) => openCustomer(projectId, id)}
-                  />
-                )}
-                {view === 'products' && (
-                  <ProductCatalog
-                    key={projectId}
-                    projectId={projectId}
-                    role={project.role}
-                    demo={demo}
-                    leads={leads}
-                    onChanged={() => {
-                      if (demo) {
-                        void commerceRequest<CatalogProduct[]>(projectId, true, '/catalog')
-                          .then((items) => setProducts(items.filter((item) => item.active)))
-                          .catch((e) => setError(e.message))
-                      } else void refresh().catch((e) => setError(e.message))
-                    }}
+                    onAgreementChanged={agreementChanged}
                   />
                 )}
                 {view === 'inbox' && operator && (
@@ -994,6 +942,7 @@ export default function App() {
                     demo={demo}
                     leads={leads}
                     onLead={(id) => openCustomer(projectId, id)}
+                    onAgreementChanged={agreementChanged}
                   />
                 )}
                 {view === 'calendar' && operator && (
@@ -1111,6 +1060,7 @@ export default function App() {
                     )}
                     <CustomerWorkspace
                       onOrder={openOrder}
+                      onAgreementChanged={agreementChanged}
                       active={view === 'customers'}
                       target={customerTarget}
                       demoTasks={demoTasks}
@@ -1130,13 +1080,12 @@ export default function App() {
                 <ConsoleOverview
                   leads={leads}
                   meetings={meetings}
-                  sales={sales}
                   onLeads={openLeadList}
                   onMeetings={(id) => {
                     setMeetingFocus(id || '')
                     setView('meetings')
                   }}
-                  onSales={() => setView('sales')}
+                  onSales={() => setView('orders')}
                 />
               )}
               {view === 'discovery' && manager && (
@@ -1319,7 +1268,10 @@ export default function App() {
                       <div className="empty-state">
                         <Wallet />
                         <h3>Her vokser resultatene dine</h3>
-                        <p>Registrer et salg fra leadkortet.</p>
+                        <p>
+                          Ingen historiske produktsalg. Nye nettsideavtaler registreres under
+                          Avtaler.
+                        </p>
                       </div>
                     )}
                   </section>
@@ -1592,7 +1544,7 @@ export default function App() {
                     }}
                   >
                     <Plus />
-                    Registrer salg
+                    Registrer avtale
                   </Button>
                 </div>
               </>
@@ -1614,7 +1566,7 @@ export default function App() {
         title="Velg kontakt"
         description={
           modal === 'pick-sale'
-            ? 'Velg kunden du skal registrere salget på.'
+            ? 'Velg kunden du skal registrere avtalen på.'
             : 'Velg kunden du skal booke møtet med.'
         }
       >
@@ -1647,6 +1599,28 @@ export default function App() {
           {!candidates.length && <p>Ingen åpne leads samsvarer med søket.</p>}
         </div>
       </Dialog>
+      <Dialog
+        open={modal === 'sale'}
+        onOpenChange={(open) => !open && closeRegistration()}
+        title="Registrer avtale"
+        description="Registrer nettsiden kunden har takket ja til, med avtalt pris."
+      >
+        {selected && (
+          <AgreementForm
+            projectId={projectId}
+            demo={demo}
+            leads={[selected]}
+            initialLeadId={selected.id}
+            onSaved={(order) => {
+              agreementChanged()
+              setModal(null)
+              setSelected(null)
+              setNotice('Avtale registrert. Kunden er markert som vunnet.')
+              if (view !== 'queues') openOrder(order.id)
+            }}
+          />
+        )}
+      </Dialog>
       <RegistrationDialogs
         modal={modal}
         demo={demo}
@@ -1654,12 +1628,10 @@ export default function App() {
         online={online}
         error={error}
         company={selected?.company}
-        products={products}
         closers={closers}
         closeLead={() => setModal(null)}
         closeRegistration={closeRegistration}
         submitLead={submitLead}
-        submitSale={submitSale}
         submitMeeting={submitMeeting}
       />
       <Dialog

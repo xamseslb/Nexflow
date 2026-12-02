@@ -15,7 +15,7 @@ test('project actions, help, CSV, receipt preview and approval', async ({ page }
   await page.getByRole('button', { name: 'Vis informasjon' }).click()
   await expect(page.getByRole('dialog')).toContainText('Ringelister')
   await page.getByRole('button', { name: 'Lukk', exact: true }).click()
-  await page.getByRole('button', { name: /Registrert salgsverdi/ }).click()
+  await go(page, 'Salgsarkiv')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Eksporter CSV' }).click()
   expect((await download).suggestedFilename()).toBe('demo-salg.csv')
@@ -91,10 +91,7 @@ test('lead call opens booking, shows form error and accepts corrected date', asy
 test('meeting and sale pages start on the chosen customer, including on narrow screens', async ({
   page,
 }) => {
-  for (const [view, action, title] of [
-    ['Møter', 'Book møte', 'Book kvalifiseringsmøte'],
-    ['Salg og opptjening', 'Registrer salg', 'Registrer salg'],
-  ]) {
+  for (const [view, action, title] of [['Møter', 'Book møte', 'Book kvalifiseringsmøte']]) {
     await go(page, view === 'Møter' ? 'Møter 1' : view)
     await page.locator('.heading-actions').getByRole('button', { name: action }).click()
     const dialog = page.getByRole('dialog')
@@ -125,7 +122,7 @@ test('workspace fits small phones and tablets; open navigation stays keyboard ac
       'Ringekøer',
       'Kunder',
       'Møter 1',
-      'Salg og opptjening',
+      'Salgsarkiv',
       'Prosjekter',
       'Oppfølging',
       'Rapporter',

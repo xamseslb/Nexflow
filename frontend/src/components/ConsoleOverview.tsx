@@ -7,13 +7,11 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
-import { money } from '@/lib/utils'
-import type { Lead, Meeting, Sale } from '@/lib/crmTypes'
+import type { Lead, Meeting } from '@/lib/crmTypes'
 
 type Props = {
   leads: Lead[]
   meetings: Meeting[]
-  sales: Sale[]
   onLeads: (filter?: string) => void
   onMeetings: (id?: string) => void
   onSales: () => void
@@ -22,7 +20,7 @@ type Props = {
 const day = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short' })
 const hour = new Intl.DateTimeFormat('nb-NO', { hour: '2-digit', minute: '2-digit' })
 
-export function ConsoleOverview({ leads, meetings, sales, onLeads, onMeetings, onSales }: Props) {
+export function ConsoleOverview({ leads, meetings, onLeads, onMeetings, onSales }: Props) {
   const upcoming = meetings
     .filter((m) => m.outcome === 'booked' && Date.parse(m.starts_at) >= Date.now())
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
@@ -35,9 +33,6 @@ export function ConsoleOverview({ leads, meetings, sales, onLeads, onMeetings, o
     { status: 'sold', label: 'Solgt', count: sold },
   ]
   const max = Math.max(1, ...stages.map((s) => s.count))
-  const approved = sales
-    .filter((s) => s.status === 'approved')
-    .reduce((sum, s) => sum + s.amount_ore, 0)
   const metrics = [
     {
       label: 'Klar til oppfølging',
@@ -58,8 +53,8 @@ export function ConsoleOverview({ leads, meetings, sales, onLeads, onMeetings, o
       action: () => onMeetings(),
     },
     {
-      label: 'Registrert salgsverdi',
-      value: money(sales.reduce((sum, s) => sum + s.amount_ore, 0)),
+      label: 'Kunder med avtale',
+      value: sold,
       icon: Wallet,
       action: onSales,
     },
@@ -143,7 +138,7 @@ export function ConsoleOverview({ leads, meetings, sales, onLeads, onMeetings, o
           )}
           <footer>
             <Wallet size={16} />
-            Godkjent salgsverdi <strong>{money(approved)}</strong>
+            Registrer avtalen så snart kunden har takket ja.
           </footer>
         </section>
       </div>
