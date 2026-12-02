@@ -4,7 +4,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 class Input(BaseModel):
@@ -30,6 +30,15 @@ class CallResult(Input):
     outcome: Literal["answered", "no_answer", "callback", "meeting", "sale", "declined"]
     note: str = Field(default="", max_length=4000)
     callback_at: AwareDatetime | None = None
+    decline_reason: Literal["no_need", "price", "existing_supplier", "timing", "other"] | None = (
+        None
+    )
+
+    @model_validator(mode="after")
+    def reason_matches_outcome(self):
+        if self.decline_reason is not None and self.outcome != "declined":
+            raise ValueError("Avslagsårsak krever utfall nei")
+        return self
 
 
 class SaleCreate(Input):

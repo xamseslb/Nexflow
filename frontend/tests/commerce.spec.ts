@@ -31,7 +31,7 @@ test('website agreement works without a product step and appears on the customer
   await form.getByLabel('Kunde', { exact: true }).selectOption('1')
   await form.getByLabel('Hva er avtalt?').fill('Nettside med fem sider og kontaktskjema')
   await form.getByLabel('Avtalt pris (kr)').fill('25000')
-  await form.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
+  await form.getByRole('button', { name: 'Send til lederkontroll', exact: true }).click()
   await expect(form).toBeVisible() // Missing customer confirmation must not create a deal.
   await form
     .getByLabel('Kundens bekreftelse', { exact: true })
@@ -39,15 +39,27 @@ test('website agreement works without a product step and appears on the customer
   await form.locator('summary').click()
   await form.getByLabel('Månedlig drift (kr)', { exact: true }).fill('499')
   await form.getByLabel('Neste oppfølging (norsk tid)').fill('2026-12-03T14:30')
-  await form.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
+  await form.getByRole('button', { name: 'Send til lederkontroll', exact: true }).click()
   const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
-  await expect(detail.locator('.commerce-status')).toHaveText('Bekreftet av kunden')
+  await expect(detail.locator('.commerce-status')).toHaveText('Utkast')
+  await expect(detail.getByLabel('Lederkontroll og signering')).toContainText(
+    'Venter på gjennomgang',
+  )
   await expect(detail).toContainText('Nettside med fem sider og kontaktskjema')
   await expect(detail).toContainText('TEST-AVTALE')
   await expect(detail).toContainText('14:30')
   await expect(detail).toContainText('ekskl. mva.')
   await expect(detail.locator('.commerce-total')).toHaveCount(2)
   await expect(detail.getByRole('button', { name: 'Registrer tilbud', exact: true })).toHaveCount(0)
+  await detail.getByRole('button', { name: 'Gjennomgå bestillingen' }).click()
+  await detail
+    .getByLabel('Notat fra lederkontroll')
+    .fill('Tjenester og priser gjennomgått mot samtalen.')
+  await detail.getByRole('checkbox').check()
+  await detail.getByRole('button', { name: 'Godkjenn internt', exact: true }).click()
+  await expect(detail.getByLabel('Lederkontroll og signering')).toContainText('Godkjent internt')
+  await expect(detail.locator('.commerce-status')).toHaveText('Utkast')
+  await expect(detail.getByRole('button', { name: 'Registrer kundens bekreftelse' })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await detail.getByRole('button', { name: 'Åpne kundekort' }).click()
   const customer = page.getByRole('region', { name: 'Kundens ordre' })
@@ -98,7 +110,7 @@ test('order column preferences and selected export operate on visible rows', asy
   await expect(page.getByRole('button', { name: 'Eksporter 1 valgte' })).toHaveCount(0)
 })
 
-test('an API order with locked prices still allows documented customer confirmation', async ({
+test('a historical API order with locked prices still allows documented customer confirmation', async ({
   page,
 }) => {
   const id = '00000000-0000-4000-8000-000000000001'
@@ -166,6 +178,7 @@ test('an API order with locked prices still allows documented customer confirmat
     version: 2,
     can_edit: false,
     can_manage: true,
+    review_required: false,
     messages: [],
   }
   await page.route('**/api/v1/**', async (route) => {
@@ -250,7 +263,7 @@ test('an API order with locked prices still allows documented customer confirmat
   await page.getByRole('button', { name: '#N-ABCDEF01', exact: true }).click()
   const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
   await expect(detail.getByRole('button', { name: 'Endre utkast' })).toHaveCount(0)
-  await expect(detail.getByRole('button', { name: 'Endre oppfølging' })).toBeVisible()
+  await expect(detail.getByRole('button', { name: 'Endre notat og oppfølging' })).toBeVisible()
   await detail.getByRole('button', { name: 'Registrer kundens bekreftelse' }).click()
   await detail
     .getByLabel('Dokumentasjon for statusendringen')
@@ -266,6 +279,7 @@ test('customer profile shows only that customer’s orders and opens the selecte
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
   await navigate(page, 'Kunder')
+  await page.getByRole('button', { name: 'Full liste', exact: true }).click()
   await page
     .locator('.customer-index')
     .getByRole('button', { name: /Fjord & Form/ })
@@ -279,6 +293,7 @@ test('customer profile shows only that customer’s orders and opens the selecte
   await expect(detail).toContainText('#00001')
   await detail.getByRole('button', { name: 'Lukk', exact: true }).click()
   await navigate(page, 'Kunder')
+  await page.getByRole('button', { name: 'Full liste', exact: true }).click()
   const customerIndex = page.locator('.customer-index')
   if (!(await customerIndex.isVisible())) {
     await page

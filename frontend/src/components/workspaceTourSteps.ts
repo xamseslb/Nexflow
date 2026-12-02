@@ -97,13 +97,13 @@ const pages: Record<string, Step[]> = {
   products: [
     step(
       '.commerce-toolbar',
-      'Finn riktig produkt',
+      'Finn riktig tjeneste',
       'Søk etter navn eller varenummer og filtrer på kategori. Prisene viser om beløpet gjelder en gang, per måned eller per år.',
     ),
     step(
       '.commerce-products',
-      'Les produktvilkårene',
-      'Åpne en produktlinje for beskrivelse og prisopplysninger. En leder kan redigere og arkivere produkter. Gamle ordre beholder prisen de ble opprettet med.',
+      'Les tjenestebeskrivelsen',
+      'Åpne en tjeneste for beskrivelse og prisopplysninger. Lederen redigerer tjenester og priser for kalkulatoren. Gamle ordre beholder prisen de ble opprettet med.',
     ),
   ],
   settings: [
@@ -187,6 +187,11 @@ const pages: Record<string, Step[]> = {
     ),
   ],
   customers: [
+    step(
+      '.customer-work-tabs',
+      'Neste kunde eller full liste',
+      'Start med neste kunde i ringekøen. Full liste åpner kunderegisteret. På kundekortet kan du registrere avslag, planlegge oppfølging og åpne den interne priskalkulatoren.',
+    ),
     step(
       '.customer-search input',
       'Søk i kunderegisteret',
@@ -338,14 +343,14 @@ const introductions: Record<string, string> = {
   orders:
     'Her registrerer du inngåtte nettsideavtaler og følger opp leveransen. Du kan også lage tilbud fra katalogen ved behov.',
   calendar: 'Tilbakekallinger, møter og oppfølging vises samlet i kalenderen.',
-  products: 'Produktkatalogen er prisgrunnlaget for nye ordre og salg.',
+  products: 'Lederens tjenestekatalog er prisgrunnlaget for den interne kalkulatoren.',
   settings: 'Tilpass utseendet og finn informasjon om tilkoblinger og hjelp.',
   leads:
     'Her velger du én kontakt å arbeide med. Bruk søk eller statusfilter, og åpne et leadkort for å forberede samtalen.',
   queues:
     'Arbeid gjennom en tildelt ringeliste i rekkefølge. Nexflow kontrollerer ringetillatelse før en samtale kan startes.',
   customers:
-    'Her samles kontaktinformasjon, bedriftsoppslag og kundens historikk. Start i registeret for å finne kunden du skal snakke med.',
+    'Neste kunde viser ringekøens neste kontakt. Bytt til Full liste for å søke i kunderegisteret og åpne kundens historikk.',
   meetings:
     'Her finner du tidspunkt og kvalifisering for registrerte møter. Både selger og møteansvarlig kan bruke opplysningene til å forberede seg.',
   sales:

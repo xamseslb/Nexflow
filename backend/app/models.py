@@ -171,6 +171,7 @@ class Call(Record, Scoped, Base):
     user_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
     outcome: Mapped[str | None] = mapped_column(String(20))
     note: Mapped[str] = mapped_column(Text, default="")
+    decline_reason: Mapped[str | None] = mapped_column(String(30))
     authorization: Mapped[dict] = mapped_column(JSONB)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     callback_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

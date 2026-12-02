@@ -1,5 +1,5 @@
-// Registrering av landet nettsideavtale med avtalte beløp og bekreftelsesgrunnlag.
-// Ingen produktkatalog kreves; serveren lagrer avtalen gjennom ordredataene.
+// Selgerens avtaleforslag med beløp og kundesvar sendes til intern lederkontroll.
+// Ingen produktkatalog kreves. Registrering er ikke kundesignering.
 
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
@@ -129,7 +129,7 @@ export function AgreementForm({
           maxLength={4000}
           placeholder="F.eks. e-post fra kunden 2. desember"
         />
-        <small>Oppgi hvordan kunden bekreftet. Et avtalt møte registreres under Møter.</small>
+        <small>Beskriv kundens svar for lederen. Dette registrerer ikke en BankID-signatur.</small>
       </label>
       <details>
         <summary>Drift, oppfølging og notat (valgfritt)</summary>
@@ -167,9 +167,9 @@ export function AgreementForm({
         <small className="commerce-muted">
           {demo
             ? 'Lagres bare i demonstrasjonen.'
-            : 'Lagres som inngått avtale. Ingen melding sendes.'}
+            : 'Lagres til lederkontroll. Kundesignering gjenstår. Ingen melding sendes.'}
         </small>
-        <Button disabled={busy}>{busy ? 'Lagrer …' : 'Registrer avtale'}</Button>
+        <Button disabled={busy}>{busy ? 'Lagrer …' : 'Send til lederkontroll'}</Button>
       </div>
     </form>
   )

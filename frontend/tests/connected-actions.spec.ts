@@ -108,6 +108,7 @@ async function setup(page: Page, role = 'admin', metadata: Record<string, unknow
       return route.fulfill({ json: [] })
     }
     if (path.endsWith('/products') || path.endsWith('/meetings')) return route.fulfill({ json: [] })
+    if (path.endsWith('/calendar')) return route.fulfill({ json: { items: [], truncated: false } })
     if (path.endsWith('/orders'))
       return route.fulfill({
         json: {
@@ -339,7 +340,7 @@ test('partner has read-only sale view and no document or administrative actions'
   const headings = []
   while (true) {
     headings.push(await tour.getByRole('heading').innerText())
-    if (await tour.getByRole('button', { name: 'Videre til Ringeliste' }).isVisible()) break
+    if (await tour.getByRole('button', { name: 'Videre til Møter' }).isVisible()) break
     expect(headings.length).toBeLessThan(16)
     await tour.getByRole('button', { name: 'Neste' }).click()
   }

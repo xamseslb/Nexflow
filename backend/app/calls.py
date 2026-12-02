@@ -163,6 +163,7 @@ def call_history(project_id: UUID, lead_id: UUID, db: Session = Db):
             "completed_at": call.completed_at,
             "outcome": call.outcome,
             "note": call.note,
+            "decline_reason": call.decline_reason,
             "can_flag": manager or call.user_id == db.info["user_id"],
         }
         for call in calls
@@ -217,10 +218,11 @@ def complete_call(project_id: UUID, call_id: UUID, body: CallResult, db: Session
     if not call or call.user_id != db.info["user_id"]:
         raise HTTPException(404, "Samtalen finnes ikke")
     if call.completed_at:
-        if (call.outcome, call.note, call.callback_at) == (
+        if (call.outcome, call.note, call.callback_at, call.decline_reason) == (
             body.outcome,
             body.note,
             body.callback_at,
+            body.decline_reason,
         ):
             return {"id": call.id, "outcome": call.outcome}
         raise HTTPException(409, "Utfallet er allerede registrert")
@@ -248,6 +250,7 @@ def complete_call(project_id: UUID, call_id: UUID, body: CallResult, db: Session
         )
     call.outcome, call.note, call.completed_at = body.outcome, body.note, now()
     call.callback_at = body.callback_at
+    call.decline_reason = body.decline_reason
     if lead.call_list_id:
         lead.queue_completed_at = None if body.outcome == "callback" else call.completed_at
         if body.outcome != "callback":

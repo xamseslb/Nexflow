@@ -39,13 +39,17 @@ import {
   type QueueLead,
 } from '@/lib/callQueues'
 import './callQueues.css'
+import { DeclineReason } from './DeclineReason'
+import { FollowUpBanner } from './FollowUpBanner'
+import type { FollowUpTask } from './FollowUps'
+import type { ReactNode } from 'react'
 
 const icons = { hot: Flame, cold: Snowflake, winback: RotateCcw }
 const outcomes = {
   answered: 'Svar',
   no_answer: 'Ikke svar',
   callback: 'Ring tilbake',
-  declined: 'Ikke aktuell',
+  declined: 'Nei / avslag',
   meeting: 'Møte',
   sale: 'Salg',
 }
@@ -56,6 +60,11 @@ const categoryDetails = {
 }
 
 type Props = {
+  embedded?: boolean
+  active?: boolean
+  demoTasks?: FollowUpTask[]
+  revision?: number
+  onCustomerAction?: (lead: Lead, action: 'followup' | 'order' | 'history') => void
   project: Project
   leads: QueueLead[]
   demo: boolean
@@ -104,6 +113,11 @@ export function CallQueues({
   onDemoCall,
   onDisposition,
   dispositionOpen = false,
+  embedded = false,
+  active = true,
+  demoTasks = [],
+  revision = 0,
+  onCustomerAction,
 }: Props) {
   const manager = ['admin', 'leader'].includes(project.role)
   const service = useMemo(() => projectQueues(project.id), [project.id])
@@ -120,6 +134,8 @@ export function CallQueues({
   const [message, setMessage] = useState('')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [session, setSession] = useState<Session | null>(null)
+  // An inline session stays inline when a manager returns to the queue overview.
+  const sessionInline = useRef(false)
   const [contacts, setContacts] = useState<QueueLead[]>([])
   const [disposition, setDisposition] = useState<{ lead: Lead; kind: 'meeting' | 'sale' } | null>(
     null,
@@ -224,6 +240,7 @@ export function CallQueues({
     })
   }
   function start(list: CallList) {
+    sessionInline.current = embedded
     setDisposition(null)
     setDiscard(false)
     void action(() => next(list, 0))
@@ -295,6 +312,23 @@ export function CallQueues({
       'Ringelisten er opprettet.',
     )
   }
+  const openedDefault = useRef(false)
+  useEffect(() => {
+    if (
+      embedded &&
+      active &&
+      !loading &&
+      lists.length &&
+      !openedDefault.current &&
+      !session &&
+      !busy &&
+      canWork
+    ) {
+      openedDefault.current = true
+      start(lists.find((list) => list.lead_count > 0) || lists[0])
+    }
+  }, [embedded, active, loading, lists, session, busy, canWork])
+  const SessionContainer = embedded || sessionInline.current ? InlineSession : Dialog
   const shown = lists.filter((list) => filter === 'all' || list.category === filter)
   const memberName = (id: string | null) =>
     !id
@@ -319,106 +353,107 @@ export function CallQueues({
 
   return (
     <section className="cq-shell" aria-label="Ringekøer">
-      <header className="cq-toolbar">
-        <div className="cq-filters" aria-label="Filtrer ringelister">
-          {(['all', 'hot', 'cold', 'winback'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
+      <div hidden={embedded && !!session}>
+        <header className="cq-toolbar">
+          <div className="cq-filters" aria-label="Filtrer ringelister">
+            {(['all', 'hot', 'cold', 'winback'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {value === 'all' ? 'Alle lister' : categories[value]}
+              </button>
+            ))}
+          </div>
+          {manager && (
+            <Button
+              disabled={busy || !canWork}
+              onClick={() => {
+                setError('')
+                setMessage('')
+                setEditor({ kind: 'create' })
+              }}
             >
-              {value === 'all' ? 'Alle lister' : categories[value]}
-            </button>
-          ))}
-        </div>
-        {manager && (
-          <Button
-            disabled={busy || !canWork}
-            onClick={() => {
-              setError('')
-              setMessage('')
-              setEditor({ kind: 'create' })
-            }}
-          >
-            <Plus />
-            Ny ringeliste
-          </Button>
-        )}
-      </header>
-      {!session && !editor && alerts}
-      {!project.active && <p className="cq-alert">Prosjektet er satt på pause.</p>}
-      {!online && !demo && (
-        <p className="cq-alert">Du trenger nettforbindelse for å arbeide i ringekøen.</p>
-      )}
-      {loading ? (
-        <p className="cq-empty">Henter ringelister…</p>
-      ) : shown.length ? (
-        <div className="cq-directory">
-          {shown.map((list) => (
-            <article key={list.id} className="cq-row">
-              <CategoryMark category={list.category} />
-              <div className="cq-title">
-                <CategoryTag category={list.category} />
-                <h2>{list.name}</h2>
-              </div>
-              <span className="cq-meta">
-                <UsersRound />
-                {list.lead_count} {list.lead_count === 1 ? 'kontakt' : 'kontakter'}
-              </span>
-              <span className="cq-meta">
-                <UserRound />
-                {memberName(list.assignee_id)}
-              </span>
-              <div className="cq-actions">
-                {manager && (
-                  <Button
-                    size="icon"
-                    variant="outline"
-                    aria-label={`Administrer ${list.name}`}
-                    disabled={busy || !canWork}
-                    onClick={() => {
-                      setError('')
-                      setMessage('')
-                      setEditor({ kind: 'manage', list })
-                    }}
-                  >
-                    <Settings2 />
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  disabled={busy || !canWork}
-                  aria-label={`Åpne ${list.name}`}
-                  onClick={() => start(list)}
-                >
-                  Åpne liste
-                  <ChevronRight />
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="cq-empty">
-          <ListFilter />
-          <h2>{error ? 'Listene kunne ikke lastes' : 'Ingen ringelister å vise'}</h2>
-          {error ? (
-            <Button variant="outline" onClick={() => action(load)}>
-              Prøv igjen
+              <Plus />
+              Ny ringeliste
             </Button>
-          ) : (
-            <p>
-              {filter !== 'all'
-                ? 'Velg en annen kategori.'
-                : manager
-                  ? 'Opprett en liste og fordel kontakter til en selger.'
-                  : 'Tildelte lister vises her.'}
-            </p>
           )}
-        </div>
-      )}
-
+        </header>
+        {!session && !editor && alerts}
+        {!project.active && <p className="cq-alert">Prosjektet er satt på pause.</p>}
+        {!online && !demo && (
+          <p className="cq-alert">Du trenger nettforbindelse for å arbeide i ringekøen.</p>
+        )}
+        {loading ? (
+          <p className="cq-empty">Henter ringelister…</p>
+        ) : shown.length ? (
+          <div className="cq-directory">
+            {shown.map((list) => (
+              <article key={list.id} className="cq-row">
+                <CategoryMark category={list.category} />
+                <div className="cq-title">
+                  <CategoryTag category={list.category} />
+                  <h2>{list.name}</h2>
+                </div>
+                <span className="cq-meta">
+                  <UsersRound />
+                  {list.lead_count} {list.lead_count === 1 ? 'kontakt' : 'kontakter'}
+                </span>
+                <span className="cq-meta">
+                  <UserRound />
+                  {memberName(list.assignee_id)}
+                </span>
+                <div className="cq-actions">
+                  {manager && (
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      aria-label={`Administrer ${list.name}`}
+                      disabled={busy || !canWork}
+                      onClick={() => {
+                        setError('')
+                        setMessage('')
+                        setEditor({ kind: 'manage', list })
+                      }}
+                    >
+                      <Settings2 />
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    disabled={busy || !canWork}
+                    aria-label={`Åpne ${list.name}`}
+                    onClick={() => start(list)}
+                  >
+                    Åpne liste
+                    <ChevronRight />
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="cq-empty">
+            <ListFilter />
+            <h2>{error ? 'Listene kunne ikke lastes' : 'Ingen ringelister å vise'}</h2>
+            {error ? (
+              <Button variant="outline" onClick={() => action(load)}>
+                Prøv igjen
+              </Button>
+            ) : (
+              <p>
+                {filter !== 'all'
+                  ? 'Velg en annen kategori.'
+                  : manager
+                    ? 'Opprett en liste og fordel kontakter til en selger.'
+                    : 'Tildelte lister vises her.'}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
       {editor && (
         <Dialog
           open
@@ -481,8 +516,8 @@ export function CallQueues({
       )}
 
       {session && (
-        <Dialog
-          open
+        <SessionContainer
+          open={active}
           onOpenChange={(open) => {
             if (!open) closeSession()
           }}
@@ -555,6 +590,14 @@ export function CallQueues({
                         </p>
                       </div>
                     </div>
+                    <FollowUpBanner
+                      key={`followup:${session.lead.id}`}
+                      projectId={project.id}
+                      lead={session.lead}
+                      demo={demo}
+                      tasks={demoTasks}
+                      revision={revision}
+                    />
                     <LeadBrief lead={session.lead} />
                     {session.lead.kind === 'b2b' && (
                       <BusinessFacts info={session.lead.enrichment || {}} compact />
@@ -572,6 +615,33 @@ export function CallQueues({
                     />
                   </div>
                   <div className="cq-dial-panel">
+                    {!session.callId && onCustomerAction && (
+                      <div className="customer-work-tabs">
+                        <Button
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => onCustomerAction(session.lead!, 'followup')}
+                        >
+                          Oppfølging
+                        </Button>
+                        {project.role !== 'booker' && (
+                          <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => onCustomerAction(session.lead!, 'order')}
+                          >
+                            Legg inn bestilling
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => onCustomerAction(session.lead!, 'history')}
+                        >
+                          Kundenotater og historikk
+                        </Button>
+                      </div>
+                    )}
                     {session.callId ? (
                       <OutcomeForm key={session.callId} busy={busy || !canWork} onFinish={finish} />
                     ) : (
@@ -623,7 +693,7 @@ export function CallQueues({
               </button>
             )}
           </div>
-        </Dialog>
+        </SessionContainer>
       )}
     </section>
   )
@@ -898,6 +968,7 @@ function OutcomeForm({
   busy: boolean
   onFinish: (result: CallResult) => void
 }) {
+  const [reason, setReason] = useState('')
   const [outcome, setOutcome] = useState<keyof typeof outcomes | null>(null)
   const [note, setNote] = useState('')
   const [time, setTime] = useState('')
@@ -911,7 +982,16 @@ function OutcomeForm({
       return
     }
     setError('')
-    onFinish({ outcome, note: note.trim(), callback_at: callback?.toISOString() || null })
+    if (outcome === 'declined' && !reason) {
+      setError('Velg avslagsårsak.')
+      return
+    }
+    onFinish({
+      outcome,
+      note: note.trim(),
+      callback_at: callback?.toISOString() || null,
+      decline_reason: outcome === 'declined' ? reason : null,
+    })
   }
   return (
     <form className="cq-form cq-result" onSubmit={save}>
@@ -938,6 +1018,7 @@ function OutcomeForm({
             : 'Møtet trenger også tidspunkt og closer.'}
         </p>
       )}
+      {outcome === 'declined' && <DeclineReason value={reason} onChange={setReason} />}
       {outcome === 'callback' && (
         <label>
           Tidspunkt for tilbakekalling
@@ -969,5 +1050,28 @@ function OutcomeForm({
         <ArrowRight />
       </Button>
     </form>
+  )
+}
+
+// Samme kølogikk i kundearbeidsflaten, uten en ekstra modal over siden.
+function InlineSession({
+  title,
+  description,
+  children,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  description: string
+  children: ReactNode
+}) {
+  return (
+    <section className="customer-next-card">
+      <header>
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </header>
+      {children}
+    </section>
   )
 }

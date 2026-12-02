@@ -175,6 +175,7 @@ def test_calendar_order_due_dates_follow_owner_status_and_rescheduling(tenant_da
                 lead_id=lead_id,
                 seller_id=owner,
                 status="draft",
+                review_required=False,  # Historical order fixture predates mandatory review.
                 due_at=due,
                 items=[{"name": "Fixture item", "line_total_ore": 100}],
                 total_ore=100,

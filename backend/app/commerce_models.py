@@ -11,6 +11,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     BigInteger,
     CheckConstraint,
     DateTime,
@@ -60,6 +61,10 @@ class Order(Record, Scoped, Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     idempotency_key: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
     request_digest: Mapped[str] = mapped_column(String(64))
+    review_required: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    reviewed_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_note: Mapped[str | None] = mapped_column(String(4000))
 
 
 class OrderMessage(Record, Scoped, Base):

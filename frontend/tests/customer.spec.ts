@@ -8,6 +8,7 @@ test('customer names, sales stages and history remain legible in both themes', a
   const menu = page.getByRole('button', { name: 'Åpne meny' })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('navigation').getByRole('button', { name: 'Kunder', exact: true }).click()
+  await page.getByRole('button', { name: 'Full liste', exact: true }).click()
   for (const theme of ['dark', 'light']) {
     if (theme === 'light') await page.getByRole('button', { name: 'Bytt til lyst tema' }).click()
     const name = page.locator('.customer-row strong').first()
@@ -78,6 +79,7 @@ test('customer record links a completed call to a manual manager review', async 
   const menu = page.getByRole('button', { name: 'Åpne meny' })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('navigation').getByRole('button', { name: 'Kunder', exact: true }).click()
+  await page.getByRole('button', { name: 'Full liste', exact: true }).click()
   await page.getByRole('textbox', { name: 'Søk i kunderegister' }).fill('Emma')
   await page
     .locator('.customer-index')
@@ -95,7 +97,11 @@ test('customer record links a completed call to a manual manager review', async 
     business.locator('dl > div').filter({ hasText: 'Ansatte' }).locator('dd'),
   ).toHaveText('12')
   await expect(business).toContainText('Eksempeldata')
-  await expect(page.getByText('Kunden ønsker tilbud på torsdag', { exact: true })).toBeVisible()
+  await expect(
+    page
+      .getByRole('region', { name: 'Kundeprofil' })
+      .getByText('Kunden ønsker tilbud på torsdag', { exact: true }),
+  ).toBeVisible()
   await page.getByLabel('Velg neste salgstrinn').selectOption('6')
   await expect(page.getByText('Tilbud / forhandling · 6 av 8')).toBeVisible()
   await page.getByRole('button', { name: 'Flagg samtale' }).click()

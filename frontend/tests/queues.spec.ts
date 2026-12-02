@@ -143,7 +143,7 @@ for (const kind of ['Salg', 'Møte'] as const) {
       await dialog
         .getByLabel('Kundens bekreftelse', { exact: true })
         .fill('Kunden bekreftet på e-post')
-      await dialog.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
+      await dialog.getByRole('button', { name: 'Send til lederkontroll', exact: true }).click()
     } else {
       await dialog.getByLabel('Tidspunkt').fill('2099-11-23T11:00')
       await dialog.getByLabel('Closer').selectOption({ index: 1 })

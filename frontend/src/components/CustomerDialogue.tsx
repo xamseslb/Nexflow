@@ -19,6 +19,7 @@ import './customerDialogue.css'
 
 export type CustomerNote = { id: string; body: string; created_at: string }
 export type DialogueProps = {
+  openTask?: boolean
   projectId: string
   lead: Lead
   demo: boolean
@@ -49,6 +50,13 @@ export function CustomerDialogue(props: DialogueProps) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const taskDisclosure = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (props.openTask && taskDisclosure.current) {
+      taskDisclosure.current.open = true
+      taskDisclosure.current.querySelector('input')?.focus()
+    }
+  }, [props.openTask])
   const noteKey = useRef(crypto.randomUUID())
   const taskKey = useRef(crypto.randomUUID())
   const root = `/projects/${projectId}`
@@ -228,7 +236,7 @@ export function CustomerDialogue(props: DialogueProps) {
           </div>
         )}
         {lead.status !== 'declined' && (
-          <details>
+          <details ref={taskDisclosure}>
             <summary>Ny oppfølging</summary>
             <form
               className="form-stack"

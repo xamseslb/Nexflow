@@ -244,6 +244,10 @@ def order_payload(db, order, lead=None):
                 "confirmed_at",
                 "completed_at",
                 "version",
+                "review_required",
+                "reviewed_by",
+                "reviewed_at",
+                "review_note",
             )
         },
         "number": f"N-{str(order.id)[:8].upper()}",
@@ -251,6 +255,10 @@ def order_payload(db, order, lead=None):
         "totals": totals,
         "can_manage": can_manage,
         "can_edit": can_manage and order.status == "draft",
+        "can_review": can_manage
+        and order.status == "draft"
+        and db.get(Membership, (order.project_id, db.info["user_id"])).role in MANAGERS,
+        "signing_status": "not_connected" if order.review_required else "legacy_record",
     }
 
 
@@ -437,16 +445,24 @@ def persist_order(project_id, body, db):
     db.flush()
     audit(db, project, "order.created", order.id)
     if direct:
-        # One transaction and one user action. Preserve the existing database lifecycle
-        # and append-only evidence journal; no offer/message is sent by these transitions.
-        for status in ("offered", "customer_confirmed"):
-            transition_order(
-                project_id,
-                order.id,
-                OrderTransition(version=order.version, status=status, evidence=body.evidence),
-                db,
+        # A seller's account of the conversation is evidence for review, not a signature.
+        db.add(
+            OrderMessage(
+                project_id=project.id,
+                partner_id=project.partner_id,
+                order_id=order.id,
+                created_by=uid,
+                direction="internal",
+                source="workflow",
+                body="Avtaleforslag registrert til lederkontroll",
+                evidence=body.evidence,
+                occurred_at=now(),
+                idempotency_key=uuid4(),
+                request_digest=digest,
             )
-        audit(db, project, "agreement.recorded", order.id)
+        )
+        db.flush()
+        audit(db, project, "agreement.review_requested", order.id)
     return order_payload(db, order, lead)
 
 
@@ -482,8 +498,11 @@ def update_order(project_id: UUID, order_id: UUID, body: OrderPatch, db: Session
             409, "Prisene er låst. Opprett et nytt tilbud for å endre ordrelinjene."
         )
     if body.items is not None:
-        order.items = snapshot_items(db, project_id, body.items)
-        order.total_ore = sum(item["line_total_ore"] for item in order.items)
+        updated_items = snapshot_items(db, project_id, body.items)
+        if updated_items != order.items:
+            order.items = updated_items
+            order.total_ore = sum(item["line_total_ore"] for item in order.items)
+            order.reviewed_by = order.reviewed_at = order.review_note = None
     for field in {"note", "due_at"} & body.model_fields_set:
         setattr(order, field, getattr(body, field))
     order.version += 1
@@ -501,6 +520,13 @@ def transition_order(project_id: UUID, order_id: UUID, body: OrderTransition, db
         raise HTTPException(409, "Ordren er endret. Last inn på nytt før du endrer status.")
     if body.status not in TRANSITIONS[order.status]:
         raise HTTPException(409, "Denne statusendringen er ikke tillatt")
+    if order.review_required and body.status != "cancelled":
+        if not order.reviewed_at:
+            raise HTTPException(409, "Lederen må gjennomgå bestillingen først")
+        if body.status in {"customer_confirmed", "completed"}:
+            raise HTTPException(
+                409, "Kundesignering er ikke koblet til. Lederkontroll er ikke kundens signatur."
+            )
     before = order.status
     order.status, order.updated_at = body.status, now()
     order.version += 1
@@ -534,6 +560,40 @@ def transition_order(project_id: UUID, order_id: UUID, body: OrderTransition, db
         order.id,
         {"from": before, "to": body.status, "version": order.version},
     )
+    return order_payload(db, order)
+
+
+@router.post("/orders/{order_id}/review")
+def review_order(project_id: UUID, order_id: UUID, body: OrderTransition, db: Session = Db):
+    """Internal approval only. Never marks the customer as signed or the sale as won."""
+    project = write_project(db, project_id, MANAGERS)
+    order = order_for(db, project_id, order_id, lock=True)
+    if order.version != body.version or order.status != "draft" or body.status != "draft":
+        raise HTTPException(409, "Oppdater ordren og velg et åpent utkast for lederkontroll")
+    order.reviewed_by, order.reviewed_at, order.review_note = (
+        db.info["user_id"],
+        now(),
+        body.evidence,
+    )
+    order.version += 1
+    order.updated_at = now()
+    db.add(
+        OrderMessage(
+            project_id=project.id,
+            partner_id=project.partner_id,
+            order_id=order.id,
+            created_by=db.info["user_id"],
+            direction="internal",
+            source="workflow",
+            body="Lederkontroll godkjent – kundesignering gjenstår",
+            evidence=body.evidence,
+            occurred_at=now(),
+            idempotency_key=uuid4(),
+            request_digest=request_digest(body),
+        )
+    )
+    db.flush()
+    audit(db, project, "order.reviewed", order.id, {"version": order.version})
     return order_payload(db, order)
 
 

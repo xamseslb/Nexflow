@@ -29,6 +29,8 @@ import {
   type OrderPage,
 } from '@/lib/commerce'
 import { CommerceEmpty, CommerceError, CommerceLoading, OrderBadge, operatorRoles } from './shared'
+import { ServiceCalculator } from './ServiceCalculator'
+import type { Lead } from '@/lib/crmTypes'
 import { AgreementForm } from './AgreementForm'
 import { OrderDetail } from './OrderDetail'
 import './commerce.css'
@@ -45,7 +47,13 @@ type Column = keyof typeof columnNames
 type Sort = 'created_at' | 'number' | 'customer' | 'due_at'
 
 export function OrdersWorkspace(
-  props: CommerceProps & { initialOrderId?: string | null; onDetailClosed?: () => void },
+  props: CommerceProps & {
+    initialLead?: Lead | null
+    onCalculatorClosed?: () => void
+    onManageServices?: () => void
+    initialOrderId?: string | null
+    onDetailClosed?: () => void
+  },
 ) {
   const { projectId, demo, role } = props
   const [revision, setRevision] = useState(0)
@@ -64,6 +72,10 @@ export function OrdersWorkspace(
     'phone',
   ])
   const [selected, setSelected] = useState<string[]>([])
+  const [calculator, setCalculator] = useState(Boolean(props.initialLead))
+  useEffect(() => {
+    if (props.initialLead) setCalculator(true)
+  }, [props.initialLead])
   const [agreement, setAgreement] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(props.initialOrderId || null)
   useEffect(() => {
@@ -123,6 +135,38 @@ export function OrdersWorkspace(
       }
     : undefined
 
+  if (calculator)
+    return (
+      <section className="commerce-workspace">
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setCalculator(false)
+            props.onCalculatorClosed?.()
+          }}
+        >
+          ← Tilbake til avtaler
+        </Button>
+        <ServiceCalculator
+          key={props.initialLead?.id || 'new'}
+          projectId={projectId}
+          demo={demo}
+          leads={
+            props.initialLead
+              ? [props.initialLead, ...props.leads.filter((l) => l.id !== props.initialLead!.id)]
+              : props.leads
+          }
+          initialLeadId={props.initialLead?.id}
+          onManage={props.onManageServices}
+          onSaved={(order) => {
+            setCalculator(false)
+            props.onCalculatorClosed?.()
+            updated()
+            setDetailId(order.id)
+          }}
+        />
+      </section>
+    )
   return (
     <section className="commerce-workspace" aria-label="Ordrearbeidsflate">
       <div className="commerce-heading">
@@ -131,6 +175,12 @@ export function OrdersWorkspace(
           <p>Registrer kunden dere har landet, avtalt nettside og pris.</p>
         </div>
         <div className="commerce-actions">
+          {operatorRoles.includes(role) && (
+            <Button onClick={() => setCalculator(true)}>
+              <Plus />
+              Ny bestilling
+            </Button>
+          )}
           <Button variant="ghost" size="icon" aria-label="Oppdater ordre" onClick={updated}>
             <RefreshCw />
           </Button>

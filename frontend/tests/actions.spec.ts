@@ -58,6 +58,7 @@ test('tasks survive navigation, appear on customer and can be cancelled', async 
   await page.getByLabel('Forfallsdato').fill('2099-11-23T11:00')
   await page.getByRole('button', { name: 'Opprett oppfølging' }).click()
   await go(page, 'Kunder')
+  await page.getByRole('button', { name: 'Full liste', exact: true }).click()
   await page
     .locator('.customer-index')
     .getByRole('button', { name: /Fjord & Form/ })
