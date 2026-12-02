@@ -97,7 +97,11 @@ test('customer record links a completed call to a manual manager review', async 
     business.locator('dl > div').filter({ hasText: 'Ansatte' }).locator('dd'),
   ).toHaveText('12')
   await expect(business).toContainText('Eksempeldata')
-  await expect(page.getByText('Kunden ønsker tilbud på torsdag', { exact: true })).toBeVisible()
+  await expect(
+    page
+      .getByRole('region', { name: 'Kundeprofil' })
+      .getByText('Kunden ønsker tilbud på torsdag', { exact: true }),
+  ).toBeVisible()
   await page.getByLabel('Velg neste salgstrinn').selectOption('6')
   await expect(page.getByText('Tilbud / forhandling · 6 av 8')).toBeVisible()
   await page.getByRole('button', { name: 'Flagg samtale' }).click()

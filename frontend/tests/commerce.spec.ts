@@ -110,7 +110,7 @@ test('order column preferences and selected export operate on visible rows', asy
   await expect(page.getByRole('button', { name: 'Eksporter 1 valgte' })).toHaveCount(0)
 })
 
-test('an API order with locked prices still allows documented customer confirmation', async ({
+test('a historical API order with locked prices still allows documented customer confirmation', async ({
   page,
 }) => {
   const id = '00000000-0000-4000-8000-000000000001'
@@ -178,6 +178,7 @@ test('an API order with locked prices still allows documented customer confirmat
     version: 2,
     can_edit: false,
     can_manage: true,
+    review_required: false,
     messages: [],
   }
   await page.route('**/api/v1/**', async (route) => {
@@ -262,7 +263,7 @@ test('an API order with locked prices still allows documented customer confirmat
   await page.getByRole('button', { name: '#N-ABCDEF01', exact: true }).click()
   const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
   await expect(detail.getByRole('button', { name: 'Endre utkast' })).toHaveCount(0)
-  await expect(detail.getByRole('button', { name: 'Endre oppfølging' })).toBeVisible()
+  await expect(detail.getByRole('button', { name: 'Endre notat og oppfølging' })).toBeVisible()
   await detail.getByRole('button', { name: 'Registrer kundens bekreftelse' }).click()
   await detail
     .getByLabel('Dokumentasjon for statusendringen')
