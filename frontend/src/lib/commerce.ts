@@ -62,6 +62,12 @@ export type Order = {
   version: number
   can_edit: boolean
   can_manage?: boolean
+  review_required?: boolean
+  reviewed_at?: string | null
+  reviewed_by?: string | null
+  review_note?: string | null
+  can_review?: boolean
+  signing_status?: 'not_connected' | 'legacy_record'
   messages?: OrderMessage[]
   latest_message?: OrderMessage | null
   message_count?: number
@@ -372,7 +378,11 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
         city: lead.city,
       },
       seller_id: 'demo',
-      status: direct ? 'customer_confirmed' : 'draft',
+      status: 'draft',
+      review_required: true,
+      can_review: true,
+      reviewed_at: null,
+      signing_status: 'not_connected',
       items,
       total_ore: Object.values(totals).reduce((a, b) => a + b, 0),
       totals,
@@ -381,17 +391,17 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
       created_at: stamp,
       updated_at: stamp,
       offered_at: null,
-      confirmed_at: direct ? stamp : null,
+      confirmed_at: null,
       completed_at: null,
       version: 1,
-      can_edit: !direct,
+      can_edit: true,
       can_manage: true,
       messages: direct
         ? [
             {
               id: crypto.randomUUID(),
               direction: 'internal',
-              body: 'Inngått avtale registrert',
+              body: 'Avtaleforslag registrert til lederkontroll',
               evidence: body.evidence,
               occurred_at: stamp,
               created_at: stamp,
@@ -429,7 +439,31 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
     return structuredClone(message)
   }
   if (body.version !== order.version) throw new Error('Ordren er endret. Last inn på nytt.')
+  if (parts[2] === 'review') {
+    if (order.status !== 'draft') throw new Error('Velg et åpent utkast.')
+    order.reviewed_at = stamp
+    order.reviewed_by = 'demo-me'
+    order.review_note = body.evidence
+    order.version += 1
+    order.messages = [
+      ...(order.messages || []),
+      {
+        id: crypto.randomUUID(),
+        direction: 'internal',
+        body: 'Lederkontroll godkjent – kundesignering gjenstår',
+        evidence: body.evidence,
+        occurred_at: stamp,
+        created_at: stamp,
+      },
+    ]
+    return structuredClone(order)
+  }
   if (parts[2] === 'transition') {
+    if (order.review_required && body.status !== 'cancelled') {
+      if (!order.reviewed_at) throw new Error('Lederen må gjennomgå bestillingen først.')
+      if (['customer_confirmed', 'completed'].includes(body.status))
+        throw new Error('Kundesignering er ikke koblet til.')
+    }
     const next: Record<OrderStatus, OrderStatus[]> = {
       draft: ['offered', 'cancelled'],
       offered: ['customer_confirmed', 'cancelled'],
@@ -460,7 +494,13 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
     if (body.items && order.status !== 'draft')
       throw new Error('Bare produktlinjer i utkast kan endres.')
     if (body.items) {
-      order.items = makeDemoItems(body.items, store.catalog)
+      const updatedItems = makeDemoItems(body.items, store.catalog)
+      if (JSON.stringify(updatedItems) !== JSON.stringify(order.items)) {
+        order.reviewed_at = null
+        order.reviewed_by = null
+        order.review_note = null
+      }
+      order.items = updatedItems
       order.totals = calculateTotals(order.items)
       order.total_ore = Object.values(order.totals).reduce((sum, value) => sum + value, 0)
     }

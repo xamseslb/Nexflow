@@ -32,12 +32,14 @@ export function OrderDetail({
   const [transition, setTransition] = useState<OrderStatus | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [reviewing, setReviewing] = useState(false)
   const order = result.data
   function changed() {
     setRevision((v) => v + 1)
     onChanged()
     setEditing(false)
     setTransition(null)
+    setReviewing(false)
   }
   async function changeStatus(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -70,7 +72,7 @@ export function OrderDetail({
         <Button variant="ghost" onClick={() => setEditing(false)}>
           Tilbake til ordren
         </Button>
-        {order.status === 'draft' ? (
+        {order.status === 'draft' && !order.items.some((item) => item.kind === 'agreement') ? (
           <OrderForm {...props} order={order} onSaved={changed} />
         ) : (
           <OrderFollowUpForm
@@ -94,6 +96,8 @@ export function OrderDetail({
       completed: 'Marker fullført',
     } as Partial<Record<OrderStatus, string>>
   )[next || 'draft']
+  const awaitingReview = order.review_required && !order.reviewed_at
+  const awaitingSignature = order.review_required && next === 'customer_confirmed'
   return (
     <div className="commerce-workspace commerce-detail">
       <div className="commerce-detail-heading">
@@ -123,6 +127,85 @@ export function OrderDetail({
           <dd>{commerceDate(order.due_at)}</dd>
         </div>
       </dl>
+      {order.review_required && (
+        <section className="commerce-note" aria-label="Lederkontroll og signering">
+          <h4>Lederkontroll: {order.reviewed_at ? 'Godkjent internt' : 'Venter på gjennomgang'}</h4>
+          {order.reviewed_at && (
+            <p>
+              {commerceDate(order.reviewed_at)} · {order.review_note}
+            </p>
+          )}
+          <p>
+            Kundesignering med BankID er ikke koblet til. Intern godkjenning bekrefter ikke kundens
+            signatur, og bestillingen blir ikke automatisk et salg.
+          </p>
+          {awaitingReview &&
+            order.status === 'draft' &&
+            order.can_review &&
+            ['leader', 'admin'].includes(props.role) && (
+              <Button variant="outline" onClick={() => setReviewing(true)}>
+                Gjennomgå bestillingen
+              </Button>
+            )}
+        </section>
+      )}
+      {reviewing && (
+        <form
+          className="commerce-form"
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if (busy) return
+            const fields = new FormData(event.currentTarget)
+            setBusy(true)
+            setError('')
+            try {
+              await commerceRequest(props.projectId, props.demo, `/orders/${order.id}/review`, {
+                method: 'POST',
+                body: JSON.stringify({
+                  version: order.version,
+                  status: 'draft',
+                  evidence: String(fields.get('reviewNote') || '').trim(),
+                }),
+              })
+              changed()
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Kunne ikke lagre lederkontrollen.')
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          <label>
+            Notat fra lederkontroll
+            <textarea
+              name="reviewNote"
+              required
+              minLength={3}
+              maxLength={4000}
+              placeholder="Hva er kontrollert, og hvor finnes dokumentasjonen?"
+            />
+          </label>
+          <label>
+            <input type="checkbox" required /> Jeg har kontrollert tjenester, pris og selgerens
+            dokumentasjon.
+          </label>
+          <p>
+            Dette er intern kontroll. Kundesignering og eventuelt lydopptak må dokumenteres separat.
+          </p>
+          {error && <CommerceError message={error} />}
+          <div className="commerce-actions">
+            <Button disabled={busy}>Godkjenn internt</Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setReviewing(false)}
+            >
+              Avbryt
+            </Button>
+          </div>
+        </form>
+      )}
       <ul className="commerce-detail-items">
         {order.items.map((item, index) => (
           <li key={index}>
@@ -162,10 +245,12 @@ export function OrderDetail({
           !['completed', 'cancelled'].includes(order.status) && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               <Pencil />
-              {order.status === 'draft' ? 'Endre utkast' : 'Endre oppfølging'}
+              {order.status === 'draft' && !order.items.some((item) => item.kind === 'agreement')
+                ? 'Endre utkast'
+                : 'Endre notat og oppfølging'}
             </Button>
           )}
-        {(order.can_manage ?? order.can_edit) && next && (
+        {(order.can_manage ?? order.can_edit) && next && !awaitingReview && !awaitingSignature && (
           <Button
             size="sm"
             onClick={() => {

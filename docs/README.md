@@ -13,6 +13,8 @@
 
 ## Funksjonsbeskrivelser
 
+- [Kundens avklaringer](customer-decisions.md): besøksruter, lederkontroll, signering og gjenstående integrasjoner.
+
 - [Nettsideavtaler](website-agreements.md): dagens produktfrie avtaleinngang.
 - [Kundenotater og oppfølging](customer-dialogue.md): kundekort, register og avtaledialog.
 - [Kundearbeidsflate og kalkulator](customer-sales-workspace.md): neste kunde, avslagsårsaker, kalenderikon, gule oppfølginger og lederens tjenestepriser.

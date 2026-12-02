@@ -6,7 +6,7 @@ from threading import Barrier
 from uuid import uuid4
 
 import pytest
-from db_helpers import as_user
+from db_helpers import as_user, historical_order
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import func, select, text
@@ -39,7 +39,7 @@ from app.meeting_workflow import MeetingResult, record_meeting_result
 
 
 @pytest.mark.postgres
-def test_direct_agreement_without_catalog_freezes_price_and_retries_once(tenant_data):
+def test_direct_agreement_without_catalog_waits_for_review_and_retries_once(tenant_data):
     engine, users, _, projects, lead = tenant_data
     body = AgreementCreate(
         lead_id=lead,
@@ -53,21 +53,21 @@ def test_direct_agreement_without_catalog_freezes_price_and_retries_once(tenant_
     with as_user(engine, users[0]) as db:
         assert list(db.scalars(select(Product))) == []
         created = create_agreement(projects[0], body, db)
-        assert created["status"] == "customer_confirmed"
-        assert created["confirmed_at"] is not None
-        assert not created["can_edit"]
+        assert created["status"] == "draft"
+        assert created["confirmed_at"] is None
+        assert created["can_edit"] and created["review_required"]
         assert created["totals"] == {"one_time": 2500000, "monthly": 49900, "yearly": 0}
         assert all(item["product_id"] is None for item in created["items"])
     with as_user(engine, users[0]) as db:
         retried = create_agreement(projects[0], body, db)
         assert retried["id"] == created["id"]
         detail = order_detail(projects[0], created["id"], db)
-        assert len(detail["messages"]) == 2
+        assert len(detail["messages"]) == 1
         assert all(m["evidence"] == body.evidence for m in detail["messages"])
         assert db.scalar(select(func.count()).select_from(Order)) == 1
         assert db.scalar(select(func.count()).select_from(Sale)) == 0
         customer = db.get(Lead, lead)
-        assert customer.status == "sold"
+        assert customer.status == "new"
         assert customer.callback_at is None
         assert customer.reserved_by is None
     with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
@@ -77,14 +77,15 @@ def test_direct_agreement_without_catalog_freezes_price_and_retries_once(tenant_
             assert db.get(Order, created["id"]) is None
     with pytest.raises(DBAPIError), as_user(engine, users[0]) as db:
         row = db.get(Order, created["id"])
-        row.items = [{**row.items[0], "line_total_ore": 1}]
-        row.total_ore = 1
+        row.reviewed_by = users[0]
+        row.reviewed_at = datetime.now(timezone.utc)
+        row.review_note = "Seller cannot approve own order"
         row.version += 1
         db.flush()
 
 
 @pytest.mark.postgres
-def test_agreement_customer_lifecycle_and_meeting_without_product_sale(tenant_data):
+def test_historical_agreement_customer_lifecycle_and_meeting_without_product_sale(tenant_data):
     engine, users, partners, projects, lead = tenant_data
     pid, mid = projects[0], uuid4()
     stamp = datetime.now(timezone.utc)
@@ -117,8 +118,14 @@ def test_agreement_customer_lifecycle_and_meeting_without_product_sale(tenant_da
         idempotency_key=uuid4(),
     )
     with as_user(engine, users[0]) as db:
-        first = create_agreement(pid, body, db)
-        second = create_agreement(pid, body.model_copy(update={"idempotency_key": uuid4()}), db)
+        first = historical_order(engine, users[0], pid, body, confirmed=True)
+        second = historical_order(
+            engine,
+            users[0],
+            pid,
+            body.model_copy(update={"idempotency_key": uuid4()}),
+            confirmed=True,
+        )
     with as_user(engine, users[0]) as db:
         customer = db.get(Lead, lead)
         assert (
@@ -151,7 +158,13 @@ def test_agreement_customer_lifecycle_and_meeting_without_product_sale(tenant_da
         )
     with as_user(engine, users[0]) as db:
         assert db.get(Lead, lead).status == "new"
-        third = create_agreement(pid, body.model_copy(update={"idempotency_key": uuid4()}), db)
+        third = historical_order(
+            engine,
+            users[0],
+            pid,
+            body.model_copy(update={"idempotency_key": uuid4()}),
+            confirmed=True,
+        )
         transition_order(
             pid,
             third["id"],
@@ -165,7 +178,7 @@ def test_agreement_customer_lifecycle_and_meeting_without_product_sale(tenant_da
 
 
 @pytest.mark.postgres
-def test_cancelling_own_agreement_preserves_other_sellers_confirmed_customer(tenant_data):
+def test_cancelling_historical_agreement_preserves_other_sellers_confirmed_customer(tenant_data):
     engine, users, _, projects, lead = tenant_data
     body = AgreementCreate(
         lead_id=lead,
@@ -176,10 +189,14 @@ def test_cancelling_own_agreement_preserves_other_sellers_confirmed_customer(ten
         idempotency_key=uuid4(),
     )
     with as_user(engine, users[0]) as db:
-        first = create_agreement(projects[0], body, db)
+        first = historical_order(engine, users[0], projects[0], body, confirmed=True)
     with as_user(engine, users[1]) as db:
-        second = create_agreement(
-            projects[0], body.model_copy(update={"idempotency_key": uuid4()}), db
+        second = historical_order(
+            engine,
+            users[1],
+            projects[0],
+            body.model_copy(update={"idempotency_key": uuid4()}),
+            confirmed=True,
         )
     with as_user(engine, users[0]) as db:
         assert db.get(Order, second["id"]) is None
@@ -405,10 +422,10 @@ def test_catalog_manager_permissions_and_optimistic_version(commerce_data):
 
 
 @pytest.mark.postgres
-def test_lifecycle_records_evidence_and_never_creates_approved_sale(commerce_data):
+def test_historical_lifecycle_records_evidence_and_never_creates_approved_sale(commerce_data):
     engine, users, projects, lead, products = commerce_data
     with as_user(engine, users[0]) as db:
-        order = create_order(projects[0], new_order(lead, products[0]), db)
+        order = historical_order(engine, users[0], projects[0], new_order(lead, products[0]))
     with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
         transition_order(
             projects[0],
@@ -440,7 +457,7 @@ def test_lifecycle_records_evidence_and_never_creates_approved_sale(commerce_dat
 def test_stale_draft_edit_rejected_and_offered_price_database_guard(commerce_data):
     engine, users, projects, lead, products = commerce_data
     with as_user(engine, users[0]) as db:
-        order = create_order(projects[0], new_order(lead, products[0]), db)
+        order = historical_order(engine, users[0], projects[0], new_order(lead, products[0]))
         update_order(projects[0], order["id"], OrderPatch(version=1, note="Latest"), db)
     with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
         update_order(projects[0], order["id"], OrderPatch(version=1, note="Stale"), db)
@@ -543,7 +560,9 @@ def test_offered_order_keeps_management_and_can_reschedule_without_changing_pric
     old_due = datetime.now(timezone.utc) - timedelta(days=1)
     new_due = datetime.now(timezone.utc) + timedelta(days=2)
     with as_user(engine, users[0]) as db:
-        order = create_order(projects[0], new_order(lead, products[0], due_at=old_due), db)
+        order = historical_order(
+            engine, users[0], projects[0], new_order(lead, products[0], due_at=old_due)
+        )
         offered = transition_order(
             projects[0],
             order["id"],

@@ -1034,6 +1034,9 @@ export default function App() {
                 {view === 'map' && operator && (
                   <CustomerMap
                     key={projectId}
+                    projectId={projectId}
+                    demo={demo}
+                    manager={Boolean(manager)}
                     leads={leads}
                     onLead={(id) => openCustomer(projectId, id)}
                   />

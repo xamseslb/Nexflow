@@ -31,7 +31,7 @@ test('website agreement works without a product step and appears on the customer
   await form.getByLabel('Kunde', { exact: true }).selectOption('1')
   await form.getByLabel('Hva er avtalt?').fill('Nettside med fem sider og kontaktskjema')
   await form.getByLabel('Avtalt pris (kr)').fill('25000')
-  await form.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
+  await form.getByRole('button', { name: 'Send til lederkontroll', exact: true }).click()
   await expect(form).toBeVisible() // Missing customer confirmation must not create a deal.
   await form
     .getByLabel('Kundens bekreftelse', { exact: true })
@@ -39,15 +39,27 @@ test('website agreement works without a product step and appears on the customer
   await form.locator('summary').click()
   await form.getByLabel('Månedlig drift (kr)', { exact: true }).fill('499')
   await form.getByLabel('Neste oppfølging (norsk tid)').fill('2026-12-03T14:30')
-  await form.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
+  await form.getByRole('button', { name: 'Send til lederkontroll', exact: true }).click()
   const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
-  await expect(detail.locator('.commerce-status')).toHaveText('Bekreftet av kunden')
+  await expect(detail.locator('.commerce-status')).toHaveText('Utkast')
+  await expect(detail.getByLabel('Lederkontroll og signering')).toContainText(
+    'Venter på gjennomgang',
+  )
   await expect(detail).toContainText('Nettside med fem sider og kontaktskjema')
   await expect(detail).toContainText('TEST-AVTALE')
   await expect(detail).toContainText('14:30')
   await expect(detail).toContainText('ekskl. mva.')
   await expect(detail.locator('.commerce-total')).toHaveCount(2)
   await expect(detail.getByRole('button', { name: 'Registrer tilbud', exact: true })).toHaveCount(0)
+  await detail.getByRole('button', { name: 'Gjennomgå bestillingen' }).click()
+  await detail
+    .getByLabel('Notat fra lederkontroll')
+    .fill('Tjenester og priser gjennomgått mot samtalen.')
+  await detail.getByRole('checkbox').check()
+  await detail.getByRole('button', { name: 'Godkjenn internt', exact: true }).click()
+  await expect(detail.getByLabel('Lederkontroll og signering')).toContainText('Godkjent internt')
+  await expect(detail.locator('.commerce-status')).toHaveText('Utkast')
+  await expect(detail.getByRole('button', { name: 'Registrer kundens bekreftelse' })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await detail.getByRole('button', { name: 'Åpne kundekort' }).click()
   const customer = page.getByRole('region', { name: 'Kundens ordre' })

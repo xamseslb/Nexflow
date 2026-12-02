@@ -64,11 +64,16 @@ innsending, historikk og brukeravgrenset statistikk. Nettlesertestene i
 `frontend/tests/sales-workspace.spec.ts` dekker kundekø, full liste, avslag,
 oppfølging, kalender og kalkulator på PC og mobil. Testene bruker fiktive data.
 
-## Avventer kundens avklaringer
+## Videre avklaringer og implementasjon
+
+Kundens svar om Telavox, spesialistoppfølging, avslagsfordeling, lederstyrte
+besøksruter og BankID er samlet i [kundens avklaringer](customer-decisions.md).
+Dette dokumentet beskriver første del i migrasjon 0016; 0017–0018 legger til
+besøksplaner og endrer nye avtaler til lederkontroll med separat kundesignering.
 
 Faktisk samtaletid krever telefonikilde eller eksplisitt avtale om manuell
 timer. Ingen ringetid eller samtalevarighet antas ut fra en reservasjon.
 Endelig prioritering mellom ringelister, permanente kontaktreservasjoner,
-kundens endelige avslagskategorier, AI-anbefalinger og kartets tre rutemoduser
+AI-anbefalinger og detaljene i kartets navigasjonsmoduser
 avklares før de bygges videre. Ingen priser eller tjenesteløfter fylles inn
 på kundens vegne.

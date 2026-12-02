@@ -1,0 +1,121 @@
+.visit-routes {
+  display: grid;
+  gap: 1rem;
+}
+.visit-heading,
+.visit-heading h2,
+.visit-assignment,
+.visit-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.visit-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.visit-heading h2 {
+  margin-bottom: 0.4rem;
+}
+.visit-heading p,
+.visit-hint,
+.visit-plan header p,
+.visit-stop-list small {
+  color: var(--muted);
+}
+.visit-hint {
+  border-left: 3px solid var(--accent);
+  padding: 0.6rem 1rem;
+  background: var(--surface);
+}
+.visit-planner,
+.visit-plan {
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.visit-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.visit-fields label,
+.visit-assignment label {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.visit-candidates {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+.visit-candidates label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem;
+}
+.visit-candidates input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.visit-stop-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+.visit-stop-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.visit-stop-list li:last-child {
+  border-bottom: 0;
+}
+.visit-stop-list small {
+  display: block;
+  margin-top: 0.3rem;
+}
+.visit-customer {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+}
+.visit-customer:hover {
+  text-decoration: underline;
+}
+.visit-assignment {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.visit-actions {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .visit-fields {
+    grid-template-columns: 1fr;
+  }
+  .visit-stop-list li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .visit-planner,
+  .visit-plan {
+    padding: 1rem;
+  }
+  .visit-assignment label {
+    width: 100%;
+  }
+}
