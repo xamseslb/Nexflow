@@ -2,7 +2,7 @@
 
 Selgeren registrerer et vunnet nettsideoppdrag under **Avtaler → Registrer avtale**, eller direkte fra kundekortet. Velg kunden, beskriv leveransen, oppgi avtalt pris og prisgrunnlag, og noter hvordan kunden bekreftet. Månedlig drift, neste oppfølging og internt notat er valgfrie.
 
-Produkter er fjernet fra menyen. Alle nye registreringer fra leadkort, ringeøkt, kundekort og avtaleoversikt bruker den samme avtaleflyten uten produkter eller godkjenningskø. Et booket møte registreres fortsatt under Møter; kunden kan takke ja uten å gå gjennom alle salgstrinnene først.
+Direkte registrering av en inngått avtale krever ingen produktkatalog eller godkjenningskø. For beregning før avtalen er inngått finnes nå en separat [intern kalkulator](customer-sales-workspace.md), med **Tjenester og priser** for leder/admin. Kalkulatoren oppretter bare utkast. Et booket møte registreres fortsatt under Møter; kunden kan takke ja uten å gå gjennom alle salgstrinnene først.
 
 Avtalen lagres som bekreftet. Kunden får status solgt, og tilbakekalling og reservasjon ryddes bort. Kunden er fortsatt tilgjengelig i kunderegisteret, men skal ikke hentes som neste lead i en aktiv ringekø. Kundekort, oversikt og statistikk viser avtalen. En ansvarlig closer kan registrere «Avtale inngått» på et avsluttet møte uten et separat produktsalg.
 

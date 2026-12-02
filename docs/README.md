@@ -15,6 +15,7 @@
 
 - [Nettsideavtaler](website-agreements.md): dagens produktfrie avtaleinngang.
 - [Kundenotater og oppfølging](customer-dialogue.md): kundekort, register og avtaledialog.
+- [Kundearbeidsflate og kalkulator](customer-sales-workspace.md): neste kunde, avslagsårsaker, kalenderikon, gule oppfølginger og lederens tjenestepriser.
 - [Rapporter og oppfølging](reporting-and-follow-ups.md): måldefinisjoner og oppgaver.
 - [Krav og avgrensninger](requirements.md): bredere kravgrunnlag; sjekk leveransestatus.
 

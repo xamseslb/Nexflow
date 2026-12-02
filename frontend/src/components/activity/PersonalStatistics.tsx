@@ -11,6 +11,7 @@ import {
   RefreshCw,
   TrendingUp,
 } from 'lucide-react'
+import { declineReasons } from '../DeclineReason'
 import { request } from '@/lib/api'
 import type { Sale } from '@/lib/crmTypes'
 import type { CallEntry } from '@/components/CallHistory'
@@ -33,6 +34,7 @@ type Metrics = {
   work_seconds: number | null
 }
 export type Statistics = {
+  decline_reasons?: { reason: string; count: number }[]
   totals: Metrics
   leaderboard: Metrics[]
   active_days: number
@@ -172,6 +174,14 @@ export async function loadDemoStatistics(
     answer_rate: records.length ? Math.round((answered / records.length) * 1000) / 10 : null,
     sales_per_answer: answered ? Math.round((recordedSales.length / answered) * 1000) / 10 : null,
   }
+  const reasons = new Map<string, number>()
+  records
+    .filter((c) => c.outcome === 'declined')
+    .forEach((c) => {
+      const code = c.decline_reason || 'unspecified'
+      reasons.set(code, (reasons.get(code) || 0) + 1)
+    })
+  result.decline_reasons = Array.from(reasons, ([reason, count]) => ({ reason, count }))
   result.leaderboard = [result.totals]
   result.active_days = result.days.filter((day) => day.calls > 0).length
   return result
@@ -280,6 +290,21 @@ export function PersonalStatistics({
 
   return (
     <section className="activity-workspace" aria-label="Statistikk">
+      {data && (
+        <section className="calculator-estimate" aria-label="Avslagsårsaker">
+          <h3>Hvorfor får vi nei?</h3>
+          {data.decline_reasons?.length ? (
+            data.decline_reasons.map((row) => (
+              <p key={row.reason}>
+                {declineReasons[row.reason as keyof typeof declineReasons] || 'Ikke oppgitt'}:{' '}
+                <strong>{row.count}</strong>
+              </p>
+            ))
+          ) : (
+            <p>Ingen avslagsårsaker registrert i perioden.</p>
+          )}
+        </section>
+      )}
       <div className="activity-heading">
         <div>
           <span className="activity-eyebrow">RESULTATER OG UTVIKLING</span>

@@ -1,5 +1,5 @@
-// Eksisterende produktadministrasjon for den katalogbaserte modellen.
-// Ikke et menypunkt i nettsidesalgsflyten; eldre data og komponenten beholdes.
+// Lederens tjenestekatalog brukes av den interne kalkulatoren.
+// API-et håndhever redigeringstilgang; eksisterende ordre beholder lagrede priser.
 
 import { useState, type FormEvent } from 'react'
 import { ChevronRight, Package, Pencil, Plus, Search } from 'lucide-react'
@@ -40,16 +40,16 @@ export function ProductCatalog({
   )
 
   return (
-    <section className="commerce-workspace" aria-label="Produktkatalog">
+    <section className="commerce-workspace" aria-label="Tjenester og priser">
       <div className="commerce-heading">
         <div>
-          <h2>Produkter og priser</h2>
-          <p>Et felles produktgrunnlag for tilbud, ordre og salgsregistrering.</p>
+          <h2>Tjenester og priser</h2>
+          <p>Lederens tjenester, forklaringer og priser til den interne kalkulatoren.</p>
         </div>
         {canManage && (
           <Button onClick={() => setEditing('new')}>
             <Plus />
-            Nytt produkt
+            Ny tjeneste
           </Button>
         )}
       </div>
@@ -57,14 +57,14 @@ export function ProductCatalog({
         <label className="commerce-search">
           <Search />
           <input
-            aria-label="Søk produkt eller varenummer"
-            placeholder="Søk produkt eller varenummer …"
+            aria-label="Søk tjeneste eller varenummer"
+            placeholder="Søk tjeneste eller varenummer …"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
         <select
-          aria-label="Produktkategori"
+          aria-label="Tjenestekategori"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
         >
@@ -90,13 +90,13 @@ export function ProductCatalog({
         <CommerceLoading />
       ) : !visible.length ? (
         <CommerceEmpty
-          title={products.length ? 'Ingen produkter i utvalget' : 'Produktkatalogen er tom'}
+          title={products.length ? 'Ingen tjenester i utvalget' : 'Tjenester og priseren er tom'}
         >
           {products.length
             ? 'Prøv et annet søkeord eller endre kategori.'
             : canManage
-              ? 'Opprett et produkt med pris og vilkår. Deretter kan selgerne bruke det i tilbud og ordre.'
-              : 'En administrator må legge til produkter i prosjektet.'}
+              ? 'Legg inn en tjeneste med pris og forklaring. Selgerne bruker den i den interne kalkulatoren.'
+              : 'En administrator må legge til tjenester i prosjektet.'}
         </CommerceEmpty>
       ) : (
         <div className="commerce-products">
@@ -110,7 +110,7 @@ export function ProductCatalog({
                       {product.name}{' '}
                       {!product.active && <span className="commerce-status">Inaktiv</span>}
                     </h3>
-                    <p>{product.description || product.category || 'Ingen produktbeskrivelse'}</p>
+                    <p>{product.description || product.category || 'Ingen tjenestebeskrivelse'}</p>
                   </div>
                 </div>
                 <div className="commerce-product-price">
@@ -144,7 +144,7 @@ export function ProductCatalog({
                     </p>
                     <Button variant="outline" size="sm" onClick={() => setEditing(product)}>
                       <Pencil />
-                      Rediger produkt
+                      Rediger tjeneste
                     </Button>
                   </>
                 )}
@@ -155,7 +155,7 @@ export function ProductCatalog({
       )}
       <p className="commerce-note" style={{ marginTop: 16 }}>
         <Package size={13} style={{ display: 'inline', marginRight: 6 }} />
-        Pris, avgiftsgrunnlag og betalingsintervall følger hvert produkt. Engangsbeløp og abonnement
+        Pris, avgiftsgrunnlag og betalingsintervall følger hver tjeneste. Engangsbeløp og abonnement
         summeres hver for seg.
       </p>
       <Dialog
@@ -163,7 +163,7 @@ export function ProductCatalog({
         onOpenChange={(open) => {
           if (!open) setEditing(null)
         }}
-        title={editing === 'new' ? 'Nytt produkt' : 'Rediger produkt'}
+        title={editing === 'new' ? 'Ny tjeneste' : 'Rediger tjeneste'}
         description="Endringer gjelder nye ordre og salg. Tidligere registreringer beholder sitt prisgrunnlag."
       >
         {editing && (
@@ -242,7 +242,7 @@ function ProductForm({
   return (
     <form className="commerce-form" onSubmit={save}>
       <label>
-        Produktnavn
+        Tjenestenavn
         <input name="name" defaultValue={product?.name} required maxLength={200} autoFocus />
       </label>
       <div className="commerce-form-grid">
@@ -328,7 +328,7 @@ function ProductForm({
         <small className="commerce-muted">
           {demo ? 'Lagres bare i demonstrasjonen.' : 'Lagres for dette prosjektet.'}
         </small>
-        <Button disabled={busy}>{busy ? 'Lagrer …' : 'Lagre produkt'}</Button>
+        <Button disabled={busy}>{busy ? 'Lagrer …' : 'Lagre tjeneste'}</Button>
       </div>
     </form>
   )

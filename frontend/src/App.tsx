@@ -2,6 +2,10 @@
 // Funksjonsvisninger ligger i components/; kontrakter og API-adaptere ligger i lib/.
 // Søk etter SEKSJON i filen for å finne tilstand, effekter, handlinger og visning.
 
+import { ProductCatalog } from '@/components/commerce/ProductCatalog'
+import { WorkdayAgenda } from '@/components/WorkdayAgenda'
+import { FollowUpBanner } from '@/components/FollowUpBanner'
+import { DeclineReason } from '@/components/DeclineReason'
 import { AgreementForm } from '@/components/commerce/AgreementForm'
 import { RegistrationDialogs, type WorkspaceDialog } from '@/components/RegistrationDialogs'
 import { loadProjectRecords } from '@/lib/projectRecords'
@@ -105,6 +109,11 @@ export default function App() {
   const navRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState<View>('overview')
+  const [customerTab, setCustomerTab] = useState<'next' | 'list'>('next')
+  const [calculatorLead, setCalculatorLead] = useState<Lead | null>(null)
+  const [followUpTarget, setFollowUpTarget] = useState('')
+  const [declining, setDeclining] = useState(false)
+  const [declineReason, setDeclineReason] = useState('')
   const [demoNotes, setDemoNotes] = useState<Record<string, CustomerNote[]>>({})
   const [dialogueVersion, setDialogueVersion] = useState(0)
   const dialogueChanged = () => setDialogueVersion((v) => v + 1)
@@ -120,6 +129,7 @@ export default function App() {
   const [meetingFocus, setMeetingFocus] = useState('')
   function openCustomer(project: string, lead: string, sales = false) {
     setReportOrigin(view === 'reports' ? projectId : '')
+    setCustomerTab('list')
     setCustomerTarget({ project, lead, sales })
     setProjectId(project)
     setOpenedWorkspaces((prev) => ({ ...prev, customers: project }))
@@ -278,6 +288,10 @@ export default function App() {
     setDemoHistory({})
     setDemoTasks([])
     setDemoNotes({})
+    // A report/calendar deep link must retain its full-list target across a project switch.
+    setCustomerTab(customerTarget?.project === projectId ? 'list' : 'next')
+    setCalculatorLead(null)
+    setFollowUpTarget('')
     setSelected(null)
     setCall(null)
     setSearch('')
@@ -388,12 +402,23 @@ export default function App() {
   )
   const visiblePages = navigation.filter(
     (item) =>
-      (!['reports', 'discovery'].includes(item.id) || manager) &&
+      (!['reports', 'discovery', 'products', 'queues', 'leads'].includes(item.id) || manager) &&
       (!['tasks', 'queues', 'customers', 'orders', 'statistics', 'calendar', 'map'].includes(
         item.id,
       ) ||
         operator),
   )
+  function customerAction(lead: Lead, intent: 'followup' | 'order' | 'history') {
+    if (intent === 'order') {
+      setSelected(null)
+      setModal(null)
+      setCalculatorLead(lead)
+      setView('orders')
+    } else {
+      setFollowUpTarget(intent === 'followup' ? lead.id : '')
+      setSelected(lead)
+    }
+  }
   function replayTour(full: boolean) {
     setModal(null)
     setTourRun((run) => ({ owner: tourOwner, count: run.count + 1, full }))
@@ -402,6 +427,8 @@ export default function App() {
 
   useEffect(() => {
     setError('')
+    setDeclining(false)
+    setDeclineReason('')
   }, [modal, selected?.id])
   // SEKSJON: Skrivehandlinger og oppfriskning. Felles ventetilstand hindrer dobbeltklikk.
   async function action(fn: () => Promise<void>) {
@@ -482,6 +509,7 @@ export default function App() {
   async function logCall(outcome: string) {
     if (!selected || !call) return
     await action(async () => {
+      if (outcome === 'declined' && !declineReason) throw new Error('Velg avslagsårsak.')
       if (outcome === 'callback' && !callbackTime)
         throw new Error('Velg tidspunkt for tilbakekalling')
       if (outcome === 'callback' && new Date(callbackTime) <= new Date())
@@ -492,6 +520,7 @@ export default function App() {
           completed_at: new Date().toISOString(),
           outcome,
           note: callNote.trim(),
+          decline_reason: outcome === 'declined' ? declineReason : null,
         }
         setDemoHistory((history) => ({
           ...history,
@@ -514,6 +543,7 @@ export default function App() {
           body: JSON.stringify({
             outcome,
             note: callNote.trim(),
+            decline_reason: outcome === 'declined' ? declineReason : null,
             callback_at: outcome === 'callback' ? new Date(callbackTime).toISOString() : null,
           }),
         })
@@ -845,6 +875,19 @@ export default function App() {
               <p>{descriptions[view]}</p>
             </div>
             <div className="heading-actions">
+              {operator && projectId && (
+                <WorkdayAgenda
+                  key={projectId}
+                  projectId={projectId}
+                  demo={demo}
+                  leads={leads}
+                  meetings={meetings}
+                  tasks={demoTasks}
+                  revision={dialogueVersion + refreshCount}
+                  onLead={(id) => openCustomer(projectId, id)}
+                  onCalendar={() => setView('calendar')}
+                />
+              )}
               <span className={cn('connection', !online && 'offline')}>
                 <i />
                 {online ? 'På nett' : 'Frakoblet'}
@@ -939,10 +982,22 @@ export default function App() {
                     role={project.role}
                     demo={demo}
                     leads={leads}
+                    initialLead={calculatorLead?.project_id === projectId ? calculatorLead : null}
+                    onCalculatorClosed={() => setCalculatorLead(null)}
+                    onManageServices={manager ? () => setView('products') : undefined}
                     initialOrderId={orderTarget?.project === projectId ? orderTarget.id : undefined}
                     onDetailClosed={() => setOrderTarget(null)}
                     onLead={(id) => openCustomer(projectId, id)}
                     onAgreementChanged={agreementChanged}
+                  />
+                )}
+                {view === 'products' && manager && (
+                  <ProductCatalog
+                    key={projectId}
+                    projectId={projectId}
+                    role={project.role}
+                    demo={demo}
+                    leads={leads}
                   />
                 )}
                 {view === 'calendar' && operator && (
@@ -1013,10 +1068,39 @@ export default function App() {
                   </>
                 )}
               </Suspense>
+              {view === 'customers' && operator && (
+                <div className="customer-work-tabs" aria-label="Kundevisning">
+                  <Button
+                    variant="outline"
+                    aria-pressed={customerTab === 'next'}
+                    onClick={() => setCustomerTab('next')}
+                  >
+                    Neste kunde
+                  </Button>
+                  <Button
+                    variant="outline"
+                    aria-pressed={customerTab === 'list'}
+                    onClick={() => setCustomerTab('list')}
+                  >
+                    Full liste
+                  </Button>
+                </div>
+              )}
               {operator &&
-                (view === 'queues' || (demo && openedWorkspaces.queues === projectId)) && (
-                  <div hidden={view !== 'queues'}>
+                (view === 'customers' ||
+                  view === 'queues' ||
+                  (demo &&
+                    (openedWorkspaces.queues === projectId ||
+                      openedWorkspaces.customers === projectId))) && (
+                  <div
+                    hidden={view !== 'queues' && !(view === 'customers' && customerTab === 'next')}
+                  >
                     <CallQueues
+                      embedded={view === 'customers'}
+                      active={view === 'queues' || (view === 'customers' && customerTab === 'next')}
+                      onCustomerAction={customerAction}
+                      demoTasks={demoTasks}
+                      revision={dialogueVersion}
                       key={projectId + ':' + refreshCount}
                       project={project}
                       leads={leads}
@@ -1045,7 +1129,7 @@ export default function App() {
                 )}
               {operator &&
                 (view === 'customers' || (demo && openedWorkspaces.customers === projectId)) && (
-                  <div hidden={view !== 'customers'}>
+                  <div hidden={view !== 'customers' || customerTab !== 'list'}>
                     {reportOrigin && (
                       <button
                         className="text-link record-back"
@@ -1063,7 +1147,7 @@ export default function App() {
                       onChanged={dialogueChanged}
                       onOrder={openOrder}
                       onAgreementChanged={agreementChanged}
-                      active={view === 'customers'}
+                      active={view === 'customers' && customerTab === 'list'}
                       target={customerTarget}
                       demoTasks={demoTasks}
                       setDemoTasks={setDemoTasks}
@@ -1435,6 +1519,14 @@ export default function App() {
               <Badge status={selected.status} />
               <span className="badge">{selected.kind.toUpperCase()}</span>
             </div>
+            <FollowUpBanner
+              key={selected.id}
+              projectId={projectId}
+              lead={selected}
+              demo={demo}
+              tasks={demoTasks}
+              revision={dialogueVersion}
+            />
             <LeadBrief lead={selected} />
             {selected.kind === 'b2b' && <BusinessFacts info={selected.enrichment || {}} compact />}
             {operator && (
@@ -1481,15 +1573,28 @@ export default function App() {
                     ['no_answer', 'Ikke svar'],
                     ['meeting', 'Møte'],
                     ['sale', 'Salg'],
-                    ['declined', 'Ikke aktuell'],
+                    ['declined', 'Nei / avslag'],
                   ].map(([id, label]) => (
-                    <Button key={id} variant="outline" disabled={busy} onClick={() => logCall(id)}>
+                    <Button
+                      key={id}
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => (id === 'declined' ? setDeclining(true) : logCall(id))}
+                    >
                       {label}
                     </Button>
                   ))}
                 </div>
+                {declining && (
+                  <div className="form-stack">
+                    <DeclineReason value={declineReason} onChange={setDeclineReason} />
+                    <Button disabled={busy || !declineReason} onClick={() => logCall('declined')}>
+                      Lagre avslag
+                    </Button>
+                  </div>
+                )}
                 <label className="form-label">
-                  Ring tilbake
+                  Oppringing
                   <input
                     type="datetime-local"
                     value={callbackTime}
@@ -1525,6 +1630,24 @@ export default function App() {
                   {demo ? 'Simuler samtale' : 'Ring kontakt'}
                 </Button>
                 <div className="detail-actions">
+                  <Button
+                    variant="outline"
+                    disabled={busy || !operator || !online || selected.status === 'declined'}
+                    onClick={() =>
+                      setFollowUpTarget((current) => (current === selected.id ? '' : selected.id))
+                    }
+                  >
+                    Oppfølging
+                  </Button>
+                  {canSell && (
+                    <Button
+                      variant="outline"
+                      disabled={busy || !online || ['sold', 'declined'].includes(selected.status)}
+                      onClick={() => customerAction(selected, 'order')}
+                    >
+                      Legg inn bestilling
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     disabled={
@@ -1567,6 +1690,7 @@ export default function App() {
                     <p key={meeting.id}>Planlagt møte · {dateLabel(meeting.starts_at)}</p>
                   ))}
                 <CustomerDialogue
+                  openTask={followUpTarget === selected.id}
                   refreshVersion={dialogueVersion}
                   onChanged={dialogueChanged}
                   key={`dialogue:${projectId}:${selected.id}`}

@@ -32,7 +32,7 @@ export function DayFollowUp({
       <section className="next-callback">
         <CalendarClock size={19} />
         <div>
-          <span className="eyebrow">DIN NESTE TILBAKEKALLING</span>
+          <span className="eyebrow">NESTE OPPRINGING</span>
           {next ? (
             <button onClick={() => onCustomer(next.id)}>
               <strong>{next.company}</strong>
@@ -49,7 +49,7 @@ export function DayFollowUp({
             </button>
           ) : (
             <>
-              <strong>Ingen tilbakekalling planlagt</strong>
+              <strong>Ingen oppringing planlagt</strong>
               <p>Avtal neste tidspunkt fra kundekortet.</p>
             </>
           )}

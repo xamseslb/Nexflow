@@ -131,6 +131,19 @@ def activity_statistics(
         days[row["day"]] += int(row["calls"])
         hours[row["hour"]] += int(row["calls"])
 
+    declines = (
+        db.execute(
+            text(
+                "SELECT coalesce(decline_reason, 'unspecified') AS reason, count(*) AS count "
+                "FROM hub.calls WHERE project_id = :project AND outcome = 'declined' "
+                f"AND completed_at >= :start AND completed_at < :end{personal} GROUP BY 1"
+            ),
+            params,
+        )
+        .mappings()
+        .all()
+    )
+
     total = metric_row(uid, "Prosjektet" if scope == "team" else "Deg")
     for row in members.values():
         for key in ("calls", "answered", "sales", "revenue_ore", "orders", "confirmed_orders"):
@@ -147,6 +160,7 @@ def activity_statistics(
         "leaderboard": leaderboard,
         "days": [{"date": day, "calls": count} for day, count in days.items()],
         "hours": [{"hour": hour, "calls": count} for hour, count in enumerate(hours)],
+        "decline_reasons": [dict(row) for row in declines],
         "active_days": sum(count > 0 for count in days.values()),
         "telephony_connected": False,
         "definitions": {

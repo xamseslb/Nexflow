@@ -266,6 +266,7 @@ test('customer profile shows only that customer’s orders and opens the selecte
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
   await navigate(page, 'Kunder')
+  await page.getByRole('button', { name: 'Full liste', exact: true }).click()
   await page
     .locator('.customer-index')
     .getByRole('button', { name: /Fjord & Form/ })
@@ -279,6 +280,7 @@ test('customer profile shows only that customer’s orders and opens the selecte
   await expect(detail).toContainText('#00001')
   await detail.getByRole('button', { name: 'Lukk', exact: true }).click()
   await navigate(page, 'Kunder')
+  await page.getByRole('button', { name: 'Full liste', exact: true }).click()
   const customerIndex = page.locator('.customer-index')
   if (!(await customerIndex.isVisible())) {
     await page

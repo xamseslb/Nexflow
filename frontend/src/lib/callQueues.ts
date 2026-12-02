@@ -17,7 +17,12 @@ export type CallList = {
 export type Member = { id: string; name?: string; role: string }
 export type QueueLead = Lead & { call_list_id?: string | null }
 export type NewList = Pick<CallList, 'name' | 'category' | 'assignee_id'>
-export type CallResult = { outcome: string; note: string; callback_at: string | null }
+export type CallResult = {
+  outcome: string
+  note: string
+  callback_at: string | null
+  decline_reason?: string | null
+}
 const change = (method: string, data?: unknown) => ({
   method,
   body: data === undefined ? undefined : JSON.stringify(data),
@@ -152,6 +157,7 @@ export class DemoQueues {
       completed_at: new Date().toISOString(),
       outcome: result.outcome,
       note: result.note,
+      decline_reason: result.decline_reason,
     }
     this.history[leadId] = [entry, ...(this.history[leadId] || [])].slice(0, 10)
     return entry

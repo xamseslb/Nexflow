@@ -22,6 +22,7 @@ import { Dialog } from '@/components/ui/dialog'
 import type { CallEntry } from '@/components/CallHistory'
 import { meetingOutcomeLabel } from './MeetingActions'
 import { BusinessFacts } from './BusinessFacts'
+import { FollowUpBanner } from './FollowUpBanner'
 import { LeadBrief } from './LeadBrief'
 import { PhoneAvailability } from './PhoneAvailability'
 import { CustomerOrders } from './commerce/CustomerOrders'
@@ -460,6 +461,14 @@ export function CustomerWorkspace({
                     <ArrowUpRight />
                   </Button>
                 </header>
+                <FollowUpBanner
+                  key={profile.lead.id}
+                  projectId={projectId}
+                  lead={profile.lead}
+                  demo={demo}
+                  tasks={demoTasks}
+                  revision={refreshVersion}
+                />
                 <LeadBrief lead={profile.lead} />
                 <dl className="customer-facts">
                   <div>

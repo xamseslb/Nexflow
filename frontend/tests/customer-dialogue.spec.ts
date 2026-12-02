@@ -30,6 +30,7 @@ test('customer notes and follow-ups stay with the customer across lead card and 
   await expect(card.locator('.customer-dialogue-task')).toContainText('14:30')
   await card.getByRole('button', { name: 'Lukk', exact: true }).click()
   await navigate(page, 'Kunder')
+  await page.getByRole('button', { name: 'Full liste', exact: true }).click()
   await page.getByRole('button', { name: /F Fjord & Form/ }).click()
   const customer = page.getByRole('region', { name: 'Kundeprofil' })
   await expect(customer).toContainText('Kunden ønsker fem sider. Logo kommer fredag.')

@@ -3,12 +3,14 @@
 
 import { useEffect, useState } from 'react'
 import { request } from '@/lib/api'
+import { declineReasons } from './DeclineReason'
 import { shortText } from '@/lib/leadBrief'
 
 export type CallEntry = {
   id: string
   completed_at: string
   outcome: string
+  decline_reason?: string | null
   note: string
   can_flag?: boolean
 }
@@ -39,6 +41,13 @@ function Entry({ entry }: { entry: CallEntry }) {
       <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
         {preview || 'Ingen notater registrert.'}
       </p>
+      {entry.decline_reason && (
+        <p>
+          Avslagsårsak:{' '}
+          {declineReasons[entry.decline_reason as keyof typeof declineReasons] ||
+            entry.decline_reason}
+        </p>
+      )}
       {preview && preview !== entry.note.replace(/\s+/g, ' ').trim() && (
         <details>
           <summary>Les hele notatet</summary>
