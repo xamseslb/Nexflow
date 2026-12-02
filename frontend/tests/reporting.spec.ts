@@ -49,7 +49,11 @@ test('follow-up can be created, completed and inspected from its lead', async ({
   await owner.selectOption('demo-me')
   await expect(owner).toHaveValue('demo-me')
   await page.locator('.task-list').getByRole('button', { name: 'Fjord & Form' }).click()
-  await expect(page.getByRole('heading', { name: 'Aktivitetshistorikk' })).toBeVisible()
+  const card = page.getByRole('dialog', { name: 'Fjord & Form' })
+  await expect(card.getByRole('heading', { name: 'Neste oppfølging' })).toBeVisible()
+  await expect(card.locator('.customer-dialogue-task')).toContainText('Følg opp tilbudet til Fjord')
+  await card.locator('summary').filter({ hasText: 'Aktivitetshistorikk' }).click()
+  await expect(card.getByRole('heading', { name: 'Aktivitetshistorikk' })).toBeVisible()
   await page.getByRole('button', { name: 'Lukk', exact: true }).click()
   await page.getByRole('button', { name: 'Fullfør', exact: true }).click()
   await expect(

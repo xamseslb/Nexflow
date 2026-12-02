@@ -3,12 +3,14 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList } from 'lucide-r
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import type { Lead } from '@/lib/crmTypes'
+import { OrderDetail } from './OrderDetail'
 import { AgreementForm } from './AgreementForm'
 import { commerceDate, orderNumber, useCommerce, type OrderPage } from '@/lib/commerce'
 import { CommerceError, OrderBadge } from './shared'
 import './commerce.css'
 
 type Props = {
+  role: string
   projectId: string
   leadId: string
   lead: Lead
@@ -16,6 +18,8 @@ type Props = {
   onOpenOrder: (id: string) => void
   onAgreementChanged?: () => void
   active?: boolean
+  inlineDetails?: boolean
+  hideCreate?: boolean
 }
 
 // Kept-alive customer pages do not make background requests while another workspace is open.
@@ -25,31 +29,57 @@ export function CustomerOrders({ active = true, ...props }: Props) {
 
 function CustomerOrderList({
   projectId,
+  role,
   leadId,
   lead,
   demo,
   onOpenOrder,
   onAgreementChanged,
+  inlineDetails = false,
+  hideCreate = false,
 }: Omit<Props, 'active'>) {
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [page, setPage] = useState(0)
   const [revision, setRevision] = useState(0)
   const params = new URLSearchParams({ lead_id: leadId, limit: '5', offset: String(page * 5) })
   const result = useCommerce<OrderPage>(projectId, demo, '/orders?' + params, revision)
+  if (detailId && inlineDetails)
+    return (
+      <section className="commerce-workspace">
+        <Button variant="ghost" size="sm" onClick={() => setDetailId(null)}>
+          Tilbake til kundens avtaler
+        </Button>
+        <OrderDetail
+          key={detailId}
+          projectId={projectId}
+          demo={demo}
+          role={role}
+          leads={[lead]}
+          orderId={detailId}
+          onChanged={() => {
+            setRevision((v) => v + 1)
+            onAgreementChanged?.()
+          }}
+        />
+      </section>
+    )
   return (
     <section className="commerce-workspace commerce-customer-orders" aria-label="Kundens ordre">
       <h3>
         <ClipboardList size={16} />
         Inngåtte avtaler {result.data && <small>{result.data.total}</small>}
       </h3>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setCreating(true)}
-        disabled={lead.blocked || lead.review_required}
-      >
-        Registrer avtale
-      </Button>
+      {!hideCreate && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setCreating(true)}
+          disabled={lead.blocked || lead.review_required}
+        >
+          Registrer avtale
+        </Button>
+      )}
       <Dialog
         open={creating}
         onOpenChange={setCreating}
@@ -80,7 +110,10 @@ function CustomerOrderList({
           <ul>
             {result.data.items.map((order) => (
               <li key={order.id}>
-                <button className="commerce-customer-order" onClick={() => onOpenOrder(order.id)}>
+                <button
+                  className="commerce-customer-order"
+                  onClick={() => (inlineDetails ? setDetailId(order.id) : onOpenOrder(order.id))}
+                >
                   <div>
                     <strong>{orderNumber(order)}</strong>
                     <small>{order.items.map((item) => item.name).join(' + ')}</small>

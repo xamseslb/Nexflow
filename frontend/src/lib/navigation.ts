@@ -8,7 +8,6 @@ import {
   ListTodo,
   BarChart3,
   ClipboardList,
-  MessagesSquare,
   MapPin,
   Settings2,
   ChartNoAxesCombined,
@@ -27,7 +26,6 @@ export type View =
   | 'discovery'
   | 'orders'
   | 'products'
-  | 'inbox'
   | 'calendar'
   | 'statistics'
   | 'map'
@@ -42,7 +40,6 @@ export const navigation: { id: View; label: string; icon: typeof Phone }[] = [
   { id: 'customers', label: 'Kunder', icon: BriefcaseBusiness },
   { id: 'map', label: 'Kart', icon: MapPin },
   { id: 'orders', label: 'Avtaler', icon: ClipboardList },
-  { id: 'inbox', label: 'Samtaler innboks', icon: MessagesSquare },
   { id: 'calendar', label: 'Kalender', icon: CalendarDays },
   { id: 'discovery', label: 'Finn bedrifter', icon: Search },
   { id: 'meetings', label: 'Møter', icon: CalendarDays },
@@ -61,7 +58,6 @@ export const descriptions: Record<View, string> = {
   customers: 'Kontaktinformasjon, salgsfremdrift og historikk.',
   map: 'Finn kundene geografisk og åpne riktig kundekort.',
   orders: 'Kunder dere har landet, avtalt nettside, pris og neste steg.',
-  inbox: 'Tilbud, notater og registrerte kundesvar samlet per ordre.',
   calendar: 'Tilbakekallinger, møter og oppfølging i én kalender.',
   products: 'Valgfrie prispakker. Nettsideavtaler kan registreres direkte uten produkter.',
   discovery: 'Finn nye bedrifter i Oslo og fyll Cold-køen automatisk.',

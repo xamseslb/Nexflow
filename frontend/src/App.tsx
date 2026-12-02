@@ -11,6 +11,8 @@ import { LeadListPanel } from '@/components/LeadListPanel'
 import { Badge, labels } from '@/components/StatusBadge'
 import { WorkspaceTour } from '@/components/WorkspaceTour'
 import { BusinessFacts } from '@/components/BusinessFacts'
+import { CustomerDialogue, type CustomerNote } from '@/components/CustomerDialogue'
+import { CustomerOrders } from '@/components/commerce/CustomerOrders'
 import { LeadBrief } from '@/components/LeadBrief'
 import { Fragment, Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
@@ -62,9 +64,6 @@ import type { Project, Lead, Sale, Meeting } from '@/lib/crmTypes'
 const OrdersWorkspace = lazy(() =>
   import('@/components/commerce/OrdersWorkspace').then((m) => ({ default: m.OrdersWorkspace })),
 )
-const ConversationInbox = lazy(() =>
-  import('@/components/commerce/ConversationInbox').then((m) => ({ default: m.ConversationInbox })),
-)
 const ActivityCalendar = lazy(() =>
   import('@/components/activity/ActivityCalendar').then((m) => ({ default: m.ActivityCalendar })),
 )
@@ -99,6 +98,9 @@ export default function App() {
   const navRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState<View>('overview')
+  const [demoNotes, setDemoNotes] = useState<Record<string, CustomerNote[]>>({})
+  const [dialogueVersion, setDialogueVersion] = useState(0)
+  const dialogueChanged = () => setDialogueVersion((v) => v + 1)
   const [demoTasks, setDemoTasks] = useState<FollowUpTask[]>([])
   const [customerTarget, setCustomerTarget] = useState<CustomerTarget | null>(null)
   const [orderTarget, setOrderTarget] = useState<{ project: string; id: string } | null>(null)
@@ -265,6 +267,7 @@ export default function App() {
     setOpenedWorkspaces({ queues: '', customers: '' })
     setDemoHistory({})
     setDemoTasks([])
+    setDemoNotes({})
     setSelected(null)
     setCall(null)
     setSearch('')
@@ -351,16 +354,9 @@ export default function App() {
     if (!role) return
     setView((current) =>
       (['reports', 'discovery'].includes(current) && !['leader', 'admin'].includes(role)) ||
-      ([
-        'tasks',
-        'queues',
-        'customers',
-        'orders',
-        'inbox',
-        'statistics',
-        'calendar',
-        'map',
-      ].includes(current) &&
+      (['tasks', 'queues', 'customers', 'orders', 'statistics', 'calendar', 'map'].includes(
+        current,
+      ) &&
         role === 'partner')
         ? 'overview'
         : current,
@@ -382,16 +378,9 @@ export default function App() {
   const visiblePages = navigation.filter(
     (item) =>
       (!['reports', 'discovery'].includes(item.id) || manager) &&
-      (![
-        'tasks',
-        'queues',
-        'customers',
-        'orders',
-        'inbox',
-        'statistics',
-        'calendar',
-        'map',
-      ].includes(item.id) ||
+      (!['tasks', 'queues', 'customers', 'orders', 'statistics', 'calendar', 'map'].includes(
+        item.id,
+      ) ||
         operator),
   )
   function replayTour(full: boolean) {
@@ -568,6 +557,11 @@ export default function App() {
       setLeads((current) => syncDemoAgreementLeads(projectId, current, sales))
     } else void refresh().catch((e) => setError(e.message))
   }
+  useEffect(() => {
+    setSelected((current) =>
+      current ? leads.find((lead) => lead.id === current.id) || current : null,
+    )
+  }, [leads])
   async function submitMeeting(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -934,17 +928,6 @@ export default function App() {
                     onAgreementChanged={agreementChanged}
                   />
                 )}
-                {view === 'inbox' && operator && (
-                  <ConversationInbox
-                    key={projectId}
-                    projectId={projectId}
-                    role={project.role}
-                    demo={demo}
-                    leads={leads}
-                    onLead={(id) => openCustomer(projectId, id)}
-                    onAgreementChanged={agreementChanged}
-                  />
-                )}
                 {view === 'calendar' && operator && (
                   <ActivityCalendar
                     key={projectId}
@@ -1059,11 +1042,16 @@ export default function App() {
                       </button>
                     )}
                     <CustomerWorkspace
+                      refreshVersion={dialogueVersion}
+                      onChanged={dialogueChanged}
                       onOrder={openOrder}
                       onAgreementChanged={agreementChanged}
                       active={view === 'customers'}
                       target={customerTarget}
                       demoTasks={demoTasks}
+                      setDemoTasks={setDemoTasks}
+                      demoNotes={demoNotes}
+                      setDemoNotes={setDemoNotes}
                       key={projectId + ':' + refreshCount}
                       projectId={projectId}
                       demo={demo}
@@ -1550,12 +1538,53 @@ export default function App() {
               </>
             )}
             {operator && (
-              <LeadActivity
-                key={`${projectId}:${selected.id}`}
-                projectId={projectId}
-                leadId={selected.id}
-                demo={demo}
-              />
+              <>
+                {meetings
+                  .filter(
+                    (meeting) =>
+                      meeting.lead_id === selected.id &&
+                      meeting.outcome === 'booked' &&
+                      new Date(meeting.ends_at) > new Date(),
+                  )
+                  .map((meeting) => (
+                    <p key={meeting.id}>Planlagt møte · {dateLabel(meeting.starts_at)}</p>
+                  ))}
+                <CustomerDialogue
+                  refreshVersion={dialogueVersion}
+                  onChanged={dialogueChanged}
+                  key={`dialogue:${projectId}:${selected.id}`}
+                  projectId={projectId}
+                  lead={selected}
+                  demo={demo}
+                  demoNotes={demoNotes}
+                  setDemoNotes={setDemoNotes}
+                  demoTasks={demoTasks}
+                  setDemoTasks={setDemoTasks}
+                />
+                <details className="lead-activity">
+                  <summary>Avtaler og kundedialog</summary>
+                  <CustomerOrders
+                    role={project!.role}
+                    projectId={projectId}
+                    leadId={selected.id}
+                    lead={selected}
+                    demo={demo}
+                    onOpenOrder={openOrder}
+                    onAgreementChanged={agreementChanged}
+                    inlineDetails
+                    hideCreate
+                  />
+                </details>
+                <details className="lead-activity">
+                  <summary>Aktivitetshistorikk</summary>
+                  <LeadActivity
+                    key={`${projectId}:${selected.id}`}
+                    projectId={projectId}
+                    leadId={selected.id}
+                    demo={demo}
+                  />
+                </details>
+              </>
             )}
           </div>
         )}

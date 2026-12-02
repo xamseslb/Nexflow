@@ -188,8 +188,8 @@ def create_follow_up(project_id: UUID, body: FollowUpCreate, db: Session = Db):
             raise HTTPException(409, "Nøkkelen er allerede brukt til en annen oppgave")
         return task_payload(existing, now())
     lead = lead_for(db, project_id, body.lead_id)
-    if not project.active or lead.status in ("sold", "declined"):
-        raise HTTPException(409, "Velg et åpent lead i et aktivt prosjekt")
+    if not project.active or lead.status == "declined":
+        raise HTTPException(409, "Velg en aktiv kunde i et aktivt prosjekt")
     if body.due_at <= now():
         raise HTTPException(422, "Velg et fremtidig tidspunkt for oppfølging")
     if assignee != uid:

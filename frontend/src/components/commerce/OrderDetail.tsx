@@ -14,6 +14,7 @@ import {
   type OrderStatus,
 } from '@/lib/commerce'
 import { CommerceError, CommerceLoading, OrderBadge, OrderTotals, localDateInput } from './shared'
+import { OrderConversation } from './OrderConversation'
 import { OrderForm } from './OrderForm'
 import { osloInputToIso } from '@/components/activity/dates'
 
@@ -145,7 +146,7 @@ export function OrderDetail({
       )}
       <div className="commerce-alert-note">
         Tilbud og kundesvar registreres manuelt. Statusendringer sender ingen meldinger eller ordre
-        til eksterne leverandører. Provisjon håndteres separat under Salg og opptjening.
+        til eksterne leverandører. Notater og kundesvar ligger under avtalen.
       </div>
       <div className="commerce-actions">
         {props.onLead && (
@@ -225,30 +226,9 @@ export function OrderDetail({
       )}
       <details>
         <summary className="commerce-muted" style={{ cursor: 'pointer' }}>
-          Ordrehistorikk
+          Notater og kundesvar
         </summary>
-        {order.messages?.length ? (
-          <div className="commerce-messages">
-            {order.messages.map((message) => (
-              <article className="commerce-message" key={message.id}>
-                <header>
-                  <strong>
-                    {message.direction === 'inbound'
-                      ? 'Registrert kundesvar'
-                      : message.direction === 'outbound'
-                        ? 'Registrert utgående melding'
-                        : 'Internt notat'}
-                  </strong>
-                  <time>{commerceDate(message.occurred_at)}</time>
-                </header>
-                <p>{message.body}</p>
-                {message.evidence && <small>Dokumentasjon: {message.evidence}</small>}
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="commerce-note">Ingen meldinger registrert.</p>
-        )}
+        <OrderConversation {...props} order={order} revision={revision} onChanged={changed} />
       </details>
     </div>
   )

@@ -274,6 +274,22 @@ class Job(Record, Scoped, Base):
     last_error: Mapped[str | None] = mapped_column(Text)
 
 
+class CustomerNote(Record, Scoped, Base):
+    __tablename__ = "customer_notes"
+    __table_args__ = scope_constraints(
+        lead_fk(),
+        ForeignKeyConstraint(
+            ["project_id", "created_by"], ["hub.memberships.project_id", "hub.memberships.user_id"]
+        ),
+        UniqueConstraint("project_id", "created_by", "idempotency_key"),
+        CheckConstraint("length(trim(body)) > 0"),
+    )
+    lead_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
+    created_by: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
+    body: Mapped[str] = mapped_column(String(4000))
+    idempotency_key: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
+
+
 class FollowUp(Record, Scoped, Base):
     __tablename__ = "follow_ups"
     __table_args__ = scope_constraints(

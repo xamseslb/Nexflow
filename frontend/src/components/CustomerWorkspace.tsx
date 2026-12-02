@@ -22,6 +22,7 @@ import { BusinessFacts } from './BusinessFacts'
 import { LeadBrief } from './LeadBrief'
 import { PhoneAvailability } from './PhoneAvailability'
 import { CustomerOrders } from './commerce/CustomerOrders'
+import { CustomerDialogue, type DialogueProps } from './CustomerDialogue'
 import bouvetExample from '@/lib/bouvet-example.json'
 import './customer.css'
 
@@ -48,7 +49,10 @@ type QualityCase = {
   review_note: string | null
 }
 export type CustomerTarget = { project: string; lead: string; sales: boolean }
-type Props = {
+type Props = Pick<
+  DialogueProps,
+  'demoNotes' | 'setDemoNotes' | 'setDemoTasks' | 'refreshVersion' | 'onChanged'
+> & {
   target?: CustomerTarget | null
   demoTasks?: import('./FollowUps').FollowUpTask[]
   projectId: string
@@ -121,6 +125,11 @@ export function CustomerWorkspace({
   meetings = [],
   demoCalls = {},
   demoTasks = [],
+  setDemoTasks,
+  demoNotes,
+  setDemoNotes,
+  refreshVersion,
+  onChanged,
   active = true,
 }: Props) {
   const [tab, setTab] = useState<'contacts' | 'quality'>('contacts')
@@ -493,6 +502,20 @@ export function CustomerWorkspace({
                   )}
                   {profile.step === 7 && <p>Velg «Registrer avtale» når kunden har takket ja.</p>}
                 </section>
+                {active && (
+                  <CustomerDialogue
+                    refreshVersion={refreshVersion}
+                    onChanged={onChanged}
+                    key={`profile:${projectId}:${profile.lead.id}`}
+                    projectId={projectId}
+                    lead={profile.lead}
+                    demo={demo}
+                    demoNotes={demoNotes}
+                    setDemoNotes={setDemoNotes}
+                    demoTasks={demoTasks}
+                    setDemoTasks={setDemoTasks}
+                  />
+                )}
                 <div className="customer-columns">
                   <section>
                     <h3>
@@ -531,17 +554,8 @@ export function CustomerWorkspace({
                   <section>
                     <h3>
                       <CalendarDays />
-                      Avtaler og neste steg
+                      Møter og salgsarkiv
                     </h3>
-                    {profile.lead.status === 'callback' && profile.lead.callback_at && (
-                      <p>Ring tilbake · {dateLabel(profile.lead.callback_at)}</p>
-                    )}
-                    {profile.tasks.map((t) => (
-                      <article className="customer-event" key={t.id}>
-                        <strong>{t.title}</strong>
-                        <time>{dateLabel(t.due_at)}</time>
-                      </article>
-                    ))}
                     {profile.meetings.map((m) => (
                       <details className="customer-event" key={m.id}>
                         <summary>
@@ -561,11 +575,6 @@ export function CustomerWorkspace({
                         </dl>
                       </details>
                     ))}
-                    {!profile.tasks.length &&
-                      !profile.meetings.length &&
-                      !(profile.lead.status === 'callback' && profile.lead.callback_at) && (
-                        <p className="customer-muted">Ingen oppfølging eller møter registrert.</p>
-                      )}
                     <h3 ref={salesHeading} tabIndex={-1} className="customer-sales">
                       <ClipboardList />
                       Salg
@@ -606,6 +615,7 @@ export function CustomerWorkspace({
                     )}
                     {onOrder && (
                       <CustomerOrders
+                        role={role}
                         projectId={projectId}
                         leadId={profile.lead.id}
                         lead={profile.lead}
