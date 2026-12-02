@@ -52,7 +52,7 @@ test('follow-up can be created, completed and inspected from its lead', async ({
   const card = page.getByRole('dialog', { name: 'Fjord & Form' })
   await expect(card.getByRole('heading', { name: 'Neste oppfølging' })).toBeVisible()
   await expect(card.locator('.customer-dialogue-task')).toContainText('Følg opp tilbudet til Fjord')
-  await card.getByText('Aktivitetshistorikk', { exact: true }).click()
+  await card.locator('summary').filter({ hasText: 'Aktivitetshistorikk' }).click()
   await expect(card.getByRole('heading', { name: 'Aktivitetshistorikk' })).toBeVisible()
   await page.getByRole('button', { name: 'Lukk', exact: true }).click()
   await page.getByRole('button', { name: 'Fullfør', exact: true }).click()
