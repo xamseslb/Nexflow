@@ -9,11 +9,86 @@ from sqlalchemy.orm import Session
 
 from .calls import call_history
 from .leads import lead_payload
-from .models import Call, FollowUp, Lead, Meeting, Membership, Project, QualityFlag, Sale
+from .models import (
+    Call,
+    CustomerNote,
+    FollowUp,
+    Lead,
+    Meeting,
+    Membership,
+    Project,
+    QualityFlag,
+    Sale,
+)
 from .project_access import MANAGERS, OPERATORS, Db, audit, lead_for, now, project_access
 from .schemas import Input
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}")
+
+
+class NoteCreate(Input):
+    body: str = Field(min_length=1, max_length=4000)
+    idempotency_key: UUID
+
+
+def note_payload(note: CustomerNote):
+    return {key: getattr(note, key) for key in ("id", "body", "created_at")}
+
+
+@router.get("/customers/{lead_id}/notes")
+def customer_notes(
+    project_id: UUID, lead_id: UUID, offset: int = Query(0, ge=0, le=10000), db: Session = Db
+):
+    project_access(db, project_id, OPERATORS)
+    lead_for(db, project_id, lead_id)
+    notes = list(
+        db.scalars(
+            select(CustomerNote)
+            .where(CustomerNote.project_id == project_id, CustomerNote.lead_id == lead_id)
+            .order_by(CustomerNote.created_at.desc(), CustomerNote.id)
+            .offset(offset)
+            .limit(21)
+        )
+    )
+    return {
+        "items": [note_payload(note) for note in notes[:20]],
+        "has_more": len(notes) > 20 and offset < 10000,
+    }
+
+
+@router.post("/customers/{lead_id}/notes", status_code=201)
+def create_customer_note(project_id: UUID, lead_id: UUID, body: NoteCreate, db: Session = Db):
+    project = project_access(db, project_id, OPERATORS)
+    lead_for(db, project_id, lead_id)
+    if not project.active:
+        raise HTTPException(409, "Prosjektet er avsluttet")
+    actor = db.info["user_id"]
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"customer-note:{project_id}:{actor}:{body.idempotency_key}"},
+    )
+    existing = db.scalar(
+        select(CustomerNote).where(
+            CustomerNote.project_id == project_id,
+            CustomerNote.created_by == actor,
+            CustomerNote.idempotency_key == body.idempotency_key,
+        )
+    )
+    if existing:
+        if existing.lead_id != lead_id or existing.body != body.body:
+            raise HTTPException(409, "Nøkkelen er allerede brukt til et annet notat")
+        return note_payload(existing)
+    note = CustomerNote(
+        project_id=project_id,
+        partner_id=project.partner_id,
+        lead_id=lead_id,
+        created_by=actor,
+        **body.model_dump(),
+    )
+    db.add(note)
+    db.flush()
+    audit(db, project, "customer.note_added", lead_id)
+    return note_payload(note)
 
 
 class StageChange(Input):

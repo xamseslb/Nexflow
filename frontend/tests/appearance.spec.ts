@@ -16,7 +16,6 @@ test('dark default, saved light choice and every new workspace fits the viewport
     'Oversikt',
     'Min statistikk',
     'Avtaler',
-    'Samtaler innboks',
     'Kalender',
     'Kart',
     'Innstillinger',

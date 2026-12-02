@@ -77,10 +77,9 @@ def test_reused_key_with_different_payload_is_conflict(context):
     assert error.value.status_code == 409
 
 
-@pytest.mark.parametrize("lead_status", ["sold", "declined"])
-def test_closed_lead_cannot_get_new_follow_up(context, lead_status):
+def test_declined_lead_cannot_get_new_follow_up(context):
     db, body, _, project, _ = context
-    db.scalar.side_effect = [None, SimpleNamespace(status=lead_status)]
+    db.scalar.side_effect = [None, SimpleNamespace(status="declined")]
     with pytest.raises(HTTPException) as error:
         create_follow_up(project, body, db)
     assert error.value.status_code == 409

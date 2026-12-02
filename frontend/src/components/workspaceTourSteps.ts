@@ -74,23 +74,6 @@ const pages: Record<string, Step[]> = {
       'Åpne avtalen for å se leveranse, pris, notater og kundens bekreftelse. Sett oppfølgingsfrist og marker fullført når nettsiden er levert. Registrering her sender ingen melding til kunden.',
     ),
   ],
-  inbox: [
-    step(
-      '.commerce-heading',
-      'Hold dialogen samlet',
-      'Innboksen samler registrerte meldinger og notater per ordre. Den er koblet til samme ordre som i ordreoversikten.',
-    ),
-    step(
-      '.commerce-toolbar',
-      'Avgrens samtalene',
-      'Søk etter kunden eller bruk statusfilteret. Velg en samtale for å se historikk og registrere et notat eller et kundesvar.',
-    ),
-    step(
-      '.commerce-inbox',
-      'Registrer hva kunden sa',
-      'Notater er interne. Kundesvar og tidligere utsendte tilbud registreres manuelt med tidspunkt og dokumentasjon. En vanlig melding bekrefter ikke ordren automatisk.',
-    ),
-  ],
   calendar: [
     step(
       '.activity-date-controls',
@@ -351,7 +334,6 @@ const introductions: Record<string, string> = {
   map: 'Finn kunder etter sted og åpne et områdekart.',
   orders:
     'Her registrerer du inngåtte nettsideavtaler og følger opp leveransen. Du kan også lage tilbud fra katalogen ved behov.',
-  inbox: 'Hold notater og kundesvar samlet rundt hver ordre.',
   calendar: 'Tilbakekallinger, møter og oppfølging vises samlet i kalenderen.',
   products: 'Produktkatalogen er prisgrunnlaget for nye ordre og salg.',
   settings: 'Tilpass utseendet og finn informasjon om tilkoblinger og hjelp.',

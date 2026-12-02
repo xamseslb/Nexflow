@@ -18,7 +18,6 @@ test('complete walkthrough follows the actual workspace menu from overview to re
     ['Kunder', 'Se et ekte bedriftsoppslag'],
     ['Kart', 'Velg sted og kunde'],
     ['Avtaler', 'Registrer en inngått avtale'],
-    ['Samtaler innboks', 'Hold dialogen samlet'],
     ['Kalender', 'Naviger i kalenderen'],
     ['Finn bedrifter', 'Velg hvem systemet skal finne'],
     ['Møter', 'Book et møte'],

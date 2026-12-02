@@ -20,6 +20,83 @@ from app.customer import (
 from app.models import Call, Lead, Membership
 
 
+@pytest.mark.postgres
+def test_customer_notes_persist_retry_and_follow_call_note_visibility(tenant_data):
+    from app.customer import NoteCreate, create_customer_note, customer_notes
+    from app.models import CallList, CustomerNote
+    from sqlalchemy import select
+
+    engine, users, partners, projects, lead_id = tenant_data
+    project = projects[0]
+    body = NoteCreate(body="Kunden sender logo fredag", idempotency_key=uuid4())
+    with as_user(engine, users[0]) as db:
+        note = create_customer_note(project, lead_id, body, db)
+        assert create_customer_note(project, lead_id, body, db)["id"] == note["id"]
+    with as_user(engine, users[0]) as db:
+        assert customer_notes(project, lead_id, 0, db)["items"][0]["body"] == body.body
+        with pytest.raises(HTTPException) as conflict:
+            create_customer_note(
+                project, lead_id, NoteCreate(body="Annet", idempotency_key=body.idempotency_key), db
+            )
+        assert conflict.value.status_code == 409
+    with as_user(engine, users[1]) as db:
+        assert customer_notes(project, lead_id, 0, db)["items"] == []
+        assert list(db.scalars(select(CustomerNote))) == []
+    with as_user(engine, users[2]) as db, pytest.raises(HTTPException):
+        create_customer_note(project, lead_id, body, db)
+    with Session(engine) as db, db.begin():
+        queue = CallList(
+            project_id=project,
+            partner_id=partners[0],
+            name="Handover",
+            category="cold",
+            assignee_id=users[1],
+        )
+        db.add(queue)
+        db.flush()
+        db.get(Lead, lead_id).call_list_id = queue.id
+    with as_user(engine, users[1]) as db:
+        assert customer_notes(project, lead_id, 0, db)["items"][0]["body"] == body.body
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        customer_notes(project, lead_id, 0, db)
+
+
+@pytest.mark.postgres
+def test_customer_note_paging_and_follow_up_after_won_agreement(tenant_data):
+    from datetime import timedelta
+    from app.customer import NoteCreate, create_customer_note, customer_notes
+    from app.schemas import FollowUpCreate, FollowUpUpdate
+    from app.workspace import create_follow_up, update_follow_up
+
+    engine, users, _, projects, lead_id = tenant_data
+    with Session(engine) as db, db.begin():
+        db.get(Lead, lead_id).status = "sold"
+    with as_user(engine, users[0]) as db:
+        for index in range(21):
+            create_customer_note(
+                projects[0], lead_id, NoteCreate(body=f"Notat {index}", idempotency_key=uuid4()), db
+            )
+        assert customer_notes(projects[0], lead_id, 0, db)["has_more"]
+        assert len(customer_notes(projects[0], lead_id, 20, db)["items"]) == 1
+        task = create_follow_up(
+            projects[0],
+            FollowUpCreate(
+                lead_id=lead_id,
+                title="Hent logo",
+                note="",
+                due_at=datetime.now(timezone.utc) + timedelta(days=1),
+                idempotency_key=uuid4(),
+            ),
+            db,
+        )
+        assert (
+            update_follow_up(projects[0], task["id"], FollowUpUpdate(status="done"), db)["status"]
+            == "done"
+        )
+    with pytest.raises(ValidationError):
+        NoteCreate(body="   ", idempotency_key=uuid4())
+
+
 def test_sold_stage_cannot_be_set_by_profile():
     with pytest.raises(ValidationError):
         StageChange(expected=7, step=8)

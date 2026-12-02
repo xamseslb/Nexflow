@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from 'react'
 import { Check, Clock3, Loader2, Plus, X } from 'lucide-react'
+import { osloInputToIso } from './activity/dates'
 import { request } from '@/lib/api'
 import type { Lead } from '@/lib/crmTypes'
 import { demoTeam, type Member } from '@/lib/callQueues'
@@ -24,9 +25,11 @@ export type FollowUpTask = {
 }
 type Page = { items: FollowUpTask[]; has_more: boolean; offset: number; truncated?: boolean }
 const date = (value: string) =>
-  new Intl.DateTimeFormat('nb-NO', { dateStyle: 'short', timeStyle: 'short' }).format(
-    new Date(value),
-  )
+  new Intl.DateTimeFormat('nb-NO', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'Europe/Oslo',
+  }).format(new Date(value))
 
 export function FollowUps({
   projectId,
@@ -140,7 +143,7 @@ export function FollowUps({
         lead_id: String(data.get('lead')),
         title: String(data.get('title')).trim(),
         note: String(data.get('note')).trim(),
-        due_at: new Date(String(data.get('due'))).toISOString(),
+        due_at: osloInputToIso(String(data.get('due'))),
         idempotency_key: idempotencyKey.current,
       }
       if (!body.title) throw new Error('Skriv en tittel for oppgaven')
@@ -395,7 +398,7 @@ export function FollowUps({
             <select name="lead" required disabled={busy}>
               <option value="">Velg lead</option>
               {leads
-                .filter((l) => !['sold', 'declined'].includes(l.status))
+                .filter((l) => l.status !== 'declined')
                 .map((lead) => (
                   <option key={lead.id} value={lead.id}>
                     {lead.company}
@@ -427,7 +430,7 @@ export function FollowUps({
             />
           </label>
           <label>
-            Forfallsdato
+            Forfallsdato (norsk tid)
             <input name="due" required type="datetime-local" disabled={busy} />
           </label>
           <label>
@@ -439,7 +442,7 @@ export function FollowUps({
               disabled={busy}
             />
           </label>
-          <Button disabled={busy || !leads.some((l) => !['sold', 'declined'].includes(l.status))}>
+          <Button disabled={busy || !leads.some((l) => l.status !== 'declined')}>
             <Plus />
             Opprett oppfølging
           </Button>
@@ -465,6 +468,7 @@ export function LeadActivity({
   const [truncated, setTruncated] = useState(false)
   const [offset, setOffset] = useState(0)
   const actions: Record<string, string> = {
+    'customer.note_added': 'Kundenotat lagt til',
     'lead.created': 'Lead opprettet',
     'lead.reserved': 'Lead reservert',
     'lead.released': 'Reservasjon frigitt',

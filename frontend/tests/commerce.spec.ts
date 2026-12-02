@@ -56,13 +56,14 @@ test('website agreement works without a product step and appears on the customer
   await expect(form.getByLabel('Kunde', { exact: true })).toHaveValue('1')
 })
 
-test('inbox records manual customer response without silently confirming the order', async ({
+test('agreement history records manual customer response without silently confirming the order', async ({
   page,
 }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
-  await navigate(page, 'Samtaler innboks')
+  await navigate(page, 'Avtaler')
   await page.getByRole('button', { name: /^Fjord & Form/ }).click()
+  await page.getByText('Notater og kundesvar', { exact: true }).click()
   await page.getByLabel('Registrer i historikken').selectOption('inbound')
   await page
     .getByLabel('Meldingsinnhold', { exact: true })
@@ -71,12 +72,9 @@ test('inbox records manual customer response without silently confirming the ord
     .getByLabel('Kilde og dokumentasjon')
     .fill('Telefon fra kunden, samtalereferanse TEST-004')
   await page.getByRole('button', { name: 'Lagre i historikken' }).click()
-  await page.getByRole('button', { name: /^Har kundesvar/ }).click()
-  await page.getByRole('button', { name: /^Fjord & Form/ }).click()
   await expect(page.getByLabel('Meldingshistorikk')).toContainText(
     'Kan dere forklare hva som er inkludert i prisen?',
   )
-  await page.getByRole('button', { name: 'Åpne ordre', exact: true }).click()
   const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
   await expect(detail.locator('.commerce-status')).toContainText('Venter på kundens svar')
   await expect(detail).toContainText('Statusendringer sender ingen meldinger')

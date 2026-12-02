@@ -1,0 +1,48 @@
+.customer-dialogue {
+  color: var(--text);
+  min-width: 0;
+}
+.customer-dialogue-section {
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+}
+.customer-dialogue h3 {
+  margin: 0 0 12px;
+  color: var(--text);
+}
+.customer-dialogue p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.customer-dialogue time {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.customer-dialogue summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.customer-dialogue .form-stack {
+  margin-top: 12px;
+}
+.customer-dialogue-task {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.customer-dialogue-task > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.customer-dialogue-note {
+  margin-top: 14px;
+}
+.customer-dialogue-paging {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
