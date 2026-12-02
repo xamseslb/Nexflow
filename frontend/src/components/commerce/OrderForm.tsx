@@ -26,9 +26,10 @@ export function OrderForm({
   const [revision, setRevision] = useState(0)
   const catalog = useCommerce<CatalogProduct[]>(projectId, demo, '/catalog', revision)
   const [lines, setLines] = useState(
-    order?.items.map((item) => ({ product_id: item.product_id, quantity: item.quantity })) || [
-      { product_id: '', quantity: 1 },
-    ],
+    order?.items.map((item) => ({
+      product_id: item.product_id || '',
+      quantity: item.quantity,
+    })) || [{ product_id: '', quantity: 1 }],
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

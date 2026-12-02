@@ -122,9 +122,10 @@ export function OrderDetail({
         {order.items.map((item, index) => (
           <li key={index}>
             <div>
-              {item.quantity} × {item.name}
+              {item.kind === 'agreement' ? item.name : `${item.quantity} × ${item.name}`}
               <small>
-                {item.sku || 'Uten varenummer'} · {billingLabels[item.billing_interval]} ·{' '}
+                {item.kind !== 'agreement' && <>{item.sku || 'Uten varenummer'} · </>}
+                {billingLabels[item.billing_interval]} ·{' '}
                 {item.price_includes_vat ? 'inkl.' : 'ekskl.'} mva.
               </small>
             </div>

@@ -27,6 +27,7 @@ import {
 } from '@/lib/commerce'
 import { CommerceEmpty, CommerceError, CommerceLoading, OrderBadge, operatorRoles } from './shared'
 import { OrderForm } from './OrderForm'
+import { AgreementForm } from './AgreementForm'
 import { OrderDetail } from './OrderDetail'
 import './commerce.css'
 
@@ -60,6 +61,7 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
   ])
   const [selected, setSelected] = useState<string[]>([])
   const [creating, setCreating] = useState(false)
+  const [agreement, setAgreement] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(props.initialOrderId || null)
   useEffect(() => {
     if (props.initialOrderId) setDetailId(props.initialOrderId)
@@ -120,29 +122,35 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
     <section className="commerce-workspace" aria-label="Ordrearbeidsflate">
       <div className="commerce-heading">
         <div>
-          <h2>{['leader', 'admin'].includes(role) ? 'Prosjektets ordre' : 'Mine ordre'}</h2>
-          <p>Fra første utkast til kundens bekreftelse og ferdig leveranse.</p>
+          <h2>{['leader', 'admin'].includes(role) ? 'Prosjektets avtaler' : 'Mine avtaler'}</h2>
+          <p>Registrer kunden dere har landet, avtalt nettside og pris.</p>
         </div>
         <div className="commerce-actions">
           <Button variant="ghost" size="icon" aria-label="Oppdater ordre" onClick={updated}>
             <RefreshCw />
           </Button>
           {operatorRoles.includes(role) && (
-            <Button onClick={() => setCreating(true)}>
+            <Button onClick={() => setAgreement(true)}>
               <Plus />
-              Ny ordre
+              Registrer avtale
+            </Button>
+          )}
+          {operatorRoles.includes(role) && (
+            <Button variant="outline" onClick={() => setCreating(true)}>
+              <Plus />
+              Tilbud fra katalog
             </Button>
           )}
         </div>
       </div>
       <div className="commerce-metrics" aria-label="Oppsummering av ordre">
         <Metric
-          title="Ordre"
+          title="Avtaler og tilbud"
           value={summaryTotal}
           note={search ? 'Søkeresultatet' : 'Alle tilgjengelige ordre'}
         />
         <Metric
-          title="Bekreftet"
+          title="Inngåtte avtaler"
           value={summary ? summary.customer_confirmed + summary.completed : undefined}
           note="Inkludert fullførte"
         />
@@ -217,11 +225,11 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
         <CommerceLoading />
       ) : !rows.length ? (
         <CommerceEmpty
-          title={status || search ? 'Ingen ordre i dette utvalget' : 'Ingen ordre ennå'}
+          title={status || search ? 'Ingen avtaler i dette utvalget' : 'Ingen avtaler ennå'}
         >
           {status || search
             ? 'Endre søket eller velg en annen status.'
-            : 'Opprett en ordre fra produktkatalogen, og følg den frem til kunden har bekreftet.'}
+            : 'Velg «Registrer avtale» når kunden har takket ja til nettsiden. Du trenger ingen produkter.'}
         </CommerceEmpty>
       ) : (
         <>
@@ -397,6 +405,21 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
         </>
       )}
       <Dialog
+        open={agreement}
+        onOpenChange={setAgreement}
+        title="Registrer avtale"
+        description="Kunden har takket ja. Registrer hva dere har avtalt og prisen."
+      >
+        <AgreementForm
+          {...props}
+          onSaved={(order) => {
+            setAgreement(false)
+            setDetailId(order.id)
+            updated()
+          }}
+        />
+      </Dialog>
+      <Dialog
         open={creating}
         onOpenChange={setCreating}
         title="Ny ordre"
@@ -417,7 +440,7 @@ export function OrdersWorkspace(props: CommerceProps & { initialOrderId?: string
           if (!open) setDetailId(null)
         }}
         title="Ordredetaljer"
-        description="Produkter, dokumentert kundebekreftelse og oppfølging."
+        description="Avtalt leveranse, pris, kundebekreftelse og oppfølging."
       >
         {detailId && (
           <OrderDetail

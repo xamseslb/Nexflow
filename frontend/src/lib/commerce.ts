@@ -20,7 +20,8 @@ export type CatalogProduct = {
   rule_version: number
 }
 export type OrderItem = {
-  product_id: string
+  product_id: string | null
+  kind?: 'agreement'
   name: string
   sku: string
   quantity: number
@@ -327,7 +328,30 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
   if (parts.length === 1 && method === 'POST') {
     const lead = leads.find((l) => l.id === body.lead_id)
     if (!lead) throw new Error('Velg en kunde i prosjektet.')
-    const items = makeDemoItems(body.items, store.catalog)
+    if (lead.blocked || lead.review_required) throw new Error('Kundekortet må godkjennes først.')
+    const direct = parts[0] === 'agreements'
+    const items: OrderItem[] = direct
+      ? [
+          { name: body.description, price: body.price_ore, interval: 'one_time' as const },
+          {
+            name: 'Månedlig drift og vedlikehold',
+            price: body.monthly_price_ore,
+            interval: 'monthly' as const,
+          },
+        ]
+          .filter((item) => item.price > 0)
+          .map((item) => ({
+            product_id: null,
+            kind: 'agreement',
+            name: item.name,
+            sku: '',
+            quantity: 1,
+            unit_price_ore: item.price,
+            line_total_ore: item.price,
+            billing_interval: item.interval,
+            price_includes_vat: body.price_includes_vat,
+          }))
+      : makeDemoItems(body.items, store.catalog)
     const totals = calculateTotals(items)
     const order: Order = {
       id: crypto.randomUUID(),
@@ -340,7 +364,7 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
         city: lead.city,
       },
       seller_id: 'demo',
-      status: 'draft',
+      status: direct ? 'customer_confirmed' : 'draft',
       items,
       total_ore: Object.values(totals).reduce((a, b) => a + b, 0),
       totals,
@@ -349,12 +373,23 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
       created_at: stamp,
       updated_at: stamp,
       offered_at: null,
-      confirmed_at: null,
+      confirmed_at: direct ? stamp : null,
       completed_at: null,
       version: 1,
-      can_edit: true,
+      can_edit: !direct,
       can_manage: true,
-      messages: [],
+      messages: direct
+        ? [
+            {
+              id: crypto.randomUUID(),
+              direction: 'internal',
+              body: 'Inngått avtale registrert',
+              evidence: body.evidence,
+              occurred_at: stamp,
+              created_at: stamp,
+            },
+          ]
+        : [],
     }
     store.orders.unshift(order)
     return structuredClone(order)

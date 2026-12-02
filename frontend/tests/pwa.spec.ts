@@ -28,8 +28,10 @@ test('PWA installs static shell, opens offline, never caches API responses', asy
   await expect(page.getByRole('button', { name: 'Simuler samtale' })).toBeDisabled()
   await page.getByRole('dialog').getByRole('button', { name: 'Lukk', exact: true }).click()
   // Lazy workspace chunks must be in the static cache, even before a first visit.
-  await page.getByRole('navigation').getByRole('button', { name: 'Ordre', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Prosjektets ordre', exact: true })).toBeVisible()
+  await page.getByRole('navigation').getByRole('button', { name: 'Avtaler', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Prosjektets avtaler', exact: true }),
+  ).toBeVisible()
   await page.getByRole('navigation').getByRole('button', { name: 'Kalender', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Ny oppfølging', exact: true })).toBeVisible()
   await context.setOffline(false)

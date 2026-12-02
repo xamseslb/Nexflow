@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from .commerce_models import Order, OrderMessage
 from .commerce_schemas import (
+    AgreementCreate,
     CatalogCreate,
     CatalogPatch,
     MessageCreate,
@@ -358,6 +359,15 @@ def orders(
 
 @router.post("/orders", status_code=201)
 def create_order(project_id: UUID, body: OrderCreate, db: Session = Db):
+    return persist_order(project_id, body, db)
+
+
+@router.post("/agreements", status_code=201)
+def create_agreement(project_id: UUID, body: AgreementCreate, db: Session = Db):
+    return persist_order(project_id, body, db)
+
+
+def persist_order(project_id, body, db):
     project = write_project(db, project_id)
     uid = db.info["user_id"]
     digest = request_digest(body)
@@ -379,7 +389,30 @@ def create_order(project_id: UUID, body: OrderCreate, db: Session = Db):
     lead = lead_for(db, project_id, body.lead_id)
     if lead.blocked or lead.review_required:
         raise HTTPException(409, "Kundekortet må godkjennes før du kan opprette tilbud")
-    items = snapshot_items(db, project_id, body.items)
+    direct = isinstance(body, AgreementCreate)
+    if direct:
+        items = [
+            {
+                "product_id": None,
+                "name": body.description
+                if interval == "one_time"
+                else "Månedlig drift og vedlikehold",
+                "sku": "",
+                "quantity": 1,
+                "unit_price_ore": amount,
+                "line_total_ore": amount,
+                "billing_interval": interval,
+                "price_includes_vat": body.price_includes_vat,
+                "kind": "agreement",
+            }
+            for interval, amount in (
+                ("one_time", body.price_ore),
+                ("monthly", body.monthly_price_ore),
+            )
+            if amount
+        ]
+    else:
+        items = snapshot_items(db, project_id, body.items)
     order = Order(
         project_id=project.id,
         partner_id=project.partner_id,
@@ -395,6 +428,17 @@ def create_order(project_id: UUID, body: OrderCreate, db: Session = Db):
     db.add(order)
     db.flush()
     audit(db, project, "order.created", order.id)
+    if direct:
+        # One transaction and one user action. Preserve the existing database lifecycle
+        # and append-only evidence journal; no offer/message is sent by these transitions.
+        for status in ("offered", "customer_confirmed"):
+            transition_order(
+                project_id,
+                order.id,
+                OrderTransition(version=order.version, status=status, evidence=body.evidence),
+                db,
+            )
+        audit(db, project, "agreement.recorded", order.id)
     return order_payload(db, order, lead)
 
 

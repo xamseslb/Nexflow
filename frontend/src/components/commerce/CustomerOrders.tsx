@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import type { Lead } from '@/lib/crmTypes'
+import { AgreementForm } from './AgreementForm'
 import { commerceDate, orderNumber, useCommerce, type OrderPage } from '@/lib/commerce'
 import { CommerceError, OrderBadge } from './shared'
 import './commerce.css'
@@ -8,6 +11,7 @@ import './commerce.css'
 type Props = {
   projectId: string
   leadId: string
+  lead: Lead
   demo: boolean
   onOpenOrder: (id: string) => void
   active?: boolean
@@ -18,7 +22,8 @@ export function CustomerOrders({ active = true, ...props }: Props) {
   return active ? <CustomerOrderList key={`${props.projectId}:${props.leadId}`} {...props} /> : null
 }
 
-function CustomerOrderList({ projectId, leadId, demo, onOpenOrder }: Omit<Props, 'active'>) {
+function CustomerOrderList({ projectId, leadId, lead, demo, onOpenOrder }: Omit<Props, 'active'>) {
+  const [creating, setCreating] = useState(false)
   const [page, setPage] = useState(0)
   const [revision, setRevision] = useState(0)
   const params = new URLSearchParams({ lead_id: leadId, limit: '5', offset: String(page * 5) })
@@ -27,8 +32,34 @@ function CustomerOrderList({ projectId, leadId, demo, onOpenOrder }: Omit<Props,
     <section className="commerce-workspace commerce-customer-orders" aria-label="Kundens ordre">
       <h3>
         <ClipboardList size={16} />
-        Tilbud og ordre {result.data && <small>{result.data.total}</small>}
+        Avtaler og tilbud {result.data && <small>{result.data.total}</small>}
       </h3>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setCreating(true)}
+        disabled={lead.blocked || lead.review_required}
+      >
+        Registrer avtale
+      </Button>
+      <Dialog
+        open={creating}
+        onOpenChange={setCreating}
+        title="Registrer avtale"
+        description="Registrer nettsiden kunden har takket ja til, med avtalt pris."
+      >
+        <AgreementForm
+          projectId={projectId}
+          demo={demo}
+          leads={[lead]}
+          initialLeadId={leadId}
+          onSaved={(order) => {
+            setCreating(false)
+            setRevision((v) => v + 1)
+            onOpenOrder(order.id)
+          }}
+        />
+      </Dialog>
       {result.error ? (
         <CommerceError message={result.error} retry={() => setRevision((v) => v + 1)} />
       ) : !result.data ? (
@@ -84,7 +115,7 @@ function CustomerOrderList({ projectId, leadId, demo, onOpenOrder }: Omit<Props,
         </>
       ) : (
         <p className="commerce-note">
-          Ingen ordre å vise for denne kunden. Ordretilgangen følger rollen din i prosjektet.
+          Ingen avtaler å vise for denne kunden. Tilgangen følger rollen din i prosjektet.
         </p>
       )}
     </section>

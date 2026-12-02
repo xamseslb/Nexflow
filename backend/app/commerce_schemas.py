@@ -1,4 +1,4 @@
-"""Strict write contracts: clients select products; the server determines prices."""
+"""Catalog prices are server-controlled; direct agreements record negotiated amounts."""
 
 from typing import Literal
 from uuid import UUID
@@ -58,6 +58,20 @@ class OrderItemInput(Input):
 class OrderCreate(Input):
     lead_id: UUID
     items: list[OrderItemInput] = Field(min_length=1, max_length=50)
+    note: str = Field(default="", max_length=4000)
+    due_at: AwareDatetime | None = None
+    idempotency_key: UUID
+
+
+class AgreementCreate(Input):
+    """A customer-specific website agreement, independent of the product catalog."""
+
+    lead_id: UUID
+    description: str = Field(min_length=3, max_length=1000)
+    price_ore: int = Field(gt=0, le=1_000_000_000, strict=True)
+    monthly_price_ore: int = Field(default=0, ge=0, le=1_000_000_000, strict=True)
+    price_includes_vat: bool
+    evidence: str = Field(min_length=3, max_length=4000)
     note: str = Field(default="", max_length=4000)
     due_at: AwareDatetime | None = None
     idempotency_key: UUID

@@ -17,7 +17,7 @@ test('complete walkthrough follows the actual workspace menu from overview to re
     ['Ringekøer', 'Velg type ringekø'],
     ['Kunder', 'Se et ekte bedriftsoppslag'],
     ['Kart', 'Velg sted og kunde'],
-    ['Ordre', 'Opprett en ordre'],
+    ['Avtaler', 'Registrer en inngått avtale'],
     ['Samtaler innboks', 'Hold dialogen samlet'],
     ['Kalender', 'Naviger i kalenderen'],
     ['Produkter', 'Finn riktig produkt'],

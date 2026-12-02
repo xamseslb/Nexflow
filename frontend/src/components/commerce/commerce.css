@@ -321,6 +321,10 @@
   color: var(--commerce-muted);
   line-height: 1.6;
 }
+.commerce-form select {
+  width: 100%;
+  min-width: 0;
+}
 .commerce-form textarea {
   min-height: 92px;
   resize: vertical;

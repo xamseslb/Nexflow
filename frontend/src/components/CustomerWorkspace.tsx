@@ -604,6 +604,7 @@ export function CustomerWorkspace({
                       <CustomerOrders
                         projectId={projectId}
                         leadId={profile.lead.id}
+                        lead={profile.lead}
                         demo={demo}
                         active={active}
                         onOpenOrder={onOrder}
