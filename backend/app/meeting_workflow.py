@@ -34,7 +34,7 @@ def record_meeting_result(
     if result == "future":
         raise HTTPException(422, "Møteutfall kan registreres etter møtets slutt")
     if result == "missing_sale":
-        raise HTTPException(409, "Registrer salget på leadkortet før du velger salg som møteutfall")
+        raise HTTPException(409, "Registrer avtalen før du velger «Avtale inngått» som møteutfall")
     if result not in {"saved", "already_saved"}:
         raise HTTPException(422, "Ugyldig møteutfall")
     if result == "saved":

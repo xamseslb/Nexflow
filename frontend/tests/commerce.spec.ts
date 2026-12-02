@@ -1,12 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 
+test.use({ timezoneId: 'America/New_York' })
+
 async function navigate(page: Page, name: string) {
   const menu = page.getByRole('button', { name: 'Åpne meny' })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
 }
 
-test('website agreement works without active products and appears on the customer', async ({
+test('website agreement works without a product step and appears on the customer', async ({
   page,
 }) => {
   await page.goto('/')
@@ -19,17 +21,9 @@ test('website agreement works without active products and appears on the custome
     )
   await page.getByLabel('Telefon', { exact: true }).fill('+4799999999')
   await page.getByRole('button', { name: 'Legg til lead' }).click()
-  await navigate(page, 'Produkter')
-  for (const product of ['Vekstpakke · Nettside', 'Synlighet · Oppstart']) {
-    const row = page.locator('.commerce-product').filter({ hasText: product })
-    await row.locator('summary').click()
-    await row.getByRole('button', { name: 'Rediger produkt' }).click()
-    const edit = page.getByRole('dialog', { name: 'Rediger produkt' })
-    await edit.getByLabel('Tilgjengelig for nye ordre').uncheck()
-    await edit.getByRole('button', { name: 'Lagre produkt' }).click()
-    await expect(edit).not.toBeVisible()
-  }
-  await expect(page.locator('.commerce-product')).toHaveCount(0)
+  await expect(
+    page.getByRole('navigation').getByRole('button', { name: 'Produkter', exact: true }),
+  ).toHaveCount(0)
   await navigate(page, 'Avtaler')
   await page.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'Registrer avtale' })
@@ -44,11 +38,13 @@ test('website agreement works without active products and appears on the custome
     .fill('Kunden bekreftet per e-post, TEST-AVTALE')
   await form.locator('summary').click()
   await form.getByLabel('Månedlig drift (kr)', { exact: true }).fill('499')
+  await form.getByLabel('Neste oppfølging (norsk tid)').fill('2026-12-03T14:30')
   await form.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
   const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
   await expect(detail.locator('.commerce-status')).toHaveText('Bekreftet av kunden')
   await expect(detail).toContainText('Nettside med fem sider og kontaktskjema')
   await expect(detail).toContainText('TEST-AVTALE')
+  await expect(detail).toContainText('14:30')
   await expect(detail).toContainText('ekskl. mva.')
   await expect(detail.locator('.commerce-total')).toHaveCount(2)
   await expect(detail.getByRole('button', { name: 'Registrer tilbud', exact: true })).toHaveCount(0)
@@ -58,64 +54,6 @@ test('website agreement works without active products and appears on the custome
   await expect(customer).toContainText('Nettside med fem sider og kontaktskjema')
   await customer.getByRole('button', { name: 'Registrer avtale' }).click()
   await expect(form.getByLabel('Kunde', { exact: true })).toHaveValue('1')
-})
-
-test('catalog and order preserve separate recurring prices and require documented confirmation', async ({
-  page,
-}) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
-  await navigate(page, 'Produkter')
-  await page.getByRole('button', { name: 'Nytt produkt', exact: true }).click()
-  const catalogForm = page.getByRole('dialog', { name: 'Nytt produkt' })
-  await catalogForm.getByLabel('Produktnavn').fill('Driftsavtale – testprodukt')
-  await catalogForm.getByLabel('Varenummer').fill('DEMO-DRIFT')
-  await catalogForm.getByLabel('Kategori').fill('Drift')
-  await catalogForm.getByLabel('Pris i kroner').fill('299.50')
-  await catalogForm.getByLabel('Betalingsintervall').selectOption('monthly')
-  await catalogForm.getByRole('button', { name: 'Lagre produkt' }).click()
-  await expect(catalogForm).not.toBeVisible()
-  await expect(page.getByRole('region', { name: 'Produktkatalog' })).toContainText(
-    'Driftsavtale – testprodukt',
-  )
-  await navigate(page, 'Avtaler')
-  await page.getByRole('button', { name: 'Tilbud fra katalog', exact: true }).click()
-  const newOrder = page.getByRole('dialog', { name: 'Ny ordre' })
-  await newOrder.getByLabel('Kunde', { exact: true }).selectOption('1')
-  await newOrder.getByLabel('Produkt 1', { exact: true }).selectOption('growth')
-  await newOrder.getByRole('button', { name: 'Legg til produkt' }).click()
-  const monthly = newOrder.getByLabel('Produkt 2', { exact: true })
-  await monthly.selectOption({
-    label:
-      (await monthly
-        .locator('option')
-        .filter({ hasText: 'Driftsavtale – testprodukt' })
-        .textContent()) || '',
-  })
-  await newOrder.getByLabel('Antall 2', { exact: true }).fill('2')
-  await expect(newOrder.locator('.commerce-total')).toHaveCount(2)
-  await expect(newOrder.locator('.commerce-total').filter({ hasText: 'Per måned' })).toContainText(
-    '599',
-  )
-  await newOrder.getByRole('button', { name: 'Opprett utkast' }).click()
-  const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
-  await expect(detail).toContainText('Driftsavtale – testprodukt')
-  await expect(detail).toContainText('Utkast')
-  await detail.getByRole('button', { name: 'Registrer tilbud', exact: true }).click()
-  await detail
-    .getByLabel('Dokumentasjon for statusendringen')
-    .fill('Tilbud gjennomgått på telefon, referanse TEST-001.')
-  await detail.getByRole('button', { name: 'Bekreft statusendring' }).click()
-  await expect(detail.locator('.commerce-status')).toContainText('Venter på kundens svar')
-  await detail.getByRole('button', { name: 'Registrer kundens bekreftelse' }).click()
-  await detail
-    .getByLabel('Dokumentasjon for statusendringen')
-    .fill('Kundens bekreftelse mottatt per e-post, referanse TEST-002.')
-  await detail.getByRole('button', { name: 'Bekreft statusendring' }).click()
-  await expect(detail.locator('.commerce-status')).toContainText('Bekreftet av kunden')
-  await detail.getByRole('button', { name: 'Lukk', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Ordrearbeidsflate' })).toContainText('4')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('inbox records manual customer response without silently confirming the order', async ({
@@ -352,7 +290,7 @@ test('customer profile shows only that customer’s orders and opens the selecte
   }
   await page
     .locator('.customer-index')
-    .getByRole('button', { name: /Nordlys Elektro/ })
+    .getByRole('button', { name: /Havblikk Studio/ })
     .click()
   await expect(orders).toContainText('#00002')
   await expect(orders).not.toContainText('#00001')

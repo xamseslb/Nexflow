@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { request } from './api'
-import type { Lead } from './crmTypes'
+import type { Lead, Sale } from './crmTypes'
 import { demoLeads, demoProducts } from '@/demo/workspace'
 
 export type BillingInterval = 'one_time' | 'monthly' | 'yearly'
@@ -76,6 +76,7 @@ export type CommerceProps = {
   demo: boolean
   leads: Lead[]
   onLead?: (id: string) => void
+  onAgreementChanged?: () => void
 }
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
@@ -173,7 +174,8 @@ function demoStore(projectId: string) {
     demonstration.set(projectId, store)
     if (catalog.length) {
       const statuses: OrderStatus[] = ['offered', 'customer_confirmed', 'draft']
-      demoLeads.slice(0, 3).forEach((lead, i) => {
+      const exampleCustomers = [demoLeads[0], demoLeads[5], demoLeads[2]]
+      exampleCustomers.forEach((lead, i) => {
         const created = new Date(Date.now() - (i + 1) * 86400000).toISOString()
         const product = catalog[0]
         store!.orders.push({
@@ -490,4 +492,21 @@ export function calculateTotals(items: Pick<OrderItem, 'billing_interval' | 'lin
     },
     { one_time: 0, monthly: 0, yearly: 0 },
   )
+}
+
+// Match the database customer-status trigger in the isolated demo store.
+export function syncDemoAgreementLeads(projectId: string, leads: Lead[], sales: Sale[]) {
+  const orders = demoStore(projectId).orders
+  return leads.map((lead) => {
+    const related = orders.filter((order) => order.lead_id === lead.id)
+    const won = related.some((order) => ['customer_confirmed', 'completed'].includes(order.status))
+    if (won) return { ...lead, status: 'sold', callback_at: null }
+    if (
+      lead.status === 'sold' &&
+      related.some((order) => order.confirmed_at && order.status === 'cancelled') &&
+      !sales.some((sale) => sale.lead_id === lead.id)
+    )
+      return { ...lead, status: 'new' }
+    return lead
+  })
 }

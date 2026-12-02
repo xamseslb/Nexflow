@@ -52,7 +52,10 @@ export function ConversationInbox(props: CommerceProps) {
   const params = new URLSearchParams({ search, status, limit: '50', offset: String(page * 50) })
   const result = useCommerce<OrderPage>(props.projectId, props.demo, '/inbox?' + params, revision)
   const summary = result.data?.summary
-  const refresh = () => setRevision((v) => v + 1)
+  const refresh = () => {
+    setRevision((v) => v + 1)
+    props.onAgreementChanged?.()
+  }
   const customerLink = props.onLead
     ? (id: string) => {
         setDetail(null)

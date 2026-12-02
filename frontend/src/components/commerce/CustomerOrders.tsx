@@ -14,6 +14,7 @@ type Props = {
   lead: Lead
   demo: boolean
   onOpenOrder: (id: string) => void
+  onAgreementChanged?: () => void
   active?: boolean
 }
 
@@ -22,7 +23,14 @@ export function CustomerOrders({ active = true, ...props }: Props) {
   return active ? <CustomerOrderList key={`${props.projectId}:${props.leadId}`} {...props} /> : null
 }
 
-function CustomerOrderList({ projectId, leadId, lead, demo, onOpenOrder }: Omit<Props, 'active'>) {
+function CustomerOrderList({
+  projectId,
+  leadId,
+  lead,
+  demo,
+  onOpenOrder,
+  onAgreementChanged,
+}: Omit<Props, 'active'>) {
   const [creating, setCreating] = useState(false)
   const [page, setPage] = useState(0)
   const [revision, setRevision] = useState(0)
@@ -32,7 +40,7 @@ function CustomerOrderList({ projectId, leadId, lead, demo, onOpenOrder }: Omit<
     <section className="commerce-workspace commerce-customer-orders" aria-label="Kundens ordre">
       <h3>
         <ClipboardList size={16} />
-        Avtaler og tilbud {result.data && <small>{result.data.total}</small>}
+        Inngåtte avtaler {result.data && <small>{result.data.total}</small>}
       </h3>
       <Button
         variant="outline"
@@ -54,6 +62,7 @@ function CustomerOrderList({ projectId, leadId, lead, demo, onOpenOrder }: Omit<
           leads={[lead]}
           initialLeadId={leadId}
           onSaved={(order) => {
+            onAgreementChanged?.()
             setCreating(false)
             setRevision((v) => v + 1)
             onOpenOrder(order.id)

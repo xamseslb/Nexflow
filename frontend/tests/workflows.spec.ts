@@ -55,12 +55,53 @@ test('lead board groups contacts and list view preserves search and selection', 
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('sale is registered with exact server-style demo allocation', async ({ page }) => {
+test('won agreement from a lead updates customer, overview and statistics without products', async ({
+  page,
+}) => {
+  test.slow() // Exercises registration, customer status, statistics and cancellation across pages.
   await page.getByRole('button', { name: /Fjord & Form/ }).click()
-  await page.getByRole('button', { name: 'Registrer salg', exact: true }).click()
-  await page.getByRole('button', { name: 'Registrer og send til godkjenning' }).click()
-  await expect(page.getByRole('status')).toContainText('Salg registrert')
-  await expect(page.getByRole('button', { name: /Fjord & Form/ })).toContainText('Salg')
+  await page.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
+  const form = page.getByRole('dialog', { name: 'Registrer avtale', exact: true })
+  await expect(form.getByLabel('Kunde', { exact: true })).toHaveValue('1')
+  await expect(form.getByLabel('Produkt', { exact: true })).toHaveCount(0)
+  await form.getByLabel('Avtalt pris (kr)').fill('19000')
+  await form
+    .getByLabel('Kundens bekreftelse', { exact: true })
+    .fill('Kunden takket ja på e-post, TEST-23')
+  await form.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
+  const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
+  await expect(detail.locator('.commerce-status')).toHaveText('Bekreftet av kunden')
+  await detail.getByRole('button', { name: 'Åpne kundekort' }).click()
+  await expect(page.locator('.customer-stage')).toContainText('Avtale inngått')
+  const menu = page.getByRole('button', { name: 'Åpne meny' })
+  async function navigate(name: string) {
+    if (await menu.isVisible()) await menu.click()
+    await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+  }
+  await navigate('Oversikt')
+  await expect(page.getByRole('button', { name: /Kunder med avtale/ })).toContainText('2')
+  await expect(page.getByRole('button', { name: /Solgt: 2 leads/ })).toBeVisible()
+  await navigate('Min statistikk')
+  await page.getByRole('button', { name: 'Dag', exact: true }).click()
+  await expect(
+    page.locator('.activity-kpis > div').filter({ hasText: 'Inngåtte avtaler' }).locator('strong'),
+  ).toHaveText('1')
+  await navigate('Avtaler')
+  await expect(detail).not.toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tilbud fra katalog' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Åpne ordre #00004' }).click()
+  await detail.getByRole('button', { name: 'Kanseller ordre' }).click()
+  await detail.getByLabel('Begrunnelse for kansellering').fill('Kunden ombestemte seg, TEST-24')
+  await detail.getByRole('button', { name: 'Bekreft statusendring' }).click()
+  await expect(detail.locator('.commerce-status')).toHaveText('Kansellert')
+  await detail.getByRole('button', { name: 'Lukk', exact: true }).click()
+  await navigate('Oversikt')
+  await expect(page.getByRole('button', { name: /Kunder med avtale/ })).toContainText('1')
+  await navigate('Min statistikk')
+  await page.getByRole('button', { name: 'Dag', exact: true }).click()
+  await expect(
+    page.locator('.activity-kpis > div').filter({ hasText: 'Inngåtte avtaler' }).locator('strong'),
+  ).toHaveText('0')
 })
 
 test('project switch clears previous partner data', async ({ page }) => {

@@ -25,6 +25,7 @@ test('login is accessible, password visibility works and credentials stay local'
 })
 
 test('all workspace pages remain usable across navigation', async ({ page }, testInfo) => {
+  test.slow() // Visits and captures nine complete workspaces on desktop and mobile.
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
   const reactErrors: string[] = []
@@ -34,7 +35,7 @@ test('all workspace pages remain usable across navigation', async ({ page }, tes
   })
   for (const name of [
     'Møter',
-    'Salg og opptjening',
+    'Salgsarkiv',
     'Prosjekter',
     'Ringeliste',
     'Ringekøer',

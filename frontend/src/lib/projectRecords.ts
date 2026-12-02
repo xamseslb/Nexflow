@@ -1,14 +1,13 @@
 import { request } from './api'
-import type { Lead, Meeting, Product, Sale } from './crmTypes'
+import type { Lead, Meeting, Sale } from './crmTypes'
 
-// The workspace displays these four lists together after opening or refreshing a project.
+// Product setup must not block the customer/agreement workspace.
 export async function loadProjectRecords(id: string) {
   const root = `/projects/${id}`
-  const [leads, sales, products, meetings] = await Promise.all([
+  const [leads, sales, meetings] = await Promise.all([
     request<Lead[]>(`${root}/leads`),
     request<Sale[]>(`${root}/sales`),
-    request<Product[]>(`${root}/products`),
     request<Meeting[]>(`${root}/meetings`),
   ])
-  return { leads, sales, products, meetings }
+  return { leads, sales, meetings }
 }

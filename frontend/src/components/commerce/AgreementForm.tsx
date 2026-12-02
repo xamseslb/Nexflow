@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { commerceRequest, type CommerceProps, type Order } from '@/lib/commerce'
 import { CommerceError } from './shared'
+import { osloInputToIso } from '@/components/activity/dates'
 
 export function AgreementForm({
   projectId,
@@ -48,7 +49,7 @@ export function AgreementForm({
             price_includes_vat: data.get('vat') === 'included',
             evidence: String(data.get('evidence')).trim(),
             note: String(data.get('note') || '').trim(),
-            due_at: data.get('due') ? new Date(String(data.get('due'))).toISOString() : null,
+            due_at: data.get('due') ? osloInputToIso(String(data.get('due'))) : null,
             idempotency_key: key,
           }),
         },
@@ -145,7 +146,7 @@ export function AgreementForm({
             <small>Samme prisgrunnlag som nettsiden. Vises separat fra engangsbeløpet.</small>
           </label>
           <label>
-            Neste oppfølging
+            Neste oppfølging (norsk tid)
             <input name="due" type="datetime-local" />
           </label>
           <label>

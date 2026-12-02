@@ -2,8 +2,6 @@ import type { FormEventHandler } from 'react'
 import { CalendarDays, Loader2 } from 'lucide-react'
 import { Button } from './ui/button'
 import { Dialog } from './ui/dialog'
-import type { Product } from '@/lib/crmTypes'
-import { money } from '@/lib/utils'
 
 export type WorkspaceDialog =
   | 'lead'
@@ -20,12 +18,10 @@ type Props = {
   busy: boolean
   error: string
   company?: string
-  products: Product[]
   closers: { id: string; name: string }[]
   closeLead: () => void
   closeRegistration: () => void
   submitLead: FormEventHandler<HTMLFormElement>
-  submitSale: FormEventHandler<HTMLFormElement>
   submitMeeting: FormEventHandler<HTMLFormElement>
 }
 
@@ -38,12 +34,10 @@ export function RegistrationDialogs({
   online,
   error,
   company,
-  products,
   closers,
   closeLead,
   closeRegistration,
   submitLead,
-  submitSale,
   submitMeeting,
 }: Props) {
   return (
@@ -102,39 +96,6 @@ export function RegistrationDialogs({
           </label>
           <Button disabled={busy || !online}>
             {busy && <Loader2 className="animate-spin" />}Legg til lead
-          </Button>
-        </form>
-      </Dialog>
-      <Dialog
-        open={modal === 'sale'}
-        onOpenChange={(open) => !open && closeRegistration()}
-        title="Registrer salg"
-        description={`${company || ''} · Fordelingen beregnes fra produktets gjeldende regel.`}
-      >
-        <form className="form-stack" onSubmit={submitSale}>
-          {error && (
-            <p role="alert" className="form-error">
-              {error}
-            </p>
-          )}
-          <label>
-            Produkt
-            <select name="product" required>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {money(p.price_ore)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="research-box">
-            <p>
-              Salget sendes til godkjenning. For B2C kreves også dokumentert skriftlig aksept. Dette
-              registrerer ikke en utbetaling.
-            </p>
-          </div>
-          <Button disabled={busy || !online || !products.length}>
-            Registrer og send til godkjenning
           </Button>
         </form>
       </Dialog>

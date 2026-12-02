@@ -15,6 +15,7 @@ import {
 } from '@/lib/commerce'
 import { CommerceError, CommerceLoading, OrderBadge, OrderTotals, localDateInput } from './shared'
 import { OrderForm } from './OrderForm'
+import { osloInputToIso } from '@/components/activity/dates'
 
 export function OrderDetail({
   orderId,
@@ -278,7 +279,7 @@ function OrderFollowUpForm({
         body: JSON.stringify({
           version: order.version,
           note: String(data.get('note')).trim(),
-          due_at: data.get('due') ? new Date(String(data.get('due'))).toISOString() : null,
+          due_at: data.get('due') ? osloInputToIso(String(data.get('due'))) : null,
         }),
       })
       onSaved()
@@ -293,7 +294,7 @@ function OrderFollowUpForm({
       <label>
         Oppfølgingstidspunkt
         <input type="datetime-local" name="due" defaultValue={localDateInput(order.due_at)} />
-        <small>Tidssonen følger enheten din.</small>
+        <small>Tidspunktet er i norsk tid, slik som i kalenderen.</small>
       </label>
       <label>
         Internt notat

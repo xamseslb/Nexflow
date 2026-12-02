@@ -9,7 +9,6 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { request } from '@/lib/api'
-import { money } from '@/lib/utils'
 import type { Sale } from '@/lib/crmTypes'
 import type { CallEntry } from '@/components/CallHistory'
 import { commerceRequest, type OrderPage } from '@/lib/commerce'
@@ -199,7 +198,9 @@ export function PersonalStatistics({
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [chart, setChart] = useState<'days' | 'hours'>('days')
-  const [sort, setSort] = useState<'sales' | 'calls' | 'answered' | 'orders'>('sales')
+  const [sort, setSort] = useState<'confirmed_orders' | 'calls' | 'answered' | 'orders'>(
+    'confirmed_orders',
+  )
   const [descending, setDescending] = useState(true)
   const manager = ['leader', 'admin'].includes(role)
   const scope = manager ? tab : 'mine'
@@ -353,9 +354,9 @@ export function PersonalStatistics({
           <>
             <div className="activity-kpis">
               <div>
-                <span>Registrerte salg</span>
-                <strong>{count(totals.sales)}</strong>
-                <small>{money(totals.revenue_ore)} i salgsverdi</small>
+                <span>Besvarte samtaler</span>
+                <strong>{count(totals.answered)}</strong>
+                <small>Registrerte samtaleutfall</small>
               </div>
               <div>
                 <span>Ringeforsøk</span>
@@ -383,12 +384,11 @@ export function PersonalStatistics({
                     <tr>
                       <th scope="col">#</th>
                       <th scope="col">Medarbeider</th>
-                      {sortedHeader('sales', 'Salg')}
+                      {sortedHeader('confirmed_orders', 'Inngåtte avtaler')}
                       {sortedHeader('answered', 'Besvarte')}
                       {sortedHeader('calls', 'Ringeforsøk')}
                       <th scope="col">Svarandel</th>
                       {sortedHeader('orders', 'Ordre')}
-                      <th scope="col">Bekreftede</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -404,12 +404,11 @@ export function PersonalStatistics({
                           {row.name}
                           {row.user_id === userId && <small>Deg</small>}
                         </th>
-                        <td>{count(row.sales)}</td>
+                        <td>{count(row.confirmed_orders)}</td>
                         <td>{count(row.answered)}</td>
                         <td>{count(row.calls)}</td>
                         <td>{percentage(row.answer_rate)}</td>
                         <td>{count(row.orders)}</td>
-                        <td>{count(row.confirmed_orders)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -437,15 +436,10 @@ export function PersonalStatistics({
                   <span className="activity-eyebrow">
                     <Phone size={15} /> NESTE FOKUS
                   </span>
-                  <h3>
-                    {totals.orders > totals.confirmed_orders
-                      ? 'Følg opp åpne tilbud'
-                      : 'Hold oppfølgingene ajour'}
-                  </h3>
+                  <h3>Hold oppfølgingene ajour</h3>
                   <p>
-                    {totals.orders > totals.confirmed_orders
-                      ? 'Se ordreoversikten for å finne tilbud som fortsatt trenger kundesvar. Avtal et tydelig neste steg med kunden.'
-                      : 'Bruk kalenderen til å holde avtaler og tilbakekallinger samlet. Registrer utfallet etter hver samtale.'}
+                    Åpne Avtaler for å følge leveranser og frister. Bruk kalenderen til å planlegge
+                    neste steg med kunden.
                   </p>
                 </article>
                 <article>
@@ -554,26 +548,28 @@ export function PersonalStatistics({
             <details className="activity-data-details">
               <summary>Hvordan beregnes tallene?</summary>
               <dl className="activity-definitions">
-                {Object.entries(data.definitions).map(([key, text]) => (
-                  <div key={key}>
-                    <dt>
-                      {(
-                        {
-                          calls: 'Ringeforsøk',
-                          answered: 'Besvarte utfall',
-                          sales: 'Salg',
-                          sales_per_answer: 'Salg per besvarte utfall',
-                          orders: 'Ordre',
-                        } as Record<string, string>
-                      )[key] || key}
-                    </dt>
-                    <dd>{text}</dd>
-                  </div>
-                ))}
+                {Object.entries(data.definitions)
+                  .filter(([key]) => !['sales', 'sales_per_answer'].includes(key))
+                  .map(([key, text]) => (
+                    <div key={key}>
+                      <dt>
+                        {(
+                          {
+                            calls: 'Ringeforsøk',
+                            answered: 'Besvarte utfall',
+                            sales: 'Salg',
+                            sales_per_answer: 'Salg per besvarte utfall',
+                            orders: 'Ordre',
+                          } as Record<string, string>
+                        )[key] || key}
+                      </dt>
+                      <dd>{text}</dd>
+                    </div>
+                  ))}
               </dl>
               <p>
-                En samtaleautorisasjon regnes ikke som en gjennomført telefonsamtale. Salgsverdi og
-                kundebekreftede ordre følger ulike registreringer.
+                Avtaler telles når de er kundebekreftet eller fullført. Kansellerte avtaler teller
+                ikke. En ringetillatelse teller ikke som en gjennomført samtale.
               </p>
             </details>
             <footer className="activity-calendar-footer">
