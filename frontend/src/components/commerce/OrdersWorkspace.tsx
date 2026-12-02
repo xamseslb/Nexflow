@@ -1,3 +1,6 @@
+// Arbeidsområdet Avtaler: søk, filtrering, eksport og åpning av detaljer.
+// Bruker Order-kontrakten internt selv om menyen heter Avtaler.
+
 import { useEffect, useState } from 'react'
 import {
   ArrowDown,

@@ -1,3 +1,6 @@
+// Gjenbrukbare statustekster og merker for leads/salg.
+// Presentasjon her endrer ikke de lagrede statusverdiene.
+
 import { cn } from '@/lib/utils'
 
 export const labels: Record<string, string> = {

@@ -1,3 +1,6 @@
+// Innloggingsskjema og inngang til demonstrasjonen.
+// App.tsx utfører autentisering og eier feilmeldinger og ventetilstand.
+
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole } from 'lucide-react'
 import { Button } from '@/components/ui/button'

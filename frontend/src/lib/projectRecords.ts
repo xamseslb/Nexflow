@@ -1,3 +1,6 @@
+// Laster grunnlistene for aktivt prosjekt slik at delte visninger får samme datagrunnlag.
+// App.tsx håndterer prosjektbytte og avviser utdaterte svar.
+
 import { request } from './api'
 import type { Lead, Meeting, Sale } from './crmTypes'
 

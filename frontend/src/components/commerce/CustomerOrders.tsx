@@ -1,3 +1,6 @@
+// Kundens avtaler og ordre, med valgfri detaljvisning inne i kundekortet.
+// Brukes både i registeret og dialogen slik at historikken følger kunden.
+
 import { useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react'
 import { Button } from '@/components/ui/button'

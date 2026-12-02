@@ -1,3 +1,6 @@
+// Skjema for å sette passord etter invitasjon eller gjenoppretting.
+// Supabase håndterer identitet; App.tsx styrer hvilken arbeidsflate som vises etterpå.
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/api'

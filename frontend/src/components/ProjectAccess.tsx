@@ -1,3 +1,6 @@
+// Lederens visning for medlemskap, roller og medarbeidertilgang.
+// Serveren kontrollerer hvem som kan endre tilgangen.
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { request } from '@/lib/api'
 import type { Project } from '@/lib/crmTypes'

@@ -1,3 +1,6 @@
+# Lederens innstillinger for Finn bedrifter og gjennomgang av importerte treff.
+# HTTP-kallene konfigurerer importen; worker kjører selve registerinnhentingen.
+
 """Manage a project’s discovery settings and review candidate company phone numbers."""
 
 import json

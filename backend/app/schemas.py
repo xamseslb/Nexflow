@@ -1,3 +1,6 @@
+# Validering av innkommende data for leads, samtaler, salg, møter og oppfølging.
+# Ordre/avtaler har egne kontrakter i commerce_schemas.py.
+
 from typing import Literal
 from uuid import UUID
 

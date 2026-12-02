@@ -1,3 +1,6 @@
+# Persistente ordre/avtaler og journalmeldinger med prosjekt- og partneravgrensning.
+# Prislinjer lagres som et historisk øyeblikksbilde; se commerce.py for overganger.
+
 """Project-scoped orders and an append-only journal of manually recorded messages.
 
 An order is distinct from an approved sale. It does not bypass the existing

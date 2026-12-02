@@ -1,3 +1,6 @@
+# Lesing, oppretting og import av prosjektets leads, med avgrensede offentlige fakta.
+# Automatisk bedriftsimport ligger i discovery_import.py; ringeflyt ligger i calls.py.
+
 """Project-scoped lead reads, creation, import and public enrichment fields."""
 
 from uuid import UUID

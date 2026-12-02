@@ -1,8 +1,12 @@
+// Avtale-/ordrekontrakter, visningshjelpere, forespørsler og isolert demodata.
+// commerceRequest velger API eller demo; backend eier produksjonens statusoverganger.
+
 import { useEffect, useState } from 'react'
 import { request } from './api'
 import type { Lead, Sale } from './crmTypes'
 import { demoLeads, demoProducts } from '@/demo/workspace'
 
+// SEKSJON: API-kontrakter. Behold navn/statusverdier i samsvar med backend/commerce_schemas.py.
 export type BillingInterval = 'one_time' | 'monthly' | 'yearly'
 export type OrderStatus = 'draft' | 'offered' | 'customer_confirmed' | 'completed' | 'cancelled'
 export type CatalogProduct = {
@@ -114,6 +118,7 @@ export const orderOverdue = (order: Order) =>
 
 // A request is identified by project, mode and URL. Old data disappears immediately on a
 // project change, and an aborted response cannot repopulate another customer's workspace.
+// SEKSJON: Forespørsler og oppfriskning for produksjons- og demovisning.
 export function useCommerce<T>(projectId: string, demo: boolean, path: string, revision = 0) {
   const key = `${projectId}:${demo}:${path}:${revision}`
   const [result, setResult] = useState<{ key: string; data?: T; error?: string }>()
@@ -149,6 +154,7 @@ export async function commerceRequest<T>(
 // The demonstration is a separate, memory-only store. It cannot write to the real API,
 // and its fabricated records are never used as a fallback when a production request fails.
 const demonstration = new Map<string, { catalog: CatalogProduct[]; orders: Order[] }>()
+// SEKSJON: Fiktiv ordretilstand. Ingen handlinger under denne grensen lagrer til API-et.
 export function resetCommerceDemo() {
   demonstration.clear()
 }
@@ -484,6 +490,7 @@ function makeDemoItems(
     }
   })
 }
+// SEKSJON: Delte visningshjelpere. Engangsbeløp og abonnement skal ikke vises som én pris.
 export function calculateTotals(items: Pick<OrderItem, 'billing_interval' | 'line_total_ore'>[]) {
   return items.reduce(
     (totals, item) => {

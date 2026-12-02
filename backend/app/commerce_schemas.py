@@ -1,3 +1,6 @@
+# Inndata for katalog, eldre ordre og produktfrie nettsideavtaler.
+# Validering av felter er adskilt fra tilgangs- og statusreglene i commerce.py.
+
 """Catalog prices are server-controlled; direct agreements record negotiated amounts."""
 
 from typing import Literal

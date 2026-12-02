@@ -1,3 +1,6 @@
+// Fiktive prosjekter, leads, salg og møter til demonstrasjonen.
+// Disse dataene er ikke en migrasjon, en seed for produksjon eller et API-resultat.
+
 // Fictional records for the in-memory workspace. Real sessions load records from FastAPI.
 import type { Lead, Meeting, Product, Project, Sale } from '@/lib/crmTypes'
 

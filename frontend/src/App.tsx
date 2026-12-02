@@ -1,3 +1,7 @@
+// Arbeidsflatens samlingspunkt: sesjon, aktivt prosjekt, navigasjon og delte dialoger.
+// Funksjonsvisninger ligger i components/; kontrakter og API-adaptere ligger i lib/.
+// Søk etter SEKSJON i filen for å finne tilstand, effekter, handlinger og visning.
+
 import { AgreementForm } from '@/components/commerce/AgreementForm'
 import { RegistrationDialogs, type WorkspaceDialog } from '@/components/RegistrationDialogs'
 import { loadProjectRecords } from '@/lib/projectRecords'
@@ -88,6 +92,7 @@ function dateLabel(value: string) {
 }
 
 export default function App() {
+  // SEKSJON: Sesjon, navigasjon og delt tilstand. Hooks beholder fast rekkefølge.
   const [demo, setDemo] = useState(import.meta.env.VITE_DEMO_MODE === 'true')
   const [userId, setUserId] = useState('')
   const [settingPassword, setSettingPassword] = useState(passwordLink)
@@ -120,6 +125,7 @@ export default function App() {
     setOpenedWorkspaces((prev) => ({ ...prev, customers: project }))
     setView('customers')
   }
+  // SEKSJON: Prosjektdata og åpne kundekort. activeProject avviser svar fra et gammelt prosjekt.
   const [openedWorkspaces, setOpenedWorkspaces] = useState({ queues: '', customers: '' })
   const [projects, setProjects] = useState<Project[]>([])
   const [projectId, setProjectId] = useState('')
@@ -158,6 +164,7 @@ export default function App() {
   const [demoHistory, setDemoHistory] = useState<Record<string, CallEntry[]>>({})
   const [callbackTime, setCallbackTime] = useState('')
 
+  // SEKSJON: Sesjons- og nettlesereffekter. Abonnementer/listenere ryddes ved avmontering.
   useEffect(() => {
     if (!supabase) return
     let active = true
@@ -263,6 +270,7 @@ export default function App() {
     }
   }, [sidebar])
 
+  // SEKSJON: Lasting ved prosjekt- og kundevalg. Nullstill før nye data hentes.
   useEffect(() => {
     let cancelled = false
     // A project switch clears the old selection immediately. Ignore late responses from the previous project.
@@ -365,6 +373,7 @@ export default function App() {
     )
   }, [projectId, projects])
 
+  // SEKSJON: Avledet visning og rollefiltrering. Dette erstatter ikke API-autorisasjon.
   const project = projects.find((p) => p.id === projectId)
   const candidates = leads.filter(
     (l) =>
@@ -394,6 +403,7 @@ export default function App() {
   useEffect(() => {
     setError('')
   }, [modal, selected?.id])
+  // SEKSJON: Skrivehandlinger og oppfriskning. Felles ventetilstand hindrer dobbeltklikk.
   async function action(fn: () => Promise<void>) {
     if (busy) return
     setBusy(true)
@@ -452,6 +462,7 @@ export default function App() {
       setNotice('')
     })
   }
+  // SEKSJON: Samtaleflyt. Serveren autoriserer først; utfallet lagres som en egen handling.
   async function startCall() {
     if (!selected) return
     await action(async () => {
@@ -515,6 +526,7 @@ export default function App() {
       await refresh()
     })
   }
+  // SEKSJON: Registrering fra kundekortet og retur til riktig dialog.
   function closeRegistration() {
     setModal(null)
     if (!returnToLead.current) setSelected(null)
@@ -596,6 +608,7 @@ export default function App() {
       await refresh()
     })
   }
+  // SEKSJON: Eksport av data brukeren allerede har tilgang til.
   function download(content: string, name: string, type = 'text/csv;charset=utf-8') {
     const url = URL.createObjectURL(new Blob([content], { type }))
     const a = document.createElement('a')
@@ -624,6 +637,7 @@ export default function App() {
     })
   }
 
+  // SEKSJON: Inngangsskjermene vises før selve arbeidsflaten.
   if (settingPassword)
     return (
       <PasswordSetup
@@ -657,6 +671,7 @@ export default function App() {
       />
     )
 
+  // SEKSJON: Arbeidsflate, funksjonsvisninger og delte dialoger.
   return (
     <div className={cn('app-shell', navCollapsed && 'nav-collapsed')}>
       {sidebar && (

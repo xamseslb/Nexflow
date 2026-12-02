@@ -1,3 +1,6 @@
+# Den eksisterende produktbaserte salgs- og godkjenningsflyten, samt salgsarkiv.
+# Direkte nettsideavtaler bruker commerce.py; disse registreringene er ikke identiske.
+
 """Register product sales, freeze commission rules, approve and export sales."""
 
 import csv

@@ -1,3 +1,6 @@
+# Rapportperioder og beregningshjelpere uten HTTP-ruting.
+# Europe/Oslo bestemmer kalendergrensene før tidspunktene brukes i databasefiltrering.
+
 """Report definitions and bounded calendar handling, independent of a database."""
 
 from datetime import date, datetime, time, timedelta, timezone

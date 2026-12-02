@@ -1,3 +1,6 @@
+# Kommandolinjeinngang for planlagt bedriftsimport og oppdatering av kundekort.
+# Bruker en begrenset databaserolle; batchgrenser hindrer ubegrensede kjøringer.
+
 """Refresh B2B customer cards using the restricted worker login."""
 
 import argparse
@@ -18,6 +21,7 @@ from .discovery_import import run_discovery_once
 from .models import Job, Lead
 
 
+# SEKSJON: Neste kjøring. Delvis kildefeil bruker avgrenset backoff før normal dagsrytme.
 def schedule(job, partial=False):
     now = datetime.now(timezone.utc)
     job.status = "pending"
@@ -33,6 +37,7 @@ def schedule(job, partial=False):
     job.available_at = now + timedelta(days=1)
 
 
+# SEKSJON: Behandle én berikelsesjobb. Jobblås og leadoppdatering deler transaksjon.
 def run_once(engine, client: httpx.Client) -> bool:
     with Session(engine) as db, db.begin():
         unsafe = db.scalar(
@@ -110,6 +115,7 @@ def run_once(engine, client: httpx.Client) -> bool:
         return True
 
 
+# SEKSJON: Avgrenset batch for planlagt kjøring. Både antall jobber og tid begrenses.
 def run_batch(engine, client, *, max_jobs=20, max_seconds=120, discover=False):
     """Drain due jobs without waiting; finish the current transaction before stopping.
 
@@ -138,6 +144,7 @@ def positive_int(value):
     return number
 
 
+# SEKSJON: Kommandolinje og oppstartskontroll; eksterne kall bruker en delt HTTP-klient.
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()

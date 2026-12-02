@@ -1,3 +1,6 @@
+// Delte klienttyper for prosjekt, lead, salg og møte.
+// Backendens Pydantic-kontrakter og responsformater er fasiten for faktisk API-data.
+
 export type Project = {
   id: string
   name: string

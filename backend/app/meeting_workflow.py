@@ -1,3 +1,6 @@
+# Registrerer resultatet av et booket møte og oppdaterer tilknyttet lead.
+# Oppretting av selve møtet ligger i booking.py.
+
 """Closers record the outcome of their completed appointments."""
 
 from typing import Literal

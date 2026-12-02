@@ -1,6 +1,20 @@
 # Nexflow CRM
 
-Nexflow er partnerhubens salgsverktøy. En selger velger prosjekt, åpner en ringekø, registrerer utfallet av samtalen og følger opp med møte eller salg. Prosjektledere fordeler arbeid, stiller inn bedriftssøk og følger resultatene i rapportene.
+Nexflow er et prosjektbasert CRM for å finne bedrifter, ringe leads, booke møter,
+følge opp kunder og registrere landede nettsideavtaler. Leder/administrator
+fordeler arbeid og følger resultatene. Mørkt tema er standard, med valg av lyst.
+
+## Ny utvikler? Start her
+
+1. Kjør demonstrasjonen med oppskriften nedenfor.
+2. Les [utviklerguiden](docs/development.md) for begreper, struktur og dataflyt.
+3. Bruk [frontendkartet](frontend/README.md) eller [backendkartet](backend/README.md)
+   for å finne filen som eier arbeidsflyten.
+4. Følg [testveiledningen](docs/testing.md) før endringer leveres.
+
+Hele [dokumentasjonskartet](docs/README.md) skiller dagens funksjonsbeskrivelser
+fra historiske leveranser. Kommentarer ved filstart forklarer modulens ansvar;
+søk etter `SEKSJON` i de største filene for å finne riktig del.
 
 ## Start lokalt
 
@@ -59,7 +73,11 @@ flowchart LR
 
 **Tilgang.** Supabase Auth bekrefter identiteten. FastAPI verifiserer tokenet og kontrollerer prosjektmedlemskap og rolle for handlingen. Databasen bruker samme bruker-ID i radreglene (RLS). Identiteten settes for én transaksjon av gangen fordi en databaseforbindelse kan gjenbrukes av neste bruker. Migreringer, API og arbeider bruker hver sin databaseforbindelse med ulike rettigheter.
 
-**Salg.** Klienten sender lead, produkt og en nøkkel for gjentatte forsøk. Serveren låser og kontrollerer reservasjonen, henter produktprisen og beregner fordelingen i øre. Salget lagrer både fordelingen og regelversjonen. Dermed beholder et tidligere salg riktig verdi når produktprisen eller provisjonen endres.
+**Avtaler og salg.** Dagens nettsideflyt registrerer en landet avtale direkte
+fra kundekortet med beskrivelse, avtalte beløp og bekreftelsesgrunnlag. Den
+bruker `Order` internt og krever ikke produktkatalog. Den eksisterende
+produktbaserte `Sale`-modellen med fordeling/godkjenning er fortsatt separat.
+Se [begrepskartet](docs/development.md#begrepene-i-grensesnittet-og-koden).
 
 ### Fra bedriftsregister til ringeliste
 
@@ -87,14 +105,15 @@ I pilotoppsettet er grensen **20 nye bedrifter per prosjekt og norsk kalenderdag
 
 | Oppgave | Start her | Følg videre til |
 | --- | --- | --- |
-| Endre ordre, kundesvar eller produktkatalog | [Ordre og dialog i klienten](frontend/src/components/commerce), [API-kontrakter og demo](frontend/src/lib/commerce.ts) | [Ordre-API](backend/app/commerce.py), [modeller](backend/app/commerce_models.py), [validering](backend/app/commerce_schemas.py) |
+| Endre nettsideavtaler, ordre eller kundesvar | [Ordre og dialog i klienten](frontend/src/components/commerce), [API-kontrakter og demo](frontend/src/lib/commerce.ts) | [Ordre-API](backend/app/commerce.py), [modeller](backend/app/commerce_models.py), [validering](backend/app/commerce_schemas.py) |
+| Endre kundenotater og oppfølging i kundekortet | [Delt kundedialog](frontend/src/components/CustomerDialogue.tsx), [kunderegister](frontend/src/components/CustomerWorkspace.tsx) | [Kundenotat-API](backend/app/customer.py), [oppgave-API](backend/app/workspace.py) |
 | Endre kalender eller personlig statistikk | [Aktivitetsvisninger](frontend/src/components/activity) | [Aktivitets-API](backend/app/activity_insights.py), [Oslo-datoer](frontend/src/components/activity/dates.ts) |
 | Endre farger eller lagret tema | [Semantiske farger og hovedlayout](frontend/src/theme.css) | [Brukerens temavalg](frontend/src/lib/useAppearance.ts), [innstillinger](frontend/src/components/WorkspaceSettings.tsx) |
 | Endre navigasjon eller prosjektbytte | [Arbeidsflaten](frontend/src/App.tsx) | [Frontendkomponenter](frontend/src/components), [fiktive demodata](frontend/src/demo/workspace.ts) |
 | Endre ringelisten eller et lead | [Ringeliste og tavle](frontend/src/components/LeadListPanel.tsx) | [Lead-ruter](backend/app/leads.py), [delte klienttyper](frontend/src/lib/crmTypes.ts) |
 | Endre ringekø eller samtaleutfall | [Ringekøer i klienten](frontend/src/components/CallQueues.tsx) | [Køtildeling](backend/app/call_lists.py), [reservasjon og samtaler](backend/app/calls.py), [domeneregler](backend/app/domain.py) |
-| Endre møtebooking eller salg | [Møtebooking](backend/app/booking.py), [registrering og godkjenning av salg](backend/app/sales.py) | [Møteutfall](backend/app/meeting_workflow.py), [salgsdokumenter](frontend/src/components/SaleDocuments.tsx) |
-| Endre bransjevalg eller bedriftsoppslag | [Finn bedrifter](frontend/src/components/CompanyDiscovery.tsx), [søkeinnstillinger og gjennomgang](backend/app/discovery.py) | [Registerimport og dagskvote](backend/app/discovery_import.py), [arbeider](backend/app/worker.py), [registerkilder](backend/app/company_registry.py), [nettsteder](backend/app/company_site.py) |
+| Endre møtebooking eller eldre salgsregistrering | [Møtebooking](backend/app/booking.py), [registrering og godkjenning av salg](backend/app/sales.py) | [Møteutfall](backend/app/meeting_workflow.py), [salgsdokumenter](frontend/src/components/SaleDocuments.tsx) |
+| Endre bransjevalg eller bedriftsoppslag | [Finn bedrifter](frontend/src/components/CompanyDiscovery.tsx), [søkeinnstillinger og gjennomgang](backend/app/discovery.py) | [Registerimport og dagskvote](backend/app/discovery_import.py), [arbeider](backend/app/worker.py), [registerkilder](backend/app/company_registry.py), [nettsteder](backend/app/company_site.py), [telefonuttrekk](backend/app/company_phone.py) |
 | Endre roller eller lagrede felt | [Prosjekttilgang](backend/app/project_access.py), [databasesesjon](backend/app/db.py) | [SQLAlchemy-modeller](backend/app/models.py), [Pydantic-skjemaer](backend/app/schemas.py), [Alembic-migrasjoner](backend/migrations/versions) |
 | Endre et rapporttall | [Definisjoner for rapporter](docs/reporting-and-follow-ups.md) | [Beregninger](backend/app/reporting.py), [rapportvisning](frontend/src/components/Reports.tsx) |
 | Endre innlogging eller omvisning | [Innlogging](frontend/src/components/Login.tsx), [omvisning](frontend/src/components/WorkspaceTour.tsx) | [Stegene i hver visning](frontend/src/components/workspaceTourSteps.ts), [tokenvalidering](backend/app/auth.py) |
@@ -102,37 +121,37 @@ I pilotoppsettet er grensen **20 nye bedrifter per prosjekt og norsk kalenderdag
 
 Alle HTTP-rutere registreres i [FastAPI-applikasjonen](backend/app/main.py). Klientens [API-klient](frontend/src/lib/api.ts) legger tilgangstokenet på forespørselen. Start gjerne med å følge én handling fra en knapp, via ruten, til databasen og den tilhørende testen.
 
-## Ordre, kundedialog og arbeidsdag
-
-Ordre er et eget arbeidsområde ved siden av den eksisterende salgsregistreringen. En fullført ordre oppretter **ikke** automatisk et godkjent salg eller en provisjonsutbetaling. Den eksisterende godkjenningsflyten for salg gjelder fortsatt.
+## Dagens kundearbeidsflyt
 
 ```mermaid
 flowchart LR
-    Produkt["Produktkatalog · pris og faktureringsperiode"] --> Utkast["Ordreutkast · kunde og prislinjer"]
-    Utkast --> Tilbud["Tilbud registrert · prisene låses"]
-    Tilbud --> Bekreftet["Kundebekreftelse · referanse til svaret"]
-    Bekreftet --> Ferdig["Fullført ordre"]
-    Tilbud --> Journal["Innboks · manuell dialogjournal"]
-    Journal --> Bekreftet
-    Utkast --> Avbrutt["Kansellert"]
-    Tilbud --> Avbrutt
-    Bekreftet --> Avbrutt
+    Lead["Lead / kundekort"] --> Samtale["Ring og registrer utfall"]
+    Samtale --> Mote["Book møte"]
+    Samtale --> Oppgave["Planlegg oppfølging"]
+    Lead --> Avtale["Registrer landet nettsideavtale"]
+    Lead --> Notat["Kundenotater"]
+    Avtale --> Journal["Avtalens notater og kundesvar"]
+    Mote --> Kalender["Kalender"]
+    Oppgave --> Kalender
 ```
 
-Serveren henter produktpriser og lagrer et øyeblikksbilde i ordren. Senere prisendringer endrer ikke gamle ordre. Engangsbeløp, månedsbeløp og årsbeløp summeres hver for seg; ulike mva-grunnlag kan ikke blandes i én ordre. Ordre og meldinger er avgrenset til eier eller prosjektleder/administrator, i både API og RLS. Katalogen administreres av leder/administrator. Historiske produkter arkiveres, slik at gamle referanser beholdes.
+**Kundekortet** samler kort samtalegrunnlag, kildedata, oppfølging, notater,
+avtaler og aktivitetshistorikk. Oppgaver er interne påminnelser; møter er bookede
+tidsrom med kunde/closer. Kalenderen viser begge deler, samt tilbakekallinger.
+Kundenotater tilhører kunden, mens avtalens dialogjournal tilhører én avtale.
 
-Kalenderen samler avtaler og oppfølging. Personlig statistikk beregnes fra registrerte samtaleutfall, salg og ordre. Leder/administrator kan velge teamoversikt. Periodene følger `Europe/Oslo`, inkludert overgangen mellom sommer- og vintertid. **Samtaletid og arbeidstid vises ikke som målte verdier før datakilder er tilkoblet.**
+**Avtaler** er menyinngangen til landede nettsideavtaler. Produkter og Samtaler
+innboks er fjernet fra menyen. Den eldre katalog-/ordrekoden og salgsarkivet
+beholdes for eksisterende data og kompatibilitet. Ordrestatus og dialog lagres
+manuelt; registrering sender ikke SMS/e-post eller oppretter provisjonsutbetaling.
 
-Mørkt tema er standard. Valget under **Innstillinger** lagres i Supabase-brukerens metadata (`nexflow_theme`) og i en lokal cache. Dermed følger valget brukeren mellom enheter når lagringen lykkes. Demonstrasjonen lagrer temavalget lokalt; øvrige demodata er fiktive og tilbakestilles når en ny demonstrasjon åpnes.
+**Tema** lagres i Supabase-brukerens metadata og i lokal cache. Demo lagrer
+temavalget lokalt; øvrige demodata er fiktive og tilbakestilles ved ny demo.
 
-### Før utrulling av disse arbeidsområdene
-
-1. Test migrasjonen `0013_commerce` i en separat database og ta ordinær sikkerhetskopi før produksjonsmigrering.
-2. Kjør `alembic upgrade head` med migreringsforbindelsen. Migrasjonen utvider produkter, oppretter ordre og dialogjournal, og legger inn tilgangsregler og beskyttelse av historiske prislinjer.
-3. Rull ut API-et med de nye rutene før frontend. Bygg klienten med prosjektets riktige Supabase- og API-verdier.
-4. Kontroller eier-, selger- og ledertilgang med ekte pilotbrukere, og prøv tema på to enheter. Lokale automatiserte tester erstatter ikke denne driftskontrollen.
-
-Ingen ny betalt tjeneste er nødvendig for disse modulene. SMS/e-post-utsending, Telavox, automatisk ordreoverføring til Bahnhof og analyse av opptak er **ikke koblet til**. Innboksen er foreløpig en manuell journal; den hevder ikke at meldinger er sendt eller levert. Kartet viser områder via OpenStreetMap på brukerens forespørsel, ikke verifisert adresseplassering eller bredbåndsdekning. Se [referanser, funksjonskart og avgrensninger](docs/crm-workspaces.md).
+SMS/e-post-utsending, Telavox, automatisk overføring til Bahnhof og analyse av
+opptak er ikke tilkoblet. Kartvisningen er ikke verifisert adresseplassering
+eller bredbåndsdekning. Se [nettsideavtaler](docs/website-agreements.md),
+[kundenotater](docs/customer-dialogue.md) og [drift](docs/drift.md).
 
 ## Før en pull request
 

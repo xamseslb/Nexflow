@@ -1,3 +1,5 @@
+/* Kunderegisterets liste/profil, kvalitetskontroll og responsive deling. */
+
 .customer-workspace {
   /* Inherit the active palette so the directory and dossier change theme together. */
   --cust-line: var(--line);

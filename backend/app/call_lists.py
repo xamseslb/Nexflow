@@ -1,3 +1,6 @@
+# Fordeling av ringekøer og valg av neste kontakt innenfor selgerens tilgang.
+# Reservasjon og køflytting må samordnes med låsene i calls.py og project_access.py.
+
 """Manager allocation and transactional, seller-scoped calling queues."""
 
 from datetime import timedelta
@@ -17,6 +20,7 @@ from .schemas import Input
 router = APIRouter(prefix="/api/v1/projects/{project_id}/call-lists")
 
 
+# SEKSJON: Inndata og felles køtilgang.
 class ListCreate(Input):
     name: str = Field(min_length=1, max_length=100)
     category: Literal["hot", "cold", "winback"]
@@ -76,6 +80,7 @@ def active_project(db, project_id, roles):
     return project
 
 
+# SEKSJON: Køoversikt, oppretting og tildeling.
 @router.get("")
 def lists(project_id: UUID, db: Session = Db):
     project_access(db, project_id, OPERATORS)
@@ -197,6 +202,7 @@ def remove_leads(project_id: UUID, list_id: UUID, body: ListLeads, db: Session =
 
 
 @router.post("/{list_id}/next")
+# SEKSJON: Velg og reserver neste kontakt i samme transaksjon for å unngå dobbel tildeling.
 def next_contact(project_id: UUID, list_id: UUID, db: Session = Db):
     lock_operator(db)
     project = active_project(db, project_id, OPERATORS)

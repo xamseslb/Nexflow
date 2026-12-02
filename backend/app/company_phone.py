@@ -1,3 +1,6 @@
+# Tolker eksplisitte telefonopplysninger og tilhørende navn/rolle fra HTML.
+# Kildebelegg beholdes; usikre personkoblinger skal ikke fylles inn ved gjetting.
+
 """Conservative extraction of explicitly labelled public business numbers."""
 
 import json
@@ -6,6 +9,7 @@ from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit
 
 
+# SEKSJON: Normaliser norske telefonnumre før sammenligning og deduplisering.
 def normal_phone(value):
     if not isinstance(value, str):
         return ""
@@ -17,6 +21,7 @@ def normal_phone(value):
     return digits if re.fullmatch(r"\+47[2-9][0-9]{7}", digits) else ""
 
 
+# SEKSJON: HTML-parseren samler eksplisitte telefonlenker, tekst og strukturerte kontaktdata.
 class ContactPage(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -89,6 +94,7 @@ class ContactPage(HTMLParser):
                 self.anchor[1] += data
 
 
+# Personnavn/rolle bindes bare til et entydig nummer i de strukturerte dataene.
 def contact_labels(documents):
     """Read identity only from a Person/ContactPoint with its own exact number.
 
@@ -128,6 +134,7 @@ def contact_labels(documents):
     }
 
 
+# SEKSJON: Kombiner kildefunn og velg inntil to relevante kontaktlenker på samme nettsted.
 def contacts(html, url):
     page = ContactPage()
     page.feed(html)

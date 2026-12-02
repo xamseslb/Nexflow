@@ -1,3 +1,6 @@
+// Felles Radix-dialog med tilgjengelig tittel, fokus og lukkekontroll.
+// Arbeidsflyten eies av innringer; unngå å legge kundespesifikke regler her.
+
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'

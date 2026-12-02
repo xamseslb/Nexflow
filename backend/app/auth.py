@@ -1,3 +1,6 @@
+# Verifiserer Supabase-token og returnerer bruker-ID til databasesesjonen.
+# Prosjektmedlemskap kontrolleres separat i project_access.py og databasens RLS.
+
 from functools import lru_cache
 from uuid import UUID
 

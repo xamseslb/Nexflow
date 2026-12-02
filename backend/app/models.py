@@ -1,3 +1,6 @@
+# SQLAlchemy-modeller for prosjekter, leads, samtaler, salg, møter og arbeidsoppgaver.
+# Skjema og RLS endres gjennom nye Alembic-migrasjoner, ikke ved create_all i runtime.
+
 from datetime import datetime
 from uuid import UUID, uuid4
 
@@ -27,6 +30,7 @@ class Record:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+# SEKSJON: Partner/prosjekt/medlemskap definerer organisasjons- og tilgangsgrensene.
 class Partner(Record, Base):
     __tablename__ = "partners"
     __table_args__ = {"schema": "hub"}
@@ -83,6 +87,7 @@ def scope_constraints(*extra):
     )
 
 
+# SEKSJON: Ringekø og lead. Scoped-modeller må ha konsistente prosjekt-/partnernøkler.
 class CallList(Record, Scoped, Base):
     __tablename__ = "call_lists"
     __table_args__ = scope_constraints(
@@ -137,6 +142,7 @@ def lead_fk():
     )
 
 
+# SEKSJON: Ringetillatelse, samtykke, samtaler og kvalitetskontroll.
 class RegistryCheck(Record, Scoped, Base):
     __tablename__ = "registry_checks"
     __table_args__ = scope_constraints(lead_fk())
@@ -193,6 +199,7 @@ class QualityFlag(Record, Scoped, Base):
     review_note: Mapped[str | None] = mapped_column(String(1000))
 
 
+# SEKSJON: Eldre produktbasert salg, møter og audit.
 class Product(Record, Scoped, Base):
     __tablename__ = "products"
     __table_args__ = scope_constraints(
@@ -261,6 +268,7 @@ class AuditEvent(Record, Scoped, Base):
     details: Mapped[dict] = mapped_column(JSONB, default=dict)
 
 
+# SEKSJON: Bakgrunnsjobber, kundenotater og oppfølgingsoppgaver.
 class Job(Record, Scoped, Base):
     __tablename__ = "jobs"
     __table_args__ = scope_constraints()
@@ -316,6 +324,7 @@ class FollowUp(Record, Scoped, Base):
     idempotency_key: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
 
 
+# SEKSJON: Konfigurasjon og resultatlogg for automatisk bedriftsimport.
 class DiscoverySettings(Record, Scoped, Base):
     __tablename__ = "discovery_settings"
     __table_args__ = scope_constraints(

@@ -1,3 +1,6 @@
+# Møtebooking og valg av closer. Databasen beskytter mot overlappende bookinger.
+# Oppfølgingsoppgaver er en separat flyt i workspace.py.
+
 """Book project meetings and look up eligible closers."""
 
 from datetime import timedelta

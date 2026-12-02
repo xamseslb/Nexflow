@@ -1,3 +1,6 @@
+// Søkbar ringeliste/tavle med leadstatus og telefonfilter.
+// Komponenten velger kontakt; App.tsx eier kundekortet og skrivehandlingene.
+
 import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronRight, Search, ShieldCheck, X } from 'lucide-react'
 import { Badge, labels } from './StatusBadge'

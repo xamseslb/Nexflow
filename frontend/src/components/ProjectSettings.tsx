@@ -1,3 +1,6 @@
+// Prosjektinnstillinger og valg av arbeidsflyt/prosjekttype.
+// Endringer går via API-et og kan påvirke hvilke salgssteg kunden viser.
+
 import { useState, type FormEvent } from 'react'
 import { Pencil } from 'lucide-react'
 import { request } from '@/lib/api'

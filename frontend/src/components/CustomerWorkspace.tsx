@@ -1,3 +1,6 @@
+// Kunderegister med profil, historikk og lederens kvalitetskontroll.
+// Profilen samler leads, samtaler, møter, oppgaver og avtaler uten å opprette en ny kundetype.
+
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -94,6 +97,7 @@ const saleLabels: Record<string, string> = {
 const dateLabel = (value: string) =>
   new Date(value).toLocaleString('nb-NO', { dateStyle: 'short', timeStyle: 'short' })
 
+// SEKSJON: Kundeavhengig lasting. Utdaterte forespørsler skal ikke overta et nytt kundevalg.
 function useRemote<T>(url: string | null, version: number, source?: unknown) {
   const [result, setResult] = useState<{ key: string; value?: T; error?: string }>()
   const key = url + '#' + version
@@ -112,6 +116,7 @@ function useRemote<T>(url: string | null, version: number, source?: unknown) {
   return url && result?.key === key ? result : undefined
 }
 
+// SEKSJON: Register, profil og kvalitetskontroll. Detaljene tilhører valgt prosjekt/lead.
 export function CustomerWorkspace({
   target,
   projectId,

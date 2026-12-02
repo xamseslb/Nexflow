@@ -1,3 +1,6 @@
+// Registrering av landet nettsideavtale med avtalte beløp og bekreftelsesgrunnlag.
+// Ingen produktkatalog kreves; serveren lagrer avtalen gjennom ordredataene.
+
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { commerceRequest, type CommerceProps, type Order } from '@/lib/commerce'

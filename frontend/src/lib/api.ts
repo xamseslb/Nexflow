@@ -1,3 +1,6 @@
+// Felles HTTP-klient med Supabase-sesjon, tilgangstoken og normalisering av API-feil.
+// Alle VITE_-verdier blir offentlige i klientbygget; ingen serverhemmeligheter hører hjemme her.
+
 import { createClient } from '@supabase/supabase-js'
 
 const url = import.meta.env.VITE_SUPABASE_URL

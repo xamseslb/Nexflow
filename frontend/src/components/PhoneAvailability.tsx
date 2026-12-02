@@ -1,3 +1,6 @@
+// Viser telefonstatus med både symbol og tekst.
+// Et funnet nummer er ikke i seg selv ringetillatelse; den kontrolleres av API-et.
+
 import { CircleCheck, CircleX } from 'lucide-react'
 import type { Lead } from '@/lib/crmTypes'
 import { leadBrief } from '@/lib/leadBrief'

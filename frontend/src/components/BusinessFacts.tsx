@@ -1,3 +1,6 @@
+// Viser lagrede registerfakta og kildelenker for bedriften.
+// Komponenten starter ikke eksterne bedriftsoppslag.
+
 import type { Lead } from '@/lib/crmTypes'
 import './business-facts.css'
 import { WebsitePhones, type WebsitePhone } from './WebsitePhones'

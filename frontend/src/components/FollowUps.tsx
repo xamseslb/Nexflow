@@ -1,3 +1,6 @@
+// Arbeidsliste for oppfølgingsoppgaver og leadets aktivitetshistorikk.
+// Lederens tildeling og selgerens egne oppgaver deler API-et i workspace.py.
+
 import {
   useEffect,
   useRef,
@@ -31,6 +34,7 @@ const date = (value: string) =>
     timeZone: 'Europe/Oslo',
   }).format(new Date(value))
 
+// SEKSJON: Oppgaver, frister og eventuell ledertildeling.
 export function FollowUps({
   projectId,
   demo,
@@ -452,6 +456,7 @@ export function FollowUps({
   )
 }
 
+// SEKSJON: Samlet, lesbar historikk for ett lead; ikke et nytt lagringssted for hendelsene.
 export function LeadActivity({
   projectId,
   leadId,

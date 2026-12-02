@@ -1,3 +1,6 @@
+// Områdevisning for kunder med lenker til kart.
+// Dette er ikke en verifisering av adressekoordinater eller leveringsdekning.
+
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, MapPin, Search } from 'lucide-react'
 import type { Lead } from '@/lib/crmTypes'

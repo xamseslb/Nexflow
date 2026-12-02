@@ -1,3 +1,6 @@
+# Felles prosjektinngang: innlogget bruker, prosjekter, team og flytting av medarbeidere.
+# Detaljer om kundekort og salg eies av customer.py og commerce.py/sales.py.
+
 """Current user, project directory, team membership and assignment transfers."""
 
 from uuid import UUID

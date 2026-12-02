@@ -1,3 +1,6 @@
+# Nettstedinnhenting: URL/DNS-kontroll, robots.txt, HTML-tekst og kontaktlenker.
+# Telefonuttrekk ligger i company_phone.py; dette er ikke en JavaScript-nettleser.
+
 """Read bounded, public HTML from the company's registered website."""
 
 import ipaddress
@@ -19,6 +22,7 @@ class SiteUnavailable(ValueError):
     pass
 
 
+# SEKSJON: Avgrens URL-er før nettverkskall. Brukerinfo og vilkårlige porter godtas ikke.
 def site_url(value):
     if not isinstance(value, str) or not value.strip():
         raise SiteUnavailable("missing")
@@ -39,6 +43,7 @@ def site_url(value):
     return "https://" + host + (parts.path or "/") + ("?" + parts.query if parts.query else "")
 
 
+# DNS kontrolleres før tilkobling, og den validerte IP-en brukes med originalt TLS-vertsnavn.
 def fetch(url, deadline):
     host = urlsplit(url).hostname
     addresses = [
@@ -84,6 +89,7 @@ def fetch(url, deadline):
             )
 
 
+# SEKSJON: Tekstuttrekk fra HTML. Navigasjon, skript og annet støyinnhold utelates.
 class PageText(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -120,6 +126,7 @@ class PageText(HTMLParser):
             self.current.append(data)
 
 
+# Velger et kort utdrag fra metabeskrivelse/avsnitt; genererer ikke nye fakta med KI.
 def summarize(html):
     page = PageText()
     page.feed(html)
@@ -142,6 +149,7 @@ def summarize(html):
     return result if len(result) <= 500 else result[:497].rsplit(" ", 1)[0] + "…"
 
 
+# SEKSJON: Hvert sidehopp følger robots-regler og bruker det samme tidsbudsjettet.
 def read_page(url, deadline, *, origin=None):
     """Every redirect and contact page gets DNS, robots and origin checks."""
     for _ in range(4):
@@ -169,6 +177,7 @@ def read_page(url, deadline, *, origin=None):
     raise SiteUnavailable("unavailable")
 
 
+# SEKSJON: Samle hovedside og kontaktfunn. Delvise feil skilles fra et fullført søk uten funn.
 def website_data(homepage):
     if not homepage:
         return {

@@ -1,3 +1,6 @@
+// Kontobundet mørkt/lyst tema med lokal cache og Supabase-brukermetadata.
+// Demoens temavalg lagres lokalt uten å oppdatere en ekte brukerkonto.
+
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './api'
 

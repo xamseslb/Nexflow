@@ -1,3 +1,6 @@
+// Ringekøarbeidsflate med tildeling, medlemskap, kontaktnavigasjon og samtaleutfall.
+// Nettverkskall og demomodell leveres av lib/callQueues.ts.
+
 import { BusinessFacts } from './BusinessFacts'
 import { LeadBrief } from './LeadBrief'
 import { PhoneAvailability } from './PhoneAvailability'
@@ -91,6 +94,7 @@ function CategoryTag({ category }: { category: Category }) {
   )
 }
 
+// SEKSJON: Køarbeidsflaten og aktiv samtale. API/demo er adskilt i lib/callQueues.ts.
 export function CallQueues({
   project,
   leads,
@@ -625,6 +629,7 @@ export function CallQueues({
   )
 }
 
+// SEKSJON: Oppretting av kø med kategori og eventuell ansvarlig medarbeider.
 function CreateList({
   team,
   busy,
@@ -683,6 +688,7 @@ function CreateList({
   )
 }
 
+// SEKSJON: Tildeling og medlemskap. Søkeutvalg må skille i listen fra utenfor listen.
 function ManageList({
   list,
   lists,
@@ -884,6 +890,7 @@ function ManageList({
   )
 }
 
+// SEKSJON: Eksplisitt samtaleutfall. Å bla til neste kontakt er ikke et registrert utfall.
 function OutcomeForm({
   busy,
   onFinish,

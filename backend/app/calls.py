@@ -1,3 +1,6 @@
+# Leadreservasjon, ringetillatelse og registrering av samtaleutfall.
+# Tillatelsen åpner for telefonappen; faktisk svar/utfall registreres av brukeren.
+
 """Reserve leads, evaluate calling eligibility and record the outcome of a call."""
 
 from datetime import timedelta

@@ -1,3 +1,6 @@
+# Oppstart og sammensetting av API-et: rutere, CORS, feilrespons og cachepolicy.
+# Forretningsreglene ligger i funksjonsmodulene, ikke i denne inngangsfilen.
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request

@@ -1,3 +1,5 @@
+/* Avtale-/ordrevisninger, skjemaer, prislinjer og manuell kundedialog. */
+
 .commerce-workspace {
   --commerce-muted: var(--muted, #9ca9ba);
   color: var(--text);
