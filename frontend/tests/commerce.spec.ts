@@ -11,6 +11,14 @@ test('website agreement works without active products and appears on the custome
 }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
+  await page.getByRole('button', { name: 'Nytt lead', exact: true }).click()
+  await page
+    .getByLabel('Bedrift / navn')
+    .fill(
+      'Fiktiv testbedrift med et svært langt juridisk foretaksnavn for nettsider og digitale tjenester AS',
+    )
+  await page.getByLabel('Telefon', { exact: true }).fill('+4799999999')
+  await page.getByRole('button', { name: 'Legg til lead' }).click()
   await navigate(page, 'Produkter')
   for (const product of ['Vekstpakke · Nettside', 'Synlighet · Oppstart']) {
     const row = page.locator('.commerce-product').filter({ hasText: product })
@@ -25,6 +33,7 @@ test('website agreement works without active products and appears on the custome
   await navigate(page, 'Avtaler')
   await page.getByRole('button', { name: 'Registrer avtale', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'Registrer avtale' })
+  expect(await form.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
   await form.getByLabel('Kunde', { exact: true }).selectOption('1')
   await form.getByLabel('Hva er avtalt?').fill('Nettside med fem sider og kontaktskjema')
   await form.getByLabel('Avtalt pris (kr)').fill('25000')
