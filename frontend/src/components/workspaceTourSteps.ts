@@ -60,8 +60,8 @@ const pages: Record<string, Step[]> = {
   orders: [
     step(
       '.commerce-heading',
-      'Opprett en ordre',
-      'Ny ordre starter med en kunde og ett eller flere produkter. Prisene hentes fra katalogen og lagres på ordren. Engangsbeløp, månedlige og årlige priser holdes adskilt.',
+      'Registrer en inngått avtale',
+      'Registrer avtale når kunden har takket ja til en nettside. Velg kunde, beskriv leveransen og oppgi pris og kundens bekreftelse. Produktkatalogen er valgfri. Månedlig drift holdes adskilt fra engangsbeløpet.',
     ),
     step(
       '.commerce-toolbar',
@@ -354,7 +354,8 @@ const pages: Record<string, Step[]> = {
 const introductions: Record<string, string> = {
   statistics: 'Følg egne resultater over tid. Tallene viser hva som er registrert i Nexflow.',
   map: 'Finn kunder etter sted og åpne et områdekart.',
-  orders: 'Her følger du tilbud og ordre fra utkast til kundebekreftelse og fullføring.',
+  orders:
+    'Her registrerer du inngåtte nettsideavtaler og følger opp leveransen. Du kan også lage tilbud fra katalogen ved behov.',
   inbox: 'Hold notater og kundesvar samlet rundt hver ordre.',
   calendar: 'Tilbakekallinger, møter og oppfølging vises samlet i kalenderen.',
   products: 'Produktkatalogen er prisgrunnlaget for nye ordre og salg.',

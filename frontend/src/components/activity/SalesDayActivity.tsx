@@ -113,7 +113,7 @@ export function SalesDayActivity({
               <small>{money(data.totals.revenue_ore)} i salgsverdi</small>
             </div>
             <div>
-              <span>Bekreftede ordre</span>
+              <span>Inngåtte avtaler</span>
               <strong>{data.totals.confirmed_orders}</strong>
               <small>Av {data.totals.orders} opprettede ordre</small>
             </div>

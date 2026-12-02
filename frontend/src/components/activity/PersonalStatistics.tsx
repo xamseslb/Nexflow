@@ -368,7 +368,7 @@ export function PersonalStatistics({
                 <small>Basert på registrerte utfall</small>
               </div>
               <div>
-                <span>Bekreftede ordre</span>
+                <span>Inngåtte avtaler</span>
                 <strong>{count(totals.confirmed_orders)}</strong>
                 <small>Av {count(totals.orders)} opprettede ordre</small>
               </div>

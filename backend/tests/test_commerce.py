@@ -14,6 +14,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.commerce import (
+    create_agreement,
     add_message,
     create_order,
     create_product,
@@ -25,6 +26,7 @@ from app.commerce import (
 )
 from app.commerce_models import Order, OrderMessage
 from app.commerce_schemas import (
+    AgreementCreate,
     CatalogCreate,
     CatalogPatch,
     MessageCreate,
@@ -32,7 +34,98 @@ from app.commerce_schemas import (
     OrderPatch,
     OrderTransition,
 )
-from app.models import Membership, Product, Project, Sale
+from app.models import Lead, Membership, Product, Project, Sale
+
+
+@pytest.mark.postgres
+def test_direct_agreement_without_catalog_freezes_price_and_retries_once(tenant_data):
+    engine, users, _, projects, lead = tenant_data
+    body = AgreementCreate(
+        lead_id=lead,
+        description="Nettside med fem sider",
+        price_ore=2500000,
+        monthly_price_ore=49900,
+        price_includes_vat=False,
+        evidence="Kunden bekreftet per e-post, referanse TEST-AVTALE",
+        idempotency_key=uuid4(),
+    )
+    with as_user(engine, users[0]) as db:
+        assert list(db.scalars(select(Product))) == []
+        created = create_agreement(projects[0], body, db)
+        assert created["status"] == "customer_confirmed"
+        assert created["confirmed_at"] is not None
+        assert not created["can_edit"]
+        assert created["totals"] == {"one_time": 2500000, "monthly": 49900, "yearly": 0}
+        assert all(item["product_id"] is None for item in created["items"])
+    with as_user(engine, users[0]) as db:
+        retried = create_agreement(projects[0], body, db)
+        assert retried["id"] == created["id"]
+        detail = order_detail(projects[0], created["id"], db)
+        assert len(detail["messages"]) == 2
+        assert all(m["evidence"] == body.evidence for m in detail["messages"])
+        assert db.scalar(select(func.count()).select_from(Order)) == 1
+        assert db.scalar(select(func.count()).select_from(Sale)) == 0
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        create_agreement(projects[0], body.model_copy(update={"price_ore": 100}), db)
+    for user in users[1:]:
+        with as_user(engine, user) as db:
+            assert db.get(Order, created["id"]) is None
+    with pytest.raises(DBAPIError), as_user(engine, users[0]) as db:
+        row = db.get(Order, created["id"])
+        row.items = [{**row.items[0], "line_total_ore": 1}]
+        row.total_ore = 1
+        row.version += 1
+        db.flush()
+
+
+@pytest.mark.postgres
+def test_direct_agreement_keeps_customer_and_project_guards(tenant_data):
+    engine, users, _, projects, lead = tenant_data
+    body = AgreementCreate(
+        lead_id=lead,
+        description="Ny nettside",
+        price_ore=10000,
+        price_includes_vat=True,
+        evidence="Bekreftet per e-post",
+        idempotency_key=uuid4(),
+    )
+    for flag in ("blocked", "review_required"):
+        with Session(engine) as db, db.begin():
+            setattr(db.get(Lead, lead), flag, True)
+        with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+            create_agreement(projects[0], body, db)
+        with Session(engine) as db, db.begin():
+            setattr(db.get(Lead, lead), flag, False)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        create_agreement(projects[1], body, db)
+    with Session(engine) as db, db.begin():
+        db.get(Project, projects[0]).active = False
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        create_agreement(projects[0], body, db)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"price_ore": True},
+        {"price_ore": 0},
+        {"monthly_price_ore": -1},
+        {"description": "   "},
+        {"evidence": "  "},
+        {"items": []},
+    ],
+)
+def test_direct_agreement_requires_valid_amounts_and_confirmation(change):
+    payload = dict(
+        lead_id=uuid4(),
+        description="Ny nettside",
+        price_ore=10000,
+        price_includes_vat=False,
+        evidence="Kundens e-post",
+        idempotency_key=uuid4(),
+    )
+    with pytest.raises(ValidationError):
+        AgreementCreate(**{**payload, **change})
 
 
 @pytest.fixture

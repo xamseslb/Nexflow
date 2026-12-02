@@ -15,7 +15,7 @@ test('dark default, saved light choice and every new workspace fits the viewport
   for (const [index, name] of [
     'Oversikt',
     'Min statistikk',
-    'Ordre',
+    'Avtaler',
     'Samtaler innboks',
     'Kalender',
     'Produkter',
@@ -45,7 +45,7 @@ test('dark default, saved light choice and every new workspace fits the viewport
     fullPage: true,
     scale: 'css',
   })
-  await navigate(page, 'Ordre')
+  await navigate(page, 'Avtaler')
   await expect(page.getByText('Åpner arbeidsområdet…')).toHaveCount(0)
   await page.screenshot({
     path: testInfo.outputPath('light-orders.png'),
@@ -60,8 +60,8 @@ test('collapsed sidebar retains accessible navigation', async ({ page }, testInf
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
   await expect(page.getByRole('button', { name: 'Vis informasjon' })).toBeInViewport()
   await page.getByRole('button', { name: 'Minimer sidemenyen' }).click()
-  await page.getByRole('navigation').getByRole('button', { name: 'Ordre', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Ordre', exact: true })).toBeVisible()
+  await page.getByRole('navigation').getByRole('button', { name: 'Avtaler', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Avtaler', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Utvid sidemenyen' }).click()
   await expect(page.locator('.app-shell')).not.toHaveClass(/nav-collapsed/)
 })
