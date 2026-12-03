@@ -39,6 +39,66 @@ from app.meeting_workflow import MeetingResult, record_meeting_result
 
 
 @pytest.mark.postgres
+@pytest.mark.parametrize("months", [1, 6, 12, 24])
+def test_installment_term_preserves_catalog_totals_and_retries(commerce_data, months):
+    engine, users, projects, lead, products = commerce_data
+    body = OrderCreate(
+        lead_id=lead,
+        idempotency_key=uuid4(),
+        payment_months=months,
+        items=[{"product_id": products[0], "quantity": 2}, {"product_id": products[1]}],
+    )
+    with as_user(engine, users[0]) as db:
+        created = create_order(projects[0], body, db)
+        assert created["payment_months"] == months
+        assert created["totals"] == {"one_time": 20000, "monthly": 10500, "yearly": 0}
+        assert created["status"] == "draft"
+    with Session(engine) as db, db.begin():
+        db.get(Product, products[0]).price_ore = 99999
+    with as_user(engine, users[0]) as db:
+        again = create_order(projects[0], body, db)
+        assert again["id"] == created["id"]
+        assert order_detail(projects[0], created["id"], db)["totals"]["one_time"] == 20000
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        create_order(
+            projects[0], body.model_copy(update={"payment_months": 6 if months == 1 else 1}), db
+        )
+    with pytest.raises(DBAPIError), as_user(engine, users[0]) as db:
+        db.execute(
+            text("UPDATE hub.orders SET payment_months=12 WHERE id=:id"), {"id": created["id"]}
+        )
+
+
+@pytest.mark.postgres
+def test_subscription_is_never_treated_as_installment_principal(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    body = new_order(lead, products[1], payment_months=12)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        create_order(projects[0], body, db)
+    assert error.value.status_code == 422
+    with as_user(engine, users[0]) as db:
+        created = create_order(projects[0], new_order(lead, products[0], payment_months=12), db)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        update_order(
+            projects[0],
+            created["id"],
+            OrderPatch(version=1, items=[{"product_id": products[1]}]),
+            db,
+        )
+
+
+@pytest.mark.parametrize("months", [0, 2, 36, True, "12", 12.0])
+def test_invalid_installment_terms_are_rejected(months):
+    with pytest.raises(ValidationError):
+        OrderCreate(
+            lead_id=uuid4(),
+            idempotency_key=uuid4(),
+            payment_months=months,
+            items=[{"product_id": uuid4()}],
+        )
+
+
+@pytest.mark.postgres
 def test_direct_agreement_without_catalog_waits_for_review_and_retries_once(tenant_data):
     engine, users, _, projects, lead = tenant_data
     body = AgreementCreate(
