@@ -1,3 +1,4 @@
+import { declineReasons } from './DeclineReason'
 // Kunderegister med profil, historikk og lederens kvalitetskontroll.
 // Profilen samler leads, samtaler, møter, oppgaver og avtaler uten å opprette en ny kundetype.
 
@@ -140,6 +141,7 @@ export function CustomerWorkspace({
 }: Props) {
   const [tab, setTab] = useState<'contacts' | 'quality'>('contacts')
   const [query, setQuery] = useState('')
+  const [declineFilter, setDeclineFilter] = useState('')
   const [page, setPage] = useState(0)
   const [showExample, setShowExample] = useState(false)
   const [chosen, setChosen] = useState('')
@@ -170,13 +172,14 @@ export function CustomerWorkspace({
   const root = `/projects/${projectId}`
   const directory = useRemote<Page<Lead>>(
     !demo && active && tab === 'contacts'
-      ? `${root}/customers?${new URLSearchParams({ search: query, page: String(page) })}`
+      ? `${root}/customers?${new URLSearchParams({ search: query, page: String(page), decline_reason: declineFilter })}`
       : null,
     version,
     leads,
   )
   const demoMatches = demo
     ? leads
+        .filter((lead) => !declineFilter || lead.last_decline_reason === declineFilter)
         .filter((lead) =>
           [lead.company, lead.contact, lead.phone].some((s) =>
             s.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
@@ -383,6 +386,27 @@ export function CustomerWorkspace({
                 }}
               />
             </div>
+            <label className="form-label" style={{ padding: '0 1rem 1rem' }}>
+              Avslagskategori
+              <select
+                aria-label="Avslagskategori"
+                value={declineFilter}
+                onChange={(e) => {
+                  setDeclineFilter(e.target.value)
+                  setPage(0)
+                  setChosen('')
+                  setMobileDetail(false)
+                }}
+              >
+                <option value="">Alle kunder</option>
+                {Object.entries(declineReasons).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                    {id === 'price' ? ' · kampanjer' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
             {rows.map((lead) => (
               <button
                 key={lead.id}
@@ -399,6 +423,11 @@ export function CustomerWorkspace({
                   <strong>{lead.company}</strong>
                   <small>{lead.contact || lead.phone}</small>
                   <PhoneAvailability lead={lead} />
+                  {lead.last_decline_reason && (
+                    <small>
+                      {declineReasons[lead.last_decline_reason as keyof typeof declineReasons]}
+                    </small>
+                  )}
                 </span>
                 <ChevronRight size={15} />
               </button>
@@ -469,7 +498,7 @@ export function CustomerWorkspace({
                   tasks={demoTasks}
                   revision={refreshVersion}
                 />
-                <LeadBrief lead={profile.lead} />
+                <LeadBrief lead={profile.lead} projectId={projectId} demo={demo} />
                 <dl className="customer-facts">
                   <div>
                     <dt>Organisasjonsnummer</dt>

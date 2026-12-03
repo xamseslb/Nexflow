@@ -1,3 +1,5 @@
+import { osloInputToIso } from '@/components/activity/dates'
+import { SpecialistInbox } from '@/components/SpecialistWork'
 // Arbeidsflatens samlingspunkt: sesjon, aktivt prosjekt, navigasjon og delte dialoger.
 // Funksjonsvisninger ligger i components/; kontrakter og API-adaptere ligger i lib/.
 // Søk etter SEKSJON i filen for å finne tilstand, effekter, handlinger og visning.
@@ -5,7 +7,7 @@
 import { ProductCatalog } from '@/components/commerce/ProductCatalog'
 import { WorkdayAgenda } from '@/components/WorkdayAgenda'
 import { FollowUpBanner } from '@/components/FollowUpBanner'
-import { DeclineReason } from '@/components/DeclineReason'
+import { DeclineReason, DeclineTiming } from '@/components/DeclineReason'
 import { AgreementForm } from '@/components/commerce/AgreementForm'
 import { RegistrationDialogs, type WorkspaceDialog } from '@/components/RegistrationDialogs'
 import { loadProjectRecords } from '@/lib/projectRecords'
@@ -114,6 +116,7 @@ export default function App() {
   const [followUpTarget, setFollowUpTarget] = useState('')
   const [declining, setDeclining] = useState(false)
   const [declineReason, setDeclineReason] = useState('')
+  const [recycleTime, setRecycleTime] = useState('')
   const [demoNotes, setDemoNotes] = useState<Record<string, CustomerNote[]>>({})
   const [dialogueVersion, setDialogueVersion] = useState(0)
   const dialogueChanged = () => setDialogueVersion((v) => v + 1)
@@ -429,6 +432,7 @@ export default function App() {
     setError('')
     setDeclining(false)
     setDeclineReason('')
+    setRecycleTime('')
   }, [modal, selected?.id])
   // SEKSJON: Skrivehandlinger og oppfriskning. Felles ventetilstand hindrer dobbeltklikk.
   async function action(fn: () => Promise<void>) {
@@ -510,6 +514,17 @@ export default function App() {
     if (!selected || !call) return
     await action(async () => {
       if (outcome === 'declined' && !declineReason) throw new Error('Velg avslagsårsak.')
+      const timing = outcome === 'declined' && declineReason === 'timing'
+      const nextTime = outcome === 'callback' ? callbackTime : timing ? recycleTime : ''
+      const callbackAt = nextTime ? osloInputToIso(nextTime) : null
+      if (callbackAt && new Date(callbackAt) <= new Date())
+        throw new Error('Velg et fremtidig tidspunkt')
+      if (
+        outcome === 'declined' &&
+        declineReason === 'do_not_contact' &&
+        callNote.trim().length < 3
+      )
+        throw new Error('Dokumenter kundens ønske i samtalenotatet')
       if (outcome === 'callback' && !callbackTime)
         throw new Error('Velg tidspunkt for tilbakekalling')
       if (outcome === 'callback' && new Date(callbackTime) <= new Date())
@@ -531,8 +546,12 @@ export default function App() {
             l.id === selected.id && ['callback', 'declined'].includes(outcome)
               ? {
                   ...l,
-                  status: outcome,
-                  callback_at: outcome === 'callback' ? new Date(callbackTime).toISOString() : null,
+                  status: timing ? (callbackAt ? 'callback' : 'new') : outcome,
+                  callback_at: callbackAt,
+                  last_decline_reason:
+                    outcome === 'declined' ? declineReason : l.last_decline_reason,
+                  blocked:
+                    l.blocked || (outcome === 'declined' && declineReason === 'do_not_contact'),
                 }
               : l,
           ),
@@ -544,7 +563,7 @@ export default function App() {
             outcome,
             note: callNote.trim(),
             decline_reason: outcome === 'declined' ? declineReason : null,
-            callback_at: outcome === 'callback' ? new Date(callbackTime).toISOString() : null,
+            callback_at: callbackAt,
           }),
         })
       setCall(null)
@@ -1122,7 +1141,20 @@ export default function App() {
                           setLeads((ls) =>
                             ls.map((l) =>
                               l.id === leadId
-                                ? { ...l, status: entry.outcome, callback_at: callbackAt }
+                                ? {
+                                    ...l,
+                                    status:
+                                      entry.outcome === 'declined' &&
+                                      entry.decline_reason === 'timing'
+                                        ? callbackAt
+                                          ? 'callback'
+                                          : 'new'
+                                        : entry.outcome,
+                                    callback_at: callbackAt,
+                                    last_decline_reason:
+                                      entry.decline_reason || l.last_decline_reason,
+                                    blocked: l.blocked || entry.decline_reason === 'do_not_contact',
+                                  }
                                 : l,
                             ),
                           )
@@ -1422,6 +1454,12 @@ export default function App() {
                 </section>
               ) : view === 'tasks' && operator ? (
                 <section key="tasks" aria-label="Oppfølgingsoppgaver">
+                  <SpecialistInbox
+                    key={projectId}
+                    projectId={projectId}
+                    demo={demo}
+                    manager={Boolean(manager)}
+                  />
                   <FollowUps
                     demoTasks={demoTasks}
                     setDemoTasks={setDemoTasks}
@@ -1530,7 +1568,7 @@ export default function App() {
               tasks={demoTasks}
               revision={dialogueVersion}
             />
-            <LeadBrief lead={selected} />
+            <LeadBrief lead={selected} projectId={projectId} demo={demo} />
             {selected.kind === 'b2b' && <BusinessFacts info={selected.enrichment || {}} compact />}
             {operator && (
               <CallHistory
@@ -1591,6 +1629,11 @@ export default function App() {
                 {declining && (
                   <div className="form-stack">
                     <DeclineReason value={declineReason} onChange={setDeclineReason} />
+                    <DeclineTiming
+                      reason={declineReason}
+                      value={recycleTime}
+                      onChange={setRecycleTime}
+                    />
                     <Button disabled={busy || !declineReason} onClick={() => logCall('declined')}>
                       Lagre avslag
                     </Button>

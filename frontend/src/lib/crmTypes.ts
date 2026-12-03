@@ -28,6 +28,8 @@ export type Lead = {
   enrichment: Record<string, unknown>
   reserved_by?: string | null
   callback_at?: string | null
+  last_decline_reason?: string | null
+  queue_deferred_at?: string | null
 }
 export type Product = { id: string; name: string; price_ore: number }
 export type Sale = {

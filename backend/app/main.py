@@ -24,6 +24,7 @@ from .meeting_workflow import router as meeting_workflow_router
 from .sales import router as sales_router
 from .workspace import router as workspace_router
 from .visit_routes import router as visit_routes_router
+from .specialists import router as specialists_router
 
 
 @asynccontextmanager
@@ -59,6 +60,7 @@ app.include_router(discovery_router)
 app.include_router(commerce_router)
 app.include_router(activity_insights_router)
 app.include_router(visit_routes_router)
+app.include_router(specialists_router)
 
 
 @app.middleware("http")

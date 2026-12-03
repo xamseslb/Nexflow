@@ -30,14 +30,21 @@ class CallResult(Input):
     outcome: Literal["answered", "no_answer", "callback", "meeting", "sale", "declined"]
     note: str = Field(default="", max_length=4000)
     callback_at: AwareDatetime | None = None
-    decline_reason: Literal["no_need", "price", "existing_supplier", "timing", "other"] | None = (
-        None
-    )
+    decline_reason: (
+        Literal["no_need", "price", "existing_supplier", "timing", "other", "do_not_contact"] | None
+    ) = None
 
     @model_validator(mode="after")
     def reason_matches_outcome(self):
         if self.decline_reason is not None and self.outcome != "declined":
             raise ValueError("Avslagsårsak krever utfall nei")
+        if self.callback_at and not (
+            self.outcome == "callback"
+            or (self.outcome == "declined" and self.decline_reason == "timing")
+        ):
+            raise ValueError("Ny dato krever oppringing eller feil tidspunkt")
+        if self.decline_reason == "do_not_contact" and len(self.note) < 3:
+            raise ValueError("Dokumenter kundens ønske om ikke å bli kontaktet")
         return self
 
 

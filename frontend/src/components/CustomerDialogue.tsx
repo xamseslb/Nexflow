@@ -16,6 +16,7 @@ import type { FollowUpTask } from './FollowUps'
 import { Button } from './ui/button'
 import { osloInputToIso } from './activity/dates'
 import './customerDialogue.css'
+import { SpecialistCustomer } from './SpecialistWork'
 
 export type CustomerNote = { id: string; body: string; created_at: string }
 export type DialogueProps = {
@@ -185,6 +186,7 @@ export function CustomerDialogue(props: DialogueProps) {
   }
   return (
     <section className="customer-dialogue" aria-label="Notater og oppfølging">
+      <SpecialistCustomer key={lead.id} projectId={projectId} demo={demo} lead={lead} />
       <div className="customer-dialogue-section">
         <h3>Neste oppfølging</h3>
         {lead.status === 'callback' && lead.callback_at && (

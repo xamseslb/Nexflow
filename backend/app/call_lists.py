@@ -261,6 +261,7 @@ def next_contact(project_id: UUID, list_id: UUID, db: Session = Db):
         .order_by(
             case((held, 0), else_=1),
             Lead.callback_at.asc().nulls_last(),
+            Lead.queue_deferred_at.asc().nulls_first(),
             Lead.priority.desc(),
             Lead.created_at,
             Lead.id,
