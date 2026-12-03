@@ -1,0 +1,58 @@
+.specialist-work,
+.service-suggestions {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-block: 1rem;
+  min-width: 0;
+  color: var(--ink);
+}
+.specialist-work h3,
+.service-suggestions h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.specialist-work article,
+.service-suggestions article {
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.specialist-work article p,
+.service-suggestions article p {
+  margin: 0.4rem 0;
+}
+.specialist-work .form-stack {
+  margin-block: 0.8rem;
+}
+.specialist-work label {
+  display: grid;
+  gap: 0.35rem;
+}
+.specialist-work input,
+.specialist-work textarea,
+.specialist-work select {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.65rem;
+}
+.specialist-work summary,
+.service-suggestions summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+.specialist-meta,
+.specialist-work label.specialist-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.specialist-work small,
+.service-suggestions small {
+  color: var(--ink-muted);
+}

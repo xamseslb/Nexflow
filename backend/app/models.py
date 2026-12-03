@@ -114,6 +114,9 @@ class Lead(Record, Scoped, Base):
     )
     call_list_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
     queue_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A rejected conversation remains in call history even when the lead is recycled.
+    last_decline_reason: Mapped[str | None] = mapped_column(String(30))
+    queue_deferred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     company: Mapped[str] = mapped_column(String(200))
     contact: Mapped[str] = mapped_column(String(200), default="")
     phone: Mapped[str] = mapped_column(String(30))

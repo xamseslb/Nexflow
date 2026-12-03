@@ -85,6 +85,7 @@ export class DemoQueues {
   private finished = new Set<string>()
   private callbacks = new Map<string, number>()
   private reopened = new Set<string>()
+  private deferred = new Map<string, number>()
   constructor(project: Project) {
     this.lists = []
     if (project.id !== 'demo-1') return
@@ -141,7 +142,14 @@ export class DemoQueues {
     )
     const dueAt = (lead: Lead) =>
       this.callbacks.get(lead.id) ?? (Date.parse(lead.callback_at || '') || Infinity)
-    return eligible.sort((a, b) => dueAt(a) - dueAt(b) || b.priority - a.priority)[0] || null
+    return (
+      eligible.sort(
+        (a, b) =>
+          dueAt(a) - dueAt(b) ||
+          (this.deferred.get(a.id) || 0) - (this.deferred.get(b.id) || 0) ||
+          b.priority - a.priority,
+      )[0] || null
+    )
   }
   remove(id: string, leadIds: string[]) {
     for (const leadId of leadIds) {
@@ -152,6 +160,12 @@ export class DemoQueues {
     if (result.callback_at) this.callbacks.set(leadId, Date.parse(result.callback_at))
     else this.finished.add(leadId)
     this.reopened.delete(leadId)
+    if (result.outcome === 'declined' && result.decline_reason === 'timing') {
+      this.finished.delete(leadId)
+      this.reopened.add(leadId)
+      this.deferred.set(leadId, Date.now())
+      if (!result.callback_at) this.callbacks.delete(leadId)
+    }
     const entry = {
       id: crypto.randomUUID(),
       completed_at: new Date().toISOString(),

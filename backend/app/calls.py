@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .domain import Eligibility, can_call
-from .models import AuditEvent, Call, Consent, Lead, Membership, Project, RegistryCheck
+from .models import AuditEvent, Call, Consent, Lead, Membership, Project, RegistryCheck, QualityFlag
 from .project_access import (
     MANAGERS,
     OPERATORS,
@@ -65,12 +65,7 @@ def eligibility(db: Session, project: Project, lead: Lead):
         decision = Eligibility(False, "Leadet er avsluttet")
     elif lead.review_required or not lead.phone.strip():
         decision = Eligibility(False, "Bedriftsnummeret må kontrolleres før kontakten kan ringes")
-    elif (
-        lead.call_list_id
-        and lead.status == "callback"
-        and lead.callback_at
-        and lead.callback_at > current
-    ):
+    elif lead.status == "callback" and lead.callback_at and lead.callback_at > current:
         decision = Eligibility(False, "Tilbakekallingen er planlagt til et senere tidspunkt")
     return decision, {
         "allowed": decision.allowed,
@@ -239,6 +234,8 @@ def complete_call(project_id: UUID, call_id: UUID, body: CallResult, db: Session
         raise HTTPException(409, "Ringeøkten er avsluttet. Start en ny samtale.")
     if body.outcome == "callback" and (body.callback_at is None or body.callback_at <= now()):
         raise HTTPException(422, "Velg et fremtidig tidspunkt for tilbakekalling")
+    if body.callback_at and body.callback_at <= now():
+        raise HTTPException(422, "Velg et fremtidig tidspunkt for oppringing")
     lead = lead_for(db, project_id, call.lead_id, lock=True)
     if (
         lead.reserved_by != db.info["user_id"]
@@ -262,6 +259,33 @@ def complete_call(project_id: UUID, call_id: UUID, body: CallResult, db: Session
         lead.status = body.outcome
     if body.outcome == "callback":
         lead.callback_at = body.callback_at
+    if body.outcome == "declined":
+        lead.last_decline_reason = body.decline_reason
+        if (
+            body.decline_reason == "timing"
+            and lead.status not in ("sold", "meeting")
+            and not lead.blocked
+        ):
+            # No worker is needed: next_contact selects due callbacks at read time.
+            # Undated timing objections go behind fresh leads without changing priority.
+            lead.status = "callback" if body.callback_at else "new"
+            lead.callback_at = body.callback_at
+            lead.queue_deferred_at = call.completed_at
+            lead.queue_completed_at = None
+        elif body.decline_reason == "do_not_contact":
+            # Pause immediately. Manager review documents the request; it never opts the
+            # customer back in or silently returns them to a campaign.
+            lead.blocked = True
+            lead.callback_at = None
+            db.add(
+                QualityFlag(
+                    project_id=project.id,
+                    partner_id=project.partner_id,
+                    call_id=call.id,
+                    reported_by=db.info["user_id"],
+                    reason="Ikke kontakt igjen: " + body.note[:975],
+                )
+            )
     if lead.reserved_by == db.info["user_id"]:
         lead.reserved_by = lead.reserved_until = None
     audit(db, project, "call.completed", call.id, {"outcome": body.outcome})

@@ -4,6 +4,7 @@
 """Customer profiles and manual review of completed calls."""
 
 from uuid import UUID
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import Field
@@ -114,10 +115,15 @@ def customer_directory(
     project_id: UUID,
     search: str = Query("", max_length=100),
     page: int = Query(0, ge=0),
+    decline_reason: Literal[
+        "", "no_need", "price", "existing_supplier", "timing", "other", "do_not_contact"
+    ] = "",
     db: Session = Db,
 ):
     project_access(db, project_id, OPERATORS)
     query = select(Lead).where(Lead.project_id == project_id)
+    if decline_reason:
+        query = query.where(Lead.last_decline_reason == decline_reason)
     if value := search.strip():
         query = query.where(
             or_(

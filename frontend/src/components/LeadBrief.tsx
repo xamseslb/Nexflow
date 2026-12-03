@@ -6,9 +6,18 @@ import type { Lead } from '@/lib/crmTypes'
 import { leadBrief } from '@/lib/leadBrief'
 import './lead-brief.css'
 import { PhoneAvailability } from './PhoneAvailability'
+import { ServiceSuggestions } from './ServiceSuggestions'
 
 /** The same pre-call scan appears on a lead, in a call queue and in the customer profile. */
-export function LeadBrief({ lead }: { lead: Lead }) {
+export function LeadBrief({
+  lead,
+  projectId,
+  demo = false,
+}: {
+  lead: Lead
+  projectId?: string
+  demo?: boolean
+}) {
   const brief = leadBrief(lead)
   return (
     <section className="lead-brief" aria-label="Kort samtalegrunnlag">
@@ -50,6 +59,9 @@ export function LeadBrief({ lead }: { lead: Lead }) {
           </details>
         )}
       </div>
+      {projectId && (
+        <ServiceSuggestions key={lead.id} lead={lead} projectId={projectId} demo={demo} />
+      )}
     </section>
   )
 }

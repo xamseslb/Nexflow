@@ -39,7 +39,8 @@ import {
   type QueueLead,
 } from '@/lib/callQueues'
 import './callQueues.css'
-import { DeclineReason } from './DeclineReason'
+import { DeclineReason, DeclineTiming } from './DeclineReason'
+import { osloInputToIso } from './activity/dates'
 import { FollowUpBanner } from './FollowUpBanner'
 import type { FollowUpTask } from './FollowUps'
 import type { ReactNode } from 'react'
@@ -598,7 +599,7 @@ export function CallQueues({
                       tasks={demoTasks}
                       revision={revision}
                     />
-                    <LeadBrief lead={session.lead} />
+                    <LeadBrief lead={session.lead} projectId={project.id} demo={demo} />
                     {session.lead.kind === 'b2b' && (
                       <BusinessFacts info={session.lead.enrichment || {}} compact />
                     )}
@@ -969,6 +970,7 @@ function OutcomeForm({
   onFinish: (result: CallResult) => void
 }) {
   const [reason, setReason] = useState('')
+  const [recycleTime, setRecycleTime] = useState('')
   const [outcome, setOutcome] = useState<keyof typeof outcomes | null>(null)
   const [note, setNote] = useState('')
   const [time, setTime] = useState('')
@@ -976,7 +978,19 @@ function OutcomeForm({
   function save(e: FormEvent) {
     e.preventDefault()
     if (!outcome) return
-    const callback = outcome === 'callback' ? new Date(time) : null
+    const input =
+      outcome === 'callback'
+        ? time
+        : outcome === 'declined' && reason === 'timing'
+          ? recycleTime
+          : ''
+    let callback: Date | null = null
+    try {
+      callback = input ? new Date(osloInputToIso(input)) : null
+    } catch (e) {
+      setError((e as Error).message)
+      return
+    }
     if (callback && !(callback.getTime() > Date.now())) {
       setError('Velg et fremtidig tidspunkt.')
       return
@@ -1018,7 +1032,12 @@ function OutcomeForm({
             : 'Møtet trenger også tidspunkt og closer.'}
         </p>
       )}
-      {outcome === 'declined' && <DeclineReason value={reason} onChange={setReason} />}
+      {outcome === 'declined' && (
+        <>
+          <DeclineReason value={reason} onChange={setReason} />
+          <DeclineTiming reason={reason} value={recycleTime} onChange={setRecycleTime} />
+        </>
+      )}
       {outcome === 'callback' && (
         <label>
           Tidspunkt for tilbakekalling

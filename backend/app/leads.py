@@ -39,6 +39,8 @@ def lead_payload(lead: Lead):
             "reserved_by",
             "reserved_until",
             "callback_at",
+            "last_decline_reason",
+            "queue_deferred_at",
         )
     }
     info = lead.enrichment if lead.kind == "b2b" and isinstance(lead.enrichment, dict) else {}

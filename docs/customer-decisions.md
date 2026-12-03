@@ -4,7 +4,7 @@ Dette er krav fra kundens meldinger, med implementert status skilt fra kommende
 integrasjoner. Bilder av meldinger er kravgrunnlag, ikke bevis på leverandørtilgang,
 kundesignatur eller at en funksjon allerede er publisert.
 
-## Besøksruter – implementert lokalt
+## Besøksruter – implementert
 
 Under **Kart → Besøksruter** kan leder/admin foreslå opptil ti stopp fra samme by
 i det innlastede kundeutvalget. Lederen kan velge opptil 50 stopp, justere
@@ -31,7 +31,7 @@ bevares. Tilgangen håndheves både av API og PostgreSQL RLS.
 - `frontend/src/components/VisitRoutes.tsx`: planlegging og selgervisning.
 - Migrasjon **0017** og tester `test_visit_routes.py` / `visit-routes.spec.ts`.
 
-## Bestillinger og kundesignering – intern kontroll implementert lokalt
+## Bestillinger og kundesignering – intern kontroll implementert
 
 Kunden ønsker lederkontroll i oppstartsfasen og BankID-signering av hver avtale.
 Nye bestillinger og produktfrie avtaleforslag blir derfor **utkast** med krav om
@@ -59,7 +59,7 @@ og binde signaturen til riktig avtaleversjon før den åpner for kundebekreftels
 - Migrasjon **0018**, `test_order_review.py`, og oppdaterte avtaletester.
 - Regresjonstester bruker eksplisitte historiske ordre for å kontrollere gammel livssyklus.
 
-## Avklart, men neste implementasjonsdel
+## Videre funksjoner og integrasjoner
 
 - **Telefoni:** Telavox brukes nå. Kunden ønsker å undersøke alternativer med
   medlytt og lederveiledning. Ingen leverandør er valgt på nytt, og ingen API-tilgang
@@ -67,19 +67,21 @@ og binde signaturen til riktig avtaleversjon før den åpner for kundebekreftels
 - **Spesialistoppfølging:** Flere oppfølginger per kunde må kunne eksistere samtidig.
   Enkle demo-/nettsideoppfølginger beholdes hos selger. Mer krevende tjenester
   sendes til booking-/ledertriage med tjeneste, behov, kort Q&A og ønskede tidspunkt.
-  Dagens oppgaver støtter flere oppgaver og ledertildeling, men strukturert
-  spesialistforespørsel og tidsbekreftelse er ennå ikke implementert.
+  Strukturerte forespørsler og ledertildeling er bygget i migrasjon 0019.
+  Ønsket tidspunkt holdes adskilt fra et booket møte; ingen bekreftelse sendes automatisk.
 - **Informasjonsmateriell:** Separate tjenestebriefer og korte/lange videoer ønskes.
   Innhold og e-postutsending må settes opp separat. Å lagre notat sender ingen e-post.
 - **Avslag:** Feil tidspunkt skal tilbake til bunnen, ikke behov til nei-kategorien,
-  og for dyrt til senere kampanjer. Dagens årsakslagring/statistikk er implementert;
-  automatisk køfordeling etter årsak er ikke implementert ennå.
+  og for dyrt til senere kampanjer. Migrasjon 0019 legger til kategorifilter og køsortering, inkludert valgfri dato
+  for automatisk tilgjengelighet igjen ved feil tidspunkt.
 - **Ikke kontakt igjen:** Selger skal dokumentere forespørselen og sende den til
-  ledergjennomgang. Ringing bør være pauset under gjennomgangen. Endelig klassifisering,
-  Q&A og eventuell kobling til opptak er neste del; ingen automatisk gjenoppringing
+  ledergjennomgang. Migrasjon 0019 pauser ringing umiddelbart og oppretter en kvalitetssak med
+  kundens begrunnelse. Kobling til opptak er fortsatt en integrasjon; ingen automatisk gjenoppringing
   skal innføres for en kunde som har bedt om å ikke bli kontaktet.
 
 ## Utrulling
 
-Endringene er lokale. Kjør migrasjonene **0016 → 0017 → 0018** før backend, deretter
-frontend. Dagens kundelenke blir ikke oppdatert av et lokalt bygg.
+Migrasjonene **0016 → 0017 → 0018** og tilhørende frontend/backend ble publisert
+2. desember 2026. Neste utvidelse er beskrevet i
+[spesialistfordeling og utsatt oppringing](specialist-follow-up.md), migrasjon **0019**.
+Et lokalt bygg oppdaterer ikke kundelenken.
