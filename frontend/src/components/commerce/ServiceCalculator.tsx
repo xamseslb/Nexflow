@@ -14,6 +14,8 @@ import {
 } from '@/lib/commerce'
 import { CommerceError, CommerceLoading, OrderTotals } from './shared'
 import './commerce.css'
+import { PaymentChoices, PaymentSummary } from './PaymentPlan'
+import type { PaymentMonths } from '@/lib/installments'
 
 export function ServiceCalculator({
   projectId,
@@ -33,6 +35,7 @@ export function ServiceCalculator({
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [query, setQuery] = useState('')
   const [note, setNote] = useState('')
+  const [paymentMonths, setPaymentMonths] = useState<PaymentMonths>(1)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const key = useRef(crypto.randomUUID())
@@ -48,6 +51,7 @@ export function ServiceCalculator({
   )
   function changeQuantity(id: string, quantity: number) {
     setQuantities((q) => ({ ...q, [id]: quantity }))
+    setPaymentMonths(1)
     key.current = crypto.randomUUID()
   }
   async function save(event: FormEvent) {
@@ -78,6 +82,7 @@ export function ServiceCalculator({
             items: selected.map((p) => ({ product_id: p.id, quantity: quantities[p.id] })),
             note,
             due_at: null,
+            payment_months: totals.one_time > 0 ? paymentMonths : 1,
           }),
         },
         leads,
@@ -207,6 +212,20 @@ export function ServiceCalculator({
             ) : (
               <>
                 <OrderTotals totals={totals} />
+                <PaymentChoices
+                  principal={totals.one_time}
+                  value={paymentMonths}
+                  disabled={busy}
+                  onChange={(value) => {
+                    setPaymentMonths(value)
+                    key.current = crypto.randomUUID()
+                  }}
+                />
+                <PaymentSummary
+                  principal={totals.one_time}
+                  months={paymentMonths}
+                  monthly={totals.monthly}
+                />
                 <p>
                   {selected[0].price_includes_vat
                     ? 'Alle beløp inkluderer mva.'

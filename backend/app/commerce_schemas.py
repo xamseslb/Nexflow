@@ -6,7 +6,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field, model_validator, field_validator
 
 from .schemas import Input
 
@@ -58,7 +58,19 @@ class OrderItemInput(Input):
     quantity: int = Field(default=1, ge=1, le=100, strict=True)
 
 
-class OrderCreate(Input):
+class PaymentInput(Input):
+    # 1 means payment in full. Recurring services never become installments.
+    payment_months: int = Field(default=1, strict=True)
+
+    @field_validator("payment_months")
+    @classmethod
+    def valid_payment_months(cls, value):
+        if value not in (1, 6, 12, 24):
+            raise ValueError("Velg engangsbetaling eller 6, 12 eller 24 måneder")
+        return value
+
+
+class OrderCreate(PaymentInput):
     lead_id: UUID
     items: list[OrderItemInput] = Field(min_length=1, max_length=50)
     note: str = Field(default="", max_length=4000)
@@ -66,7 +78,7 @@ class OrderCreate(Input):
     idempotency_key: UUID
 
 
-class AgreementCreate(Input):
+class AgreementCreate(PaymentInput):
     """A customer-specific website agreement, independent of the product catalog."""
 
     lead_id: UUID
