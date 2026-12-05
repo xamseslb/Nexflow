@@ -33,7 +33,7 @@ export function ServiceSuggestions({
       ) : !catalog.data.some((p) => p.active) ? (
         <p>Lederen må legge inn tjenester før forslag kan vises.</p>
       ) : !suggestions.length ? (
-        <p>Ingen sikre bransjetreff. Avklar kundens behov før du velger tjeneste i kalkulatoren.</p>
+        <p>Ingen sikre bransjetreff. Avklar kundens behov før du velger nettsidepakke.</p>
       ) : (
         suggestions.map(({ service, benefit, question, basis }) => (
           <article key={service.id}>

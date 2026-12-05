@@ -11,6 +11,46 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
 })
+
+test('customer opens without flashing queue filters and all card actions fit', async ({
+  page,
+}, testInfo) => {
+  // Observe intermediate renders as well as the final screen: a final screenshot misses a flash.
+  await page.evaluate(() => {
+    const flashes: string[] = []
+    Object.assign(window, { customerQueueFlashes: flashes })
+    new MutationObserver(() => {
+      const filters = document.querySelector('.cq-shell [aria-label="Filtrer ringelister"]')
+      if (filters && filters.getBoundingClientRect().height > 0) flashes.push('visible')
+    }).observe(document.body, { subtree: true, childList: true, attributes: true })
+  })
+  await navigate(page, 'Kunder')
+  const next = page.locator('.customer-next-card')
+  await expect(next.getByRole('heading', { name: 'Fjord & Form' })).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { customerQueueFlashes: string[] }).customerQueueFlashes,
+    ),
+  ).toEqual([])
+  await next.getByRole('button', { name: 'Oppfølging', exact: true }).click()
+  const card = page.getByRole('dialog', { name: 'Fjord & Form', exact: true })
+  for (const name of ['Oppfølging', 'Legg inn bestilling', 'Book møte', 'Registrer avtale']) {
+    const button = card.locator('.detail-actions').getByRole('button', { name, exact: true })
+    await button.scrollIntoViewIfNeeded()
+    await expect(button).toBeInViewport()
+    const bounds = await button.boundingBox()
+    const dialogBounds = await card.boundingBox()
+    expect(bounds!.x).toBeGreaterThanOrEqual(dialogBounds!.x)
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(dialogBounds!.x + dialogBounds!.width)
+  }
+  expect(await card.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('customer-actions.png') })
+  await card
+    .locator('.detail-actions')
+    .getByRole('button', { name: 'Registrer avtale', exact: true })
+    .click()
+  await expect(page.getByRole('dialog', { name: 'Registrer avtale', exact: true })).toBeVisible()
+})
 test('next customer records rejection reason and retains the full directory', async ({ page }) => {
   await navigate(page, 'Kunder')
   const next = page.locator('.customer-next-card')
