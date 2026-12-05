@@ -224,6 +224,7 @@ export function OrderDetail({
       </ul>
       <OrderTotals totals={order.totals} />
       <PaymentSummary
+        packagePlan={order.items.some((item) => item.component === 'website')}
         principal={order.totals.one_time}
         months={order.payment_months ?? 1}
         monthly={order.totals.monthly}

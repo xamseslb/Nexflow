@@ -6,7 +6,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, Field, model_validator, field_validator
+from pydantic import StrictInt, AwareDatetime, Field, model_validator, field_validator
 
 from .schemas import Input
 
@@ -23,11 +23,27 @@ class CatalogCreate(Input):
     billing_interval: BillingInterval = "one_time"
     price_includes_vat: bool = True
     active: bool = True
+    is_package: bool = False
+    maintenance_price_ore: int = Field(default=0, ge=0, le=1_000_000_000, strict=True)
+    payment_terms: list[StrictInt] = Field(
+        default_factory=lambda: [1, 6, 12, 24], min_length=1, max_length=4
+    )
     hub_bps: int = Field(default=0, ge=0, le=10000, strict=True)
     seller_bps: int = Field(default=0, ge=0, le=10000, strict=True)
 
     @model_validator(mode="after")
     def valid_allocation(self):
+        if self.is_package and self.billing_interval != "one_time":
+            raise ValueError("Pakkeprisen må være hele kjøpesummen")
+        if not self.is_package and self.maintenance_price_ore:
+            raise ValueError("Vedlikeholdspris gjelder nettsidepakker")
+        if (
+            1 not in self.payment_terms
+            or any(type(t) is not int or t not in (1, 6, 12, 24) for t in self.payment_terms)
+            or len(set(self.payment_terms)) != len(self.payment_terms)
+        ):
+            raise ValueError("Velg full betaling og eventuelt 6, 12 eller 24 måneder")
+        self.payment_terms = sorted(self.payment_terms)
         if self.hub_bps + self.seller_bps > 10000:
             raise ValueError("Samlet provisjonsandel kan ikke overstige 100 prosent")
         return self
@@ -43,6 +59,9 @@ class CatalogPatch(Input):
     billing_interval: BillingInterval | None = None
     price_includes_vat: bool | None = None
     active: bool | None = None
+    is_package: bool | None = None
+    maintenance_price_ore: int | None = Field(default=None, ge=0, le=1_000_000_000, strict=True)
+    payment_terms: list[StrictInt] | None = Field(default=None, min_length=1, max_length=4)
     hub_bps: int | None = Field(default=None, ge=0, le=10000, strict=True)
     seller_bps: int | None = Field(default=None, ge=0, le=10000, strict=True)
 

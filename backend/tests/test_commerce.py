@@ -670,3 +670,88 @@ def test_mixed_tax_basis_rejected_on_create_and_draft_edit(commerce_data):
     with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
         update_order(projects[0], order["id"], OrderPatch(version=1, items=mixed), db)
     assert error.value.status_code == 422
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize("months", [1, 6, 12, 24])
+def test_package_prices_are_trusted_frozen_and_separate(commerce_data, months):
+    engine, users, projects, lead, products = commerce_data
+    promote(engine, projects[0], users[1])
+    with as_user(engine, users[1]) as db:
+        package = create_product(
+            projects[0],
+            CatalogCreate(
+                name="Website package",
+                price_ore=3000000,
+                is_package=True,
+                maintenance_price_ore=49900,
+            ),
+            db,
+        )
+    body = OrderCreate(
+        lead_id=lead,
+        idempotency_key=uuid4(),
+        payment_months=months,
+        items=[{"product_id": package["id"]}],
+    )
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], body, db)
+        assert order["totals"] == {"one_time": 3000000, "monthly": 49900, "yearly": 0}
+        assert [item["component"] for item in order["items"]] == ["website", "maintenance"]
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as denied:
+        update_product(
+            projects[0], package["id"], CatalogPatch(expected_version=1, price_ore=1), db
+        )
+    assert denied.value.status_code == 403
+    with as_user(engine, users[1]) as db:
+        update_product(
+            projects[0],
+            package["id"],
+            CatalogPatch(expected_version=1, price_ore=4000000, maintenance_price_ore=69900),
+            db,
+        )
+    with as_user(engine, users[0]) as db:
+        retried = create_order(projects[0], body, db)
+        assert retried["id"] == order["id"]
+        assert retried["totals"] == order["totals"]
+        assert retried["payment_months"] == months
+
+
+@pytest.mark.postgres
+def test_package_terms_and_partial_updates_are_enforced(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    promote(engine, projects[0], users[1])
+    with as_user(engine, users[1]) as db:
+        package = create_product(
+            projects[0],
+            CatalogCreate(
+                name="Limited package", price_ore=3000000, is_package=True, payment_terms=[1, 12]
+            ),
+            db,
+        )
+    for changes in [
+        {"billing_interval": "monthly"},
+        {"payment_terms": [6]},
+        {"payment_terms": [1, 12, 12]},
+    ]:
+        with as_user(engine, users[1]) as db, pytest.raises(HTTPException) as invalid:
+            update_product(
+                projects[0], package["id"], CatalogPatch(expected_version=1, **changes), db
+            )
+        assert invalid.value.status_code == 422
+    for term, quantity, extra in [(24, 1, []), (12, 2, []), (12, 1, [{"product_id": products[0]}])]:
+        body = OrderCreate(
+            lead_id=lead,
+            idempotency_key=uuid4(),
+            payment_months=term,
+            items=[{"product_id": package["id"], "quantity": quantity}, *extra],
+        )
+        with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as invalid:
+            create_order(projects[0], body, db)
+        assert invalid.value.status_code == 422
+
+
+@pytest.mark.parametrize("terms", [[True], ["1"], [1, 2], [6], [1, 1]])
+def test_invalid_package_terms(terms):
+    with pytest.raises(ValidationError):
+        CatalogCreate(name="Package", price_ore=3000000, is_package=True, payment_terms=terms)

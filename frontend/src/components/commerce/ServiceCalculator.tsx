@@ -1,18 +1,16 @@
 // Intern kalkulator. Bare eksplisitt lagring oppretter et utkast; API-et fastsetter prisene.
 import { useRef, useState, type FormEvent } from 'react'
-import { Calculator, Info, Plus, Check } from 'lucide-react'
+import { Package, Info, Plus, Check } from 'lucide-react'
 import { Button } from '../ui/button'
 import {
-  calculateTotals,
   commerceMoney,
   commerceRequest,
-  billingLabels,
   useCommerce,
   type CatalogProduct,
   type CommerceProps,
   type Order,
 } from '@/lib/commerce'
-import { CommerceError, CommerceLoading, OrderTotals } from './shared'
+import { CommerceError, CommerceLoading } from './shared'
 import './commerce.css'
 import { PaymentChoices, PaymentSummary } from './PaymentPlan'
 import type { PaymentMonths } from '@/lib/installments'
@@ -32,7 +30,7 @@ export function ServiceCalculator({
   const [revision, setRevision] = useState(0)
   const catalog = useCommerce<CatalogProduct[]>(projectId, demo, '/catalog', revision)
   const [customer, setCustomer] = useState(initialLeadId)
-  const [quantities, setQuantities] = useState<Record<string, number>>({})
+  const [selectedId, setSelectedId] = useState('')
   const [query, setQuery] = useState('')
   const [note, setNote] = useState('')
   const [paymentMonths, setPaymentMonths] = useState<PaymentMonths>(1)
@@ -40,32 +38,16 @@ export function ServiceCalculator({
   const [error, setError] = useState('')
   const key = useRef(crypto.randomUUID())
   const lock = useRef(false)
-  const products = (catalog.data || []).filter((p) => p.active)
-  const selected = products.filter((p) => quantities[p.id] > 0)
-  const mixed = new Set(selected.map((p) => p.price_includes_vat)).size > 1
-  const totals = calculateTotals(
-    selected.map((p) => ({
-      billing_interval: p.billing_interval,
-      line_total_ore: p.price_ore * quantities[p.id],
-    })),
-  )
-  function changeQuantity(id: string, quantity: number) {
-    setQuantities((q) => ({ ...q, [id]: quantity }))
+  const products = (catalog.data || []).filter((p) => p.active && p.is_package)
+  const selected = products.find((p) => p.id === selectedId)
+  function selectPackage(id: string) {
+    setSelectedId(id)
     setPaymentMonths(1)
     key.current = crypto.randomUUID()
   }
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (lock.current || !customer || !selected.length || mixed) return
-    if (
-      selected.some(
-        (p) =>
-          !Number.isInteger(quantities[p.id]) || quantities[p.id] < 1 || quantities[p.id] > 100,
-      )
-    ) {
-      setError('Antall må være et helt tall fra 1 til 100.')
-      return
-    }
+    if (lock.current || !customer || !selected) return
     lock.current = true
     setBusy(true)
     setError('')
@@ -79,10 +61,10 @@ export function ServiceCalculator({
           body: JSON.stringify({
             lead_id: customer,
             idempotency_key: key.current,
-            items: selected.map((p) => ({ product_id: p.id, quantity: quantities[p.id] })),
+            items: [{ product_id: selected.id, quantity: 1 }],
             note,
             due_at: null,
-            payment_months: totals.one_time > 0 ? paymentMonths : 1,
+            payment_months: paymentMonths,
           }),
         },
         leads,
@@ -101,11 +83,12 @@ export function ServiceCalculator({
   return (
     <form className="service-calculator commerce-form" onSubmit={save}>
       <div className="calculator-intro">
-        <Calculator />
+        <Package />
         <div>
-          <h2>Intern priskalkulator</h2>
+          <h2>Velg nettsidepakke</h2>
           <p>
-            Velg tjenester sammen med kunden. Beregningen sendes ikke og bekrefter ingen avtale.
+            Velg pakke og betalingsmåte. Nettside og fast vedlikehold vises samlet – ferdig regnet
+            ut.
           </p>
         </div>
       </div>
@@ -132,8 +115,8 @@ export function ServiceCalculator({
       {!products.length ? (
         <div className="commerce-alert-note">
           <p>
-            Ingen tjenester er lagt inn ennå. Lederen må legge til tjenester og priser før dere kan
-            beregne en bestilling.
+            Ingen nettsidepakker er lagt inn ennå. Lederen kan opprette en pakke under Tjenester og
+            priser.
           </p>
           {onManage && (
             <Button type="button" variant="outline" onClick={onManage}>
@@ -144,12 +127,12 @@ export function ServiceCalculator({
       ) : (
         <>
           <label>
-            Finn tjeneste
+            Finn pakke
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nettside, drift, resepsjonist …"
+              placeholder="Søk etter nettsidepakke …"
             />
           </label>
           <div className="calculator-services">
@@ -158,20 +141,21 @@ export function ServiceCalculator({
               .map((p) => (
                 <article
                   key={p.id}
-                  className={`calculator-service ${quantities[p.id] ? 'chosen' : ''}`}
+                  className={`calculator-service ${selectedId === p.id ? 'chosen' : ''}`}
                 >
                   <button
                     type="button"
                     className="calculator-choice"
-                    aria-pressed={!!quantities[p.id]}
+                    aria-pressed={selectedId === p.id}
                     disabled={busy}
-                    onClick={() => changeQuantity(p.id, quantities[p.id] ? 0 : 1)}
+                    onClick={() => selectPackage(p.id)}
                   >
-                    {quantities[p.id] ? <Check /> : <Plus />}
+                    {selectedId === p.id ? <Check /> : <Plus />}
                     <span>
                       <strong>{p.name}</strong>
                       <small>
-                        {commerceMoney(p.price_ore)} · {billingLabels[p.billing_interval]} ·{' '}
+                        Nettside {commerceMoney(p.price_ore)} · vedlikehold{' '}
+                        {commerceMoney(p.maintenance_price_ore || 0)} / mnd. ·{' '}
                         {p.price_includes_vat ? 'inkl.' : 'ekskl.'} mva.
                       </small>
                     </span>
@@ -182,38 +166,19 @@ export function ServiceCalculator({
                     </summary>
                     <p>{p.description || 'Lederen har ikke lagt inn en forklaring ennå.'}</p>
                   </details>
-                  {!!quantities[p.id] && (
-                    <label>
-                      Antall
-                      <input
-                        aria-label={`Antall ${p.name}`}
-                        type="number"
-                        min="1"
-                        max="100"
-                        step="1"
-                        required
-                        disabled={busy}
-                        value={quantities[p.id]}
-                        onChange={(e) => changeQuantity(p.id, Number(e.target.value))}
-                      />
-                    </label>
-                  )}
                 </article>
               ))}
           </div>
-          <section className="calculator-estimate" aria-label="Prisoverslag">
-            <h3>Prisoverslag</h3>
-            {!selected.length ? (
-              <p>Velg minst én tjeneste.</p>
-            ) : mixed ? (
-              <p role="alert">
-                Prisene blander inkl. og ekskl. mva. Velg tjenester med samme avgiftsgrunnlag.
-              </p>
+          <section className="calculator-estimate" aria-label="Pakkepris">
+            <h3>Pakkepris og betalingsmåte</h3>
+            {!selected ? (
+              <p>Velg en nettsidepakke.</p>
             ) : (
               <>
-                <OrderTotals totals={totals} />
                 <PaymentChoices
-                  principal={totals.one_time}
+                  principal={selected.price_ore}
+                  monthly={selected.maintenance_price_ore || 0}
+                  terms={selected.payment_terms}
                   value={paymentMonths}
                   disabled={busy}
                   onChange={(value) => {
@@ -222,15 +187,15 @@ export function ServiceCalculator({
                   }}
                 />
                 <PaymentSummary
-                  principal={totals.one_time}
+                  principal={selected.price_ore}
                   months={paymentMonths}
-                  monthly={totals.monthly}
+                  monthly={selected.maintenance_price_ore || 0}
+                  packagePlan
                 />
                 <p>
-                  {selected[0].price_includes_vat
+                  {selected.price_includes_vat
                     ? 'Alle beløp inkluderer mva.'
-                    : 'Alle beløp er ekskl. mva.'}{' '}
-                  Engangspris og abonnement vises hver for seg.
+                    : 'Alle beløp er ekskl. mva.'}
                 </p>
               </>
             )}
@@ -249,7 +214,7 @@ export function ServiceCalculator({
             />
           </label>
           {error && <CommerceError message={error} />}
-          <Button disabled={busy || !customer || !selected.length || mixed}>
+          <Button disabled={busy || !customer || !selected}>
             {busy ? 'Lagrer …' : 'Lagre bestillingsutkast'}
           </Button>
           <p className="commerce-note">

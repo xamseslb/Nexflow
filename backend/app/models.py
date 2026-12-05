@@ -223,6 +223,10 @@ class Product(Record, Scoped, Base):
     billing_interval: Mapped[str] = mapped_column(String(20), server_default="one_time")
     price_includes_vat: Mapped[bool] = mapped_column(Boolean, server_default="true")
     active: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    # A package has one website principal and an independently recurring maintenance price.
+    is_package: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    maintenance_price_ore: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    payment_terms: Mapped[list] = mapped_column(JSONB, server_default="[1,6,12,24]")
 
 
 class Sale(Record, Scoped, Base):

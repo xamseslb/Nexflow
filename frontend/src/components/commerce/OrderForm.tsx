@@ -30,15 +30,21 @@ export function OrderForm({
   const [revision, setRevision] = useState(0)
   const catalog = useCommerce<CatalogProduct[]>(projectId, demo, '/catalog', revision)
   const [lines, setLines] = useState(
-    order?.items.map((item) => ({
-      product_id: item.product_id || '',
-      quantity: item.quantity,
-    })) || [{ product_id: '', quantity: 1 }],
+    order?.items
+      .filter((item) => item.component !== 'maintenance')
+      .map((item) => ({
+        product_id: item.product_id || '',
+        quantity: item.quantity,
+      })) || [{ product_id: '', quantity: 1 }],
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [idempotencyKey] = useState(() => crypto.randomUUID())
   const products = (catalog.data || []).filter((product) => product.active)
+  const packageOrder = !!order?.items.some((item) => item.component === 'website')
+  const hasPackage = lines.some((line) =>
+    products.some((p) => p.id === line.product_id && p.is_package),
+  )
   const mixedTaxBasis =
     new Set(
       lines.flatMap((line) => {
@@ -55,6 +61,14 @@ export function OrderForm({
               billing_interval: product.billing_interval,
               line_total_ore: product.price_ore * line.quantity,
             },
+            ...(product.is_package && product.maintenance_price_ore
+              ? [
+                  {
+                    billing_interval: 'monthly' as const,
+                    line_total_ore: product.maintenance_price_ore,
+                  },
+                ]
+              : []),
           ]
         : []
     }),
@@ -150,44 +164,58 @@ export function OrderForm({
                 aria-label={`Produkt ${index + 1}`}
                 required
                 value={line.product_id}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const chosen = products.find((p) => p.id === e.target.value)
                   setLines((items) =>
-                    items.map((item, i) =>
-                      i === index ? { ...item, product_id: e.target.value } : item,
-                    ),
+                    chosen?.is_package
+                      ? [{ product_id: chosen.id, quantity: 1 }]
+                      : items.map((item, i) =>
+                          i === index ? { ...item, product_id: e.target.value } : item,
+                        ),
                   )
-                }
+                }}
               >
                 <option value="" disabled>
                   Velg produkt …
                 </option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name} · {commerceMoney(product.price_ore)} /{' '}
-                    {billingLabels[product.billing_interval].toLowerCase()}
-                  </option>
-                ))}
+                {products
+                  .filter(
+                    (product) =>
+                      !packageOrder ||
+                      (product.is_package &&
+                        (product.payment_terms || [1, 6, 12, 24]).includes(
+                          order?.payment_months || 1,
+                        )),
+                  )
+                  .map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.name} · {commerceMoney(product.price_ore)} /{' '}
+                      {billingLabels[product.billing_interval].toLowerCase()}
+                    </option>
+                  ))}
               </select>
             </label>
-            <label>
-              Antall
-              <input
-                aria-label={`Antall ${index + 1}`}
-                type="number"
-                min="1"
-                max="100"
-                step="1"
-                required
-                value={line.quantity}
-                onChange={(e) =>
-                  setLines((items) =>
-                    items.map((item, i) =>
-                      i === index ? { ...item, quantity: Number(e.target.value) } : item,
-                    ),
-                  )
-                }
-              />
-            </label>
+            {!hasPackage && (
+              <label>
+                Antall
+                <input
+                  aria-label={`Antall ${index + 1}`}
+                  type="number"
+                  min="1"
+                  max="100"
+                  step="1"
+                  required
+                  value={line.quantity}
+                  onChange={(e) =>
+                    setLines((items) =>
+                      items.map((item, i) =>
+                        i === index ? { ...item, quantity: Number(e.target.value) } : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -205,7 +233,7 @@ export function OrderForm({
         type="button"
         variant="outline"
         size="sm"
-        disabled={lines.length >= 50}
+        disabled={hasPackage || lines.length >= 50}
         onClick={() => setLines((items) => [...items, { product_id: '', quantity: 1 }])}
       >
         <Plus />

@@ -19,6 +19,9 @@ export type CatalogProduct = {
   price_includes_vat: boolean
   billing_interval: BillingInterval
   active: boolean
+  is_package?: boolean
+  maintenance_price_ore?: number
+  payment_terms?: number[]
   hub_bps: number
   seller_bps: number
   rule_version: number
@@ -26,6 +29,7 @@ export type CatalogProduct = {
 export type OrderItem = {
   product_id: string | null
   kind?: 'agreement'
+  component?: 'website' | 'maintenance'
   name: string
   sku: string
   quantity: number
@@ -366,7 +370,7 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
             billing_interval: item.interval,
             price_includes_vat: body.price_includes_vat,
           }))
-      : makeDemoItems(body.items, store.catalog)
+      : makeDemoItems(body.items, store.catalog, Number(body.payment_months || 1))
     const totals = calculateTotals(items)
     const paymentMonths = body.payment_months ?? 1
     if (
@@ -502,7 +506,7 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
     if (body.items && order.status !== 'draft')
       throw new Error('Bare produktlinjer i utkast kan endres.')
     if (body.items) {
-      const updatedItems = makeDemoItems(body.items, store.catalog)
+      const updatedItems = makeDemoItems(body.items, store.catalog, order.payment_months || 1)
       const months = order.payment_months ?? 1
       if (months > 1 && calculateTotals(updatedItems).one_time < months)
         throw new Error('Delbetaling krever et engangsbeløp som kan fordeles på alle avdragene.')
@@ -525,11 +529,20 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
 function makeDemoItems(
   items: { product_id: string; quantity: number }[],
   catalog: CatalogProduct[],
+  months = 1,
 ): OrderItem[] {
-  return items.map((item) => {
+  return items.flatMap((item): OrderItem[] => {
     const product = catalog.find((p) => p.id === item.product_id && p.active)
     if (!product) throw new Error('Produktet er ikke tilgjengelig.')
-    return {
+    if (
+      product.is_package &&
+      (items.length !== 1 ||
+        item.quantity !== 1 ||
+        !(product.payment_terms || [1, 6, 12, 24]).includes(months))
+    )
+      throw new Error('Velg én pakke og en tilgjengelig betalingsmåte.')
+    const row: OrderItem = {
+      component: product.is_package ? 'website' : undefined,
       product_id: product.id,
       name: product.name,
       sku: product.sku,
@@ -539,6 +552,19 @@ function makeDemoItems(
       billing_interval: product.billing_interval,
       price_includes_vat: product.price_includes_vat,
     }
+    return product.is_package && product.maintenance_price_ore
+      ? [
+          row,
+          {
+            ...row,
+            component: 'maintenance',
+            name: `Vedlikehold – ${product.name}`,
+            unit_price_ore: product.maintenance_price_ore,
+            line_total_ore: product.maintenance_price_ore,
+            billing_interval: 'monthly',
+          },
+        ]
+      : [row]
   })
 }
 // SEKSJON: Delte visningshjelpere. Engangsbeløp og abonnement skal ikke vises som én pris.
