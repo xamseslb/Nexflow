@@ -34,6 +34,8 @@ test('customer opens without flashing queue filters and all card actions fit', a
   ).toEqual([])
   await next.getByRole('button', { name: 'Oppfølging', exact: true }).click()
   const card = page.getByRole('dialog', { name: 'Fjord & Form', exact: true })
+  if (testInfo.project.name === 'desktop')
+    expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(640)
   for (const name of ['Oppfølging', 'Legg inn bestilling', 'Book møte', 'Registrer avtale']) {
     const button = card.locator('.detail-actions').getByRole('button', { name, exact: true })
     await button.scrollIntoViewIfNeeded()
