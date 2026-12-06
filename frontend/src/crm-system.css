@@ -7,6 +7,23 @@
   padding-bottom: 24px;
   border-bottom: 1px solid var(--line);
 }
+/* Keep every account action reachable even in a narrow embedded browser. */
+@media (max-width: 380px) {
+  .app-shell .console-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 0;
+  }
+  .app-shell .console-header-tools {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .app-shell .console-header-tools > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .app-shell .page-heading h1 {
   font-size: clamp(25px, 2.4vw, 32px);
   line-height: 1.2;
