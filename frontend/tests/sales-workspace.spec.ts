@@ -11,6 +11,48 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
 })
+
+test('customer opens without flashing queue filters and all card actions fit', async ({
+  page,
+}, testInfo) => {
+  // Observe intermediate renders as well as the final screen: a final screenshot misses a flash.
+  await page.evaluate(() => {
+    const flashes: string[] = []
+    Object.assign(window, { customerQueueFlashes: flashes })
+    new MutationObserver(() => {
+      const filters = document.querySelector('.cq-shell [aria-label="Filtrer ringelister"]')
+      if (filters && filters.getBoundingClientRect().height > 0) flashes.push('visible')
+    }).observe(document.body, { subtree: true, childList: true, attributes: true })
+  })
+  await navigate(page, 'Kunder')
+  const next = page.locator('.customer-next-card')
+  await expect(next.getByRole('heading', { name: 'Fjord & Form' })).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { customerQueueFlashes: string[] }).customerQueueFlashes,
+    ),
+  ).toEqual([])
+  await next.getByRole('button', { name: 'Oppfølging', exact: true }).click()
+  const card = page.getByRole('dialog', { name: 'Fjord & Form', exact: true })
+  if (testInfo.project.name === 'desktop')
+    expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(640)
+  for (const name of ['Oppfølging', 'Legg inn bestilling', 'Book møte', 'Registrer avtale']) {
+    const button = card.locator('.detail-actions').getByRole('button', { name, exact: true })
+    await button.scrollIntoViewIfNeeded()
+    await expect(button).toBeInViewport()
+    const bounds = await button.boundingBox()
+    const dialogBounds = await card.boundingBox()
+    expect(bounds!.x).toBeGreaterThanOrEqual(dialogBounds!.x)
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(dialogBounds!.x + dialogBounds!.width)
+  }
+  expect(await card.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('customer-actions.png') })
+  await card
+    .locator('.detail-actions')
+    .getByRole('button', { name: 'Registrer avtale', exact: true })
+    .click()
+  await expect(page.getByRole('dialog', { name: 'Registrer avtale', exact: true })).toBeVisible()
+})
 test('next customer records rejection reason and retains the full directory', async ({ page }) => {
   await navigate(page, 'Kunder')
   const next = page.locator('.customer-next-card')
@@ -50,7 +92,7 @@ test('quick follow-up appears in agenda and marks the customer yellow', async ({
   await page.getByRole('button', { name: 'Dagens kalender', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Dagens kalender' })).toBeVisible()
 })
-test('leader prices feed the internal calculator and save only an order draft', async ({
+test('leader package prices feed the payment choices and save only an order draft', async ({
   page,
 }, testInfo) => {
   await navigate(page, 'Tjenester og priser')
@@ -58,13 +100,9 @@ test('leader prices feed the internal calculator and save only an order draft', 
   const form = page.getByRole('dialog', { name: 'Ny tjeneste' })
   await form.getByLabel('Tjenestenavn').fill('Nettside testpakke')
   await form.getByLabel('Beskrivelse').fill('Fem sider og kontaktskjema.')
-  await form.getByLabel('Pris i kroner').fill('17500')
-  await form.getByRole('button', { name: 'Lagre tjeneste' }).click()
-  await expect(form).not.toBeVisible()
-  await page.getByRole('button', { name: 'Ny tjeneste', exact: true }).click()
-  await form.getByLabel('Tjenestenavn').fill('Drift testpakke')
-  await form.getByLabel('Pris i kroner').fill('499')
-  await form.getByLabel('Betalingsintervall').selectOption('monthly')
+  await form.getByLabel('Nettsidens totalpris i kroner').fill('17500')
+  await form.getByLabel('Fast vedlikehold per måned i kroner').fill('499')
+  await form.getByLabel('6 måneder', { exact: true }).uncheck()
   await form.getByRole('button', { name: 'Lagre tjeneste' }).click()
   await expect(form).not.toBeVisible()
   await navigate(page, 'Kunder')
@@ -77,15 +115,14 @@ test('leader prices feed the internal calculator and save only an order draft', 
   await calculator.getByRole('button', { name: /Nettside testpakke/ }).click()
   await calculator.getByLabel('Om Nettside testpakke').click()
   await expect(calculator).toContainText('Fem sider og kontaktskjema.')
-  await calculator.getByLabel('Antall Nettside testpakke').fill('2')
-  await calculator.getByRole('button', { name: /Drift testpakke/ }).click()
-  await expect(calculator.getByRole('region', { name: 'Prisoverslag' })).toContainText(/35.000/)
-  await expect(calculator.getByRole('region', { name: 'Prisoverslag' })).toContainText('499')
+  await expect(calculator.getByRole('radio', { name: /^6 måneder/ })).toHaveCount(0)
+  await expect(calculator.getByRole('region', { name: 'Pakkepris' })).toContainText(/17.500/)
+  await expect(calculator.getByRole('region', { name: 'Pakkepris' })).toContainText('499')
   await page.screenshot({ path: testInfo.outputPath('service-calculator.png'), fullPage: true })
   await calculator.getByRole('button', { name: 'Lagre bestillingsutkast' }).click()
   const detail = page.getByRole('dialog', { name: 'Ordredetaljer' })
   await expect(detail.locator('.commerce-status')).toHaveText('Utkast')
-  await expect(detail).toContainText(/35.000/)
+  await expect(detail).toContainText(/17.500/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 

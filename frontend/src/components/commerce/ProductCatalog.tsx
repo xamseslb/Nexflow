@@ -1,4 +1,4 @@
-// Lederens tjenestekatalog brukes av den interne kalkulatoren.
+// Lederens pakker og priser brukes i selgerens bestillingsutkast.
 // API-et håndhever redigeringstilgang; eksisterende ordre beholder lagrede priser.
 
 import { useState, type FormEvent } from 'react'
@@ -15,6 +15,7 @@ import {
 } from '@/lib/commerce'
 import { CommerceEmpty, CommerceError, CommerceLoading } from './shared'
 import './commerce.css'
+import { installmentPlan } from '@/lib/installments'
 
 export function ProductCatalog({
   projectId,
@@ -40,11 +41,14 @@ export function ProductCatalog({
   )
 
   return (
-    <section className="commerce-workspace" aria-label="Tjenester og priser">
+    <section
+      className="commerce-workspace crm-commerce crm-catalog"
+      aria-label="Tjenester og priser"
+    >
       <div className="commerce-heading">
         <div>
           <h2>Tjenester og priser</h2>
-          <p>Lederens tjenester, forklaringer og priser til den interne kalkulatoren.</p>
+          <p>Lederen bestemmer pakkepris, fast vedlikehold og tilgjengelige betalingsmåter.</p>
         </div>
         {canManage && (
           <Button onClick={() => setEditing('new')}>
@@ -90,12 +94,14 @@ export function ProductCatalog({
         <CommerceLoading />
       ) : !visible.length ? (
         <CommerceEmpty
-          title={products.length ? 'Ingen tjenester i utvalget' : 'Tjenester og priseren er tom'}
+          title={
+            products.length ? 'Ingen tjenester i utvalget' : 'Ingen tjenester eller pakker ennå'
+          }
         >
           {products.length
             ? 'Prøv et annet søkeord eller endre kategori.'
             : canManage
-              ? 'Legg inn en tjeneste med pris og forklaring. Selgerne bruker den i den interne kalkulatoren.'
+              ? 'Legg inn en nettsidepakke med totalpris, vedlikehold og forklaring.'
               : 'En administrator må legge til tjenester i prosjektet.'}
         </CommerceEmpty>
       ) : (
@@ -136,6 +142,24 @@ export function ProductCatalog({
                     <dd>{product.rule_version}</dd>
                   </div>
                 </dl>
+                {product.is_package && (
+                  <div className="package-catalog-terms">
+                    <p>
+                      Fast vedlikehold:{' '}
+                      <strong>{commerceMoney(product.maintenance_price_ore || 0)} / mnd.</strong>
+                    </p>
+                    <p>
+                      Betaling:{' '}
+                      {(product.payment_terms || [1, 6, 12, 24])
+                        .map((months) =>
+                          months === 1
+                            ? `Fullt: ${commerceMoney(product.price_ore)}`
+                            : `${months} mnd.: ${commerceMoney(installmentPlan(product.price_ore, months).regular + (product.maintenance_price_ore || 0))} / mnd. inkl. vedlikehold`,
+                        )
+                        .join(' · ')}
+                    </p>
+                  </div>
+                )}
                 {canManage && (
                   <>
                     <p className="commerce-note">
@@ -195,6 +219,7 @@ function ProductForm({
   demo: boolean
   onSaved: () => void
 }) {
+  const [isPackage, setIsPackage] = useState(product ? !!product.is_package : true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -225,7 +250,10 @@ function ProductForm({
           description: String(data.get('description')).trim(),
           price_ore: Math.round(price * 100),
           price_includes_vat: data.get('vat') === 'inclusive',
-          billing_interval: data.get('billing'),
+          billing_interval: isPackage ? 'one_time' : data.get('billing'),
+          is_package: isPackage,
+          maintenance_price_ore: isPackage ? Math.round(Number(data.get('maintenance')) * 100) : 0,
+          payment_terms: isPackage ? [1, ...data.getAll('term').map(Number)] : [1, 6, 12, 24],
           active: data.get('active') === 'on',
           seller_bps: Math.round(seller * 100),
           hub_bps: Math.round(hub * 100),
@@ -240,7 +268,18 @@ function ProductForm({
     }
   }
   return (
-    <form className="commerce-form" onSubmit={save}>
+    <form className="commerce-form crm-commerce-form crm-product-form" onSubmit={save}>
+      <label>
+        Type
+        <select
+          aria-label="Type"
+          value={isPackage ? 'package' : 'service'}
+          onChange={(event) => setIsPackage(event.target.value === 'package')}
+        >
+          <option value="package">Nettsidepakke med vedlikehold</option>
+          <option value="service">Enkelttjeneste</option>
+        </select>
+      </label>
       <label>
         Tjenestenavn
         <input name="name" defaultValue={product?.name} required maxLength={200} autoFocus />
@@ -261,7 +300,7 @@ function ProductForm({
       </label>
       <div className="commerce-form-grid">
         <label>
-          Pris i kroner
+          {isPackage ? 'Nettsidens totalpris i kroner' : 'Pris i kroner'}
           <input
             name="price"
             type="number"
@@ -272,17 +311,52 @@ function ProductForm({
             required
           />
         </label>
-        <label>
-          Betalingsintervall
-          <select name="billing" defaultValue={product?.billing_interval || 'one_time'}>
-            {Object.entries(billingLabels).map(([key, name]) => (
-              <option value={key} key={key}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {isPackage ? (
+          <label>
+            Fast vedlikehold per måned i kroner
+            <input
+              name="maintenance"
+              type="number"
+              min="0"
+              max="10000000"
+              step="0.01"
+              required
+              defaultValue={(product?.maintenance_price_ore || 0) / 100}
+            />
+          </label>
+        ) : (
+          <label>
+            Betalingsintervall
+            <select name="billing" defaultValue={product?.billing_interval || 'one_time'}>
+              {Object.entries(billingLabels).map(([key, name]) => (
+                <option value={key} key={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
+      {isPackage && (
+        <fieldset className="package-admin-terms">
+          <legend>Betalingsmåter selgeren kan tilby</legend>
+          <p>
+            Full betaling er alltid tilgjengelig. Systemet deler nettsideprisen uten påslag;
+            vedlikehold kommer i tillegg hver måned.
+          </p>
+          {[6, 12, 24].map((months) => (
+            <label key={months}>
+              <input
+                type="checkbox"
+                name="term"
+                value={months}
+                defaultChecked={(product?.payment_terms || [1, 6, 12, 24]).includes(months)}
+              />
+              {months} måneder
+            </label>
+          ))}
+        </fieldset>
+      )}
       <label>
         Avgiftsgrunnlag
         <select

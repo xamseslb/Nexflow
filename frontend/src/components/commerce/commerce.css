@@ -725,3 +725,147 @@
 .commerce-customer-order:hover > div strong {
   color: var(--accent);
 }
+.payment-choices {
+  border: 0;
+  padding: 0;
+  margin: 1.2rem 0;
+  min-width: 0;
+}
+.payment-choices legend {
+  font-weight: 650;
+}
+.payment-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.payment-options label {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.8rem;
+  cursor: pointer;
+  background: var(--surface);
+  min-width: 0;
+}
+.payment-options label.selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.payment-options input[type='radio'] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
+.payment-options span {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.payment-options small {
+  color: var(--ink-muted);
+}
+.payment-summary {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+  margin-top: 0.8rem;
+}
+.payment-summary h4 {
+  margin: 0;
+}
+.payment-summary small {
+  color: var(--ink-muted);
+}
+@media (max-width: 700px) {
+  .payment-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .payment-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Package inputs keep their natural height even when adjacent helper copy wraps. */
+.commerce-form-grid {
+  align-items: start;
+}
+.package-admin-terms {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.package-admin-terms legend {
+  font-weight: 600;
+}
+.package-admin-terms p {
+  color: var(--commerce-muted);
+  font-size: 13px;
+}
+.package-admin-terms label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 18px 0 0;
+}
+.package-admin-terms input {
+  width: 18px;
+  height: 18px;
+}
+.package-catalog-terms {
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.package-discount {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.package-discount p,
+.package-discount small {
+  color: var(--ink-muted);
+}
+.discount-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.discount-presets button {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.discount-presets button[aria-pressed='true'] {
+  background: var(--info-soft);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.discount-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+}
+.discount-fields label {
+  align-content: start;
+}
+.discount-totals {
+  display: grid;
+  gap: 10px;
+}
+.discount-totals > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.discount-totals dd {
+  margin: 0;
+}

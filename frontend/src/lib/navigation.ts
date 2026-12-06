@@ -63,7 +63,7 @@ export const descriptions: Record<View, string> = {
   map: 'Finn kundene geografisk og åpne riktig kundekort.',
   orders: 'Kunder dere har landet, avtalt nettside, pris og neste steg.',
   calendar: 'Tilbakekallinger, møter og oppfølging i én kalender.',
-  products: 'Administrer tjenestene og prisene selgerne bruker i kalkulatoren.',
+  products: 'Administrer pakker, vedlikeholdspriser og betalingsmåter.',
   discovery: 'Finn nye bedrifter i Oslo og fyll Cold-køen automatisk.',
   meetings: 'Bookede møter og kvalifisering for gjeldende prosjekt.',
   sales: 'Historiske produktbaserte salg. Registrer nye nettsideavtaler under Avtaler.',

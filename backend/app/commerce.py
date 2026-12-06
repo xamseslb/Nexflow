@@ -13,6 +13,7 @@ import json
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import ValidationError
 from sqlalchemy import Text, exists, func, or_, select, text
 from sqlalchemy.orm import Session
 
@@ -52,9 +53,17 @@ TRANSITIONS = {
 # SEKSJON: Felles tilgang, idempotens og kataloggrunnlag.
 def request_digest(body):
     """Keep a retry comparable even if catalog prices change after creation."""
-    return hashlib.sha256(
-        json.dumps(body.model_dump(mode="json"), sort_keys=True).encode()
-    ).hexdigest()
+    data = body.model_dump(mode="json")
+    # Preserve idempotency keys created before optional installment terms existed.
+    if data.get("payment_months") == 1:
+        data.pop("payment_months")
+    # Optional discount fields must not invalidate retries of pre-discount orders.
+    for item in data.get("items", []):
+        if item.get("discount_percent") == 0:
+            item.pop("discount_percent")
+        if item.get("discount_reason") == "":
+            item.pop("discount_reason")
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def write_project(db, project_id, roles=OPERATORS):
@@ -78,6 +87,9 @@ def catalog_payload(product):
             "price_includes_vat",
             "billing_interval",
             "active",
+            "is_package",
+            "maintenance_price_ore",
+            "payment_terms",
             "hub_bps",
             "seller_bps",
             "rule_version",
@@ -121,6 +133,12 @@ def update_product(project_id: UUID, product_id: UUID, body: CatalogPatch, db: S
     if product.rule_version != body.expected_version:
         raise HTTPException(409, "Produktet er endret. Last inn på nytt før du lagrer.")
     changes = body.model_dump(exclude_unset=True, exclude={"expected_version"})
+    # Validate the resulting catalog entry, including fields omitted by a PATCH.
+    merged = {key: getattr(product, key) for key in CatalogCreate.model_fields}
+    try:
+        CatalogCreate.model_validate({**merged, **changes})
+    except ValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
     if (
         changes.get("hub_bps", product.hub_bps) + changes.get("seller_bps", product.seller_bps)
         > 10000
@@ -141,7 +159,7 @@ def update_product(project_id: UUID, product_id: UUID, body: CatalogPatch, db: S
 
 
 # SEKSJON: Prisgrunnlag kopieres til historiske linjer før ordren opprettes.
-def snapshot_items(db, project_id, requested):
+def snapshot_items(db, project_id, requested, payment_months=1):
     ids = [item.product_id for item in requested]
     if len(ids) != len(set(ids)):
         raise HTTPException(422, "Samle samme produkt på én ordrelinje")
@@ -166,6 +184,13 @@ def snapshot_items(db, project_id, requested):
     rows = []
     for item in requested:
         product = products[item.product_id]
+        if item.discount_percent and not product.is_package:
+            raise HTTPException(422, "Rabatt gjelder nettsidepakker, ikke løpende abonnement")
+        if product.is_package:
+            if len(requested) != 1 or item.quantity != 1:
+                raise HTTPException(422, "Velg én nettsidepakke per bestilling")
+            if payment_months not in product.payment_terms:
+                raise HTTPException(422, "Betalingsmåten er ikke tilgjengelig for denne pakken")
         rows.append(
             {
                 "product_id": str(product.id),
@@ -181,6 +206,35 @@ def snapshot_items(db, project_id, requested):
                 "rule_version": product.rule_version,
             }
         )
+        if product.is_package:
+            rows[-1]["component"] = "website"
+            rows[-1]["payment_terms"] = product.payment_terms
+            website = rows[-1]
+            if product.maintenance_price_ore:
+                rows.append(
+                    {
+                        **rows[-1],
+                        "component": "maintenance",
+                        "name": f"Vedlikehold – {product.name}",
+                        "unit_price_ore": product.maintenance_price_ore,
+                        "line_total_ore": product.maintenance_price_ore,
+                        "billing_interval": "monthly",
+                    }
+                )
+            if item.discount_percent:
+                # Round savings once to nearest øre using integer arithmetic. Maintenance
+                # was copied above and stays at its full catalog price, never discounted.
+                savings = (product.price_ore * item.discount_percent + 50) // 100
+                if product.price_ore - savings < 1:
+                    raise HTTPException(422, "Nettsideprisen etter rabatt må være minst ett øre")
+                website.update(
+                    original_unit_price_ore=product.price_ore,
+                    discount_percent=item.discount_percent,
+                    discount_ore=savings,
+                    discount_reason=item.discount_reason.strip(),
+                    unit_price_ore=product.price_ore - savings,
+                    line_total_ore=product.price_ore - savings,
+                )
     return rows
 
 
@@ -236,6 +290,7 @@ def order_payload(db, order, lead=None):
                 "status",
                 "items",
                 "total_ore",
+                "payment_months",
                 "note",
                 "due_at",
                 "created_at",
@@ -428,13 +483,15 @@ def persist_order(project_id, body, db):
             if amount
         ]
     else:
-        items = snapshot_items(db, project_id, body.items)
+        items = snapshot_items(db, project_id, body.items, body.payment_months)
+    validate_installments(items, body.payment_months)
     order = Order(
         project_id=project.id,
         partner_id=project.partner_id,
         lead_id=lead.id,
         seller_id=uid,
         items=items,
+        payment_months=body.payment_months,
         total_ore=sum(item["line_total_ore"] for item in items),
         note=body.note,
         due_at=body.due_at,
@@ -464,6 +521,13 @@ def persist_order(project_id, body, db):
         db.flush()
         audit(db, project, "agreement.review_requested", order.id)
     return order_payload(db, order, lead)
+
+
+def validate_installments(items, months):
+    """Only a finite one-time purchase can be split, with at least one øre per payment."""
+    principal = sum(i["line_total_ore"] for i in items if i["billing_interval"] == "one_time")
+    if months > 1 and principal < months:
+        raise HTTPException(422, "Delbetaling krever et engangsbeløp med minst ett øre per avdrag")
 
 
 @router.get("/orders/{order_id}")
@@ -498,7 +562,8 @@ def update_order(project_id: UUID, order_id: UUID, body: OrderPatch, db: Session
             409, "Prisene er låst. Opprett et nytt tilbud for å endre ordrelinjene."
         )
     if body.items is not None:
-        updated_items = snapshot_items(db, project_id, body.items)
+        updated_items = snapshot_items(db, project_id, body.items, order.payment_months)
+        validate_installments(updated_items, order.payment_months)
         if updated_items != order.items:
             order.items = updated_items
             order.total_ore = sum(item["line_total_ore"] for item in order.items)

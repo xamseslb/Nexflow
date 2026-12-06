@@ -23,6 +23,7 @@ from app.commerce import (
     transition_order,
     update_order,
     update_product,
+    request_digest,
 )
 from app.commerce_models import Order, OrderMessage
 from app.commerce_schemas import (
@@ -33,9 +34,70 @@ from app.commerce_schemas import (
     OrderCreate,
     OrderPatch,
     OrderTransition,
+    OrderItemInput,
 )
 from app.models import Lead, Meeting, Membership, Product, Project, Sale
 from app.meeting_workflow import MeetingResult, record_meeting_result
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize("months", [1, 6, 12, 24])
+def test_installment_term_preserves_catalog_totals_and_retries(commerce_data, months):
+    engine, users, projects, lead, products = commerce_data
+    body = OrderCreate(
+        lead_id=lead,
+        idempotency_key=uuid4(),
+        payment_months=months,
+        items=[{"product_id": products[0], "quantity": 2}, {"product_id": products[1]}],
+    )
+    with as_user(engine, users[0]) as db:
+        created = create_order(projects[0], body, db)
+        assert created["payment_months"] == months
+        assert created["totals"] == {"one_time": 20000, "monthly": 10500, "yearly": 0}
+        assert created["status"] == "draft"
+    with Session(engine) as db, db.begin():
+        db.get(Product, products[0]).price_ore = 99999
+    with as_user(engine, users[0]) as db:
+        again = create_order(projects[0], body, db)
+        assert again["id"] == created["id"]
+        assert order_detail(projects[0], created["id"], db)["totals"]["one_time"] == 20000
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        create_order(
+            projects[0], body.model_copy(update={"payment_months": 6 if months == 1 else 1}), db
+        )
+    with pytest.raises(DBAPIError), as_user(engine, users[0]) as db:
+        db.execute(
+            text("UPDATE hub.orders SET payment_months=12 WHERE id=:id"), {"id": created["id"]}
+        )
+
+
+@pytest.mark.postgres
+def test_subscription_is_never_treated_as_installment_principal(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    body = new_order(lead, products[1], payment_months=12)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
+        create_order(projects[0], body, db)
+    assert error.value.status_code == 422
+    with as_user(engine, users[0]) as db:
+        created = create_order(projects[0], new_order(lead, products[0], payment_months=12), db)
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException):
+        update_order(
+            projects[0],
+            created["id"],
+            OrderPatch(version=1, items=[{"product_id": products[1]}]),
+            db,
+        )
+
+
+@pytest.mark.parametrize("months", [0, 2, 36, True, "12", 12.0])
+def test_invalid_installment_terms_are_rejected(months):
+    with pytest.raises(ValidationError):
+        OrderCreate(
+            lead_id=uuid4(),
+            idempotency_key=uuid4(),
+            payment_months=months,
+            items=[{"product_id": uuid4()}],
+        )
 
 
 @pytest.mark.postgres
@@ -610,3 +672,190 @@ def test_mixed_tax_basis_rejected_on_create_and_draft_edit(commerce_data):
     with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as error:
         update_order(projects[0], order["id"], OrderPatch(version=1, items=mixed), db)
     assert error.value.status_code == 422
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize("months", [1, 6, 12, 24])
+def test_package_prices_are_trusted_frozen_and_separate(commerce_data, months):
+    engine, users, projects, lead, products = commerce_data
+    promote(engine, projects[0], users[1])
+    with as_user(engine, users[1]) as db:
+        package = create_product(
+            projects[0],
+            CatalogCreate(
+                name="Website package",
+                price_ore=3000000,
+                is_package=True,
+                maintenance_price_ore=49900,
+            ),
+            db,
+        )
+    body = OrderCreate(
+        lead_id=lead,
+        idempotency_key=uuid4(),
+        payment_months=months,
+        items=[{"product_id": package["id"]}],
+    )
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], body, db)
+        assert order["totals"] == {"one_time": 3000000, "monthly": 49900, "yearly": 0}
+        assert [item["component"] for item in order["items"]] == ["website", "maintenance"]
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as denied:
+        update_product(
+            projects[0], package["id"], CatalogPatch(expected_version=1, price_ore=1), db
+        )
+    assert denied.value.status_code == 403
+    with as_user(engine, users[1]) as db:
+        update_product(
+            projects[0],
+            package["id"],
+            CatalogPatch(expected_version=1, price_ore=4000000, maintenance_price_ore=69900),
+            db,
+        )
+    with as_user(engine, users[0]) as db:
+        retried = create_order(projects[0], body, db)
+        assert retried["id"] == order["id"]
+        assert retried["totals"] == order["totals"]
+        assert retried["payment_months"] == months
+
+
+@pytest.mark.postgres
+def test_package_terms_and_partial_updates_are_enforced(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    promote(engine, projects[0], users[1])
+    with as_user(engine, users[1]) as db:
+        package = create_product(
+            projects[0],
+            CatalogCreate(
+                name="Limited package", price_ore=3000000, is_package=True, payment_terms=[1, 12]
+            ),
+            db,
+        )
+    for changes in [
+        {"billing_interval": "monthly"},
+        {"payment_terms": [6]},
+        {"payment_terms": [1, 12, 12]},
+    ]:
+        with as_user(engine, users[1]) as db, pytest.raises(HTTPException) as invalid:
+            update_product(
+                projects[0], package["id"], CatalogPatch(expected_version=1, **changes), db
+            )
+        assert invalid.value.status_code == 422
+    for term, quantity, extra in [(24, 1, []), (12, 2, []), (12, 1, [{"product_id": products[0]}])]:
+        body = OrderCreate(
+            lead_id=lead,
+            idempotency_key=uuid4(),
+            payment_months=term,
+            items=[{"product_id": package["id"], "quantity": quantity}, *extra],
+        )
+        with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as invalid:
+            create_order(projects[0], body, db)
+        assert invalid.value.status_code == 422
+
+
+@pytest.mark.parametrize("terms", [[True], ["1"], [1, 2], [6], [1, 1]])
+def test_invalid_package_terms(terms):
+    with pytest.raises(ValidationError):
+        CatalogCreate(name="Package", price_ore=3000000, is_package=True, payment_terms=terms)
+
+
+@pytest.mark.parametrize("percent", [-1, 1, 4, 100, 101, True, "10", 5.5])
+def test_invalid_discount_rejected(percent):
+    with pytest.raises(ValidationError):
+        OrderItemInput(product_id=uuid4(), discount_percent=percent)
+
+
+def test_discount_defaults_keep_old_idempotency_hash():
+    import hashlib
+    import json
+
+    body = OrderCreate(lead_id=uuid4(), idempotency_key=uuid4(), items=[{"product_id": uuid4()}])
+    old = body.model_dump(mode="json")
+    old.pop("payment_months")
+    old["items"][0].pop("discount_percent")
+    old["items"][0].pop("discount_reason")
+    assert (
+        request_digest(body) == hashlib.sha256(json.dumps(old, sort_keys=True).encode()).hexdigest()
+    )
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize(
+    "percent,price,expected",
+    [(5, 3000000, 2850000), (10, 3000000, 2700000), (17, 10001, 8301), (99, 3000000, 30000)],
+)
+def test_seller_discount_is_frozen_maintenance_unchanged_and_editable(
+    commerce_data, percent, price, expected
+):
+    engine, users, projects, lead, products = commerce_data
+    promote(engine, projects[0], users[1])
+    with as_user(engine, users[1]) as db:
+        package = create_product(
+            projects[0],
+            CatalogCreate(
+                name="Discount package",
+                price_ore=price,
+                is_package=True,
+                maintenance_price_ore=49900,
+            ),
+            db,
+        )
+    body = OrderCreate(
+        lead_id=lead,
+        idempotency_key=uuid4(),
+        payment_months=12,
+        items=[
+            {
+                "product_id": package["id"],
+                "discount_percent": percent,
+                "discount_reason": "Kampanje",
+            }
+        ],
+    )
+    with as_user(engine, users[0]) as db:
+        order = create_order(projects[0], body, db)
+        assert order["totals"] == {"one_time": expected, "monthly": 49900, "yearly": 0}
+        website, maintenance = order["items"]
+        assert website["original_unit_price_ore"] == price
+        assert website["discount_ore"] == price - expected
+        assert website["discount_reason"] == "Kampanje"
+        assert "discount_percent" not in maintenance
+    with as_user(engine, users[1]) as db:
+        update_product(
+            projects[0], package["id"], CatalogPatch(expected_version=1, price_ore=4000000), db
+        )
+    with as_user(engine, users[0]) as db:
+        assert create_order(projects[0], body, db)["totals"] == order["totals"]
+        assert order_detail(projects[0], order["id"], db)["items"] == order["items"]
+        updated = update_order(
+            projects[0],
+            order["id"],
+            OrderPatch(version=1, items=[{"product_id": package["id"], "discount_percent": 20}]),
+            db,
+        )
+        assert updated["totals"]["one_time"] == 3200000
+        assert updated["totals"]["monthly"] == 49900
+        restored = update_order(
+            projects[0],
+            order["id"],
+            OrderPatch(version=2, items=[{"product_id": package["id"]}]),
+            db,
+        )
+        assert restored["totals"]["one_time"] == 4000000
+        assert "discount_percent" not in restored["items"][0]
+
+
+@pytest.mark.postgres
+def test_subscription_cannot_receive_package_discount(commerce_data):
+    engine, users, projects, lead, products = commerce_data
+    with as_user(engine, users[0]) as db, pytest.raises(HTTPException) as invalid:
+        create_order(
+            projects[0],
+            OrderCreate(
+                lead_id=lead,
+                idempotency_key=uuid4(),
+                items=[{"product_id": products[1], "discount_percent": 10}],
+            ),
+            db,
+        )
+    assert invalid.value.status_code == 422

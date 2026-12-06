@@ -1,0 +1,477 @@
+/* Explicit presentation hooks keep catalogue and order styling separate from
+   the package builder. All colours follow the existing light/dark theme. */
+.crm-commerce,
+.crm-commerce-form,
+.crm-order-detail,
+.crm-customer-orders {
+  min-width: 0;
+}
+
+.crm-commerce .commerce-heading {
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.crm-commerce .commerce-heading h2 {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+
+.crm-commerce .commerce-heading p {
+  max-width: 64ch;
+  line-height: 1.6;
+}
+
+.crm-commerce .commerce-metrics {
+  gap: 12px;
+  border: 0;
+  margin-bottom: 20px;
+}
+
+.crm-commerce .commerce-metric {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.crm-commerce .commerce-metric strong {
+  margin-block: 8px;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-commerce .commerce-toolbar {
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.crm-commerce .commerce-toolbar .commerce-search {
+  flex: 1 1 240px;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.crm-commerce .commerce-toolbar > label:not(.commerce-search) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.crm-commerce .commerce-toolbar input:not([type='checkbox']),
+.crm-commerce .commerce-toolbar select,
+.crm-commerce .commerce-columns > summary {
+  min-height: 42px;
+  border-radius: 8px;
+}
+
+.crm-commerce .commerce-table-wrap {
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.crm-commerce .commerce-table th {
+  padding: 13px 16px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.crm-commerce .commerce-table td {
+  padding: 16px;
+}
+
+.crm-commerce .commerce-table td small {
+  margin-top: 3px;
+}
+
+.crm-commerce .commerce-table th button {
+  min-height: 28px;
+}
+
+.crm-commerce .commerce-status,
+.crm-order-detail .commerce-status,
+.crm-customer-orders .commerce-status {
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-weight: 550;
+}
+
+.crm-commerce .commerce-pagination {
+  align-items: center;
+  gap: 12px;
+  margin-block: 16px;
+}
+
+.crm-commerce .commerce-state {
+  padding: 48px 24px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* Keep the existing expandable service rows, with a clearer price column. */
+.crm-catalog .commerce-products {
+  display: grid;
+  gap: 12px;
+  border: 0;
+}
+
+.crm-catalog .commerce-product {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.crm-catalog .commerce-product[open] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.crm-catalog .commerce-product > summary {
+  align-items: flex-start;
+  padding: 18px;
+  border-radius: 12px;
+}
+
+.crm-catalog .commerce-product > summary:hover {
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+
+.crm-catalog .commerce-product h3 {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.crm-catalog .commerce-product-main p {
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+}
+
+.crm-catalog .commerce-product-price {
+  max-width: 40%;
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.crm-catalog .commerce-product-price small {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.crm-catalog .commerce-product-detail {
+  padding: 18px 18px 18px 46px;
+  border-top: 1px solid var(--line);
+}
+
+.crm-catalog .commerce-product-detail .commerce-detail-facts {
+  gap: 16px;
+}
+
+.crm-catalog .package-catalog-terms {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+
+.crm-catalog .package-catalog-terms p {
+  max-width: none;
+  line-height: 1.6;
+}
+
+/* Forms remain native controls with their original labels and validation. */
+.crm-commerce-form,
+.crm-order-detail .commerce-form {
+  gap: 18px;
+  color: var(--ink);
+}
+
+.crm-commerce-form label,
+.crm-order-detail .commerce-form label {
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.crm-commerce-form input:not([type='checkbox']):not([type='radio']),
+.crm-commerce-form select,
+.crm-commerce-form textarea,
+.crm-order-detail .commerce-form input:not([type='checkbox']):not([type='radio']),
+.crm-order-detail .commerce-form select,
+.crm-order-detail .commerce-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.crm-commerce-form textarea,
+.crm-order-detail .commerce-form textarea {
+  min-height: 104px;
+}
+
+.crm-commerce-form input[type='checkbox'],
+.crm-order-detail .commerce-form input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--action);
+}
+
+.crm-commerce-form label:has(> input[type='checkbox']),
+.crm-order-detail .commerce-form label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+.crm-commerce-form .commerce-form-grid {
+  gap: 16px;
+}
+
+.crm-commerce-form .commerce-form-actions,
+.crm-order-detail .commerce-form-actions {
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+}
+
+.crm-commerce-form .commerce-form-actions small,
+.crm-order-detail .commerce-form-actions small {
+  max-width: 46ch;
+  line-height: 1.6;
+}
+
+.crm-agreement-form > details,
+.crm-order-detail > details {
+  min-width: 0;
+  padding: 4px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.crm-agreement-form > details > summary,
+.crm-order-detail > details > summary {
+  padding-block: 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.crm-agreement-form > details[open],
+.crm-order-detail > details[open] {
+  padding-bottom: 16px;
+}
+
+.crm-product-form .package-admin-terms {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* Order review keeps totals, status changes and journal visible and separate. */
+.crm-order-detail {
+  gap: 20px;
+}
+
+.crm-order-detail > .commerce-detail-heading {
+  align-items: center;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+}
+
+.crm-order-detail .commerce-detail-heading h3 {
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.crm-order-detail > .commerce-detail-facts {
+  gap: 10px;
+}
+
+.crm-order-detail > .commerce-detail-facts > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.crm-order-detail .commerce-detail-facts dd {
+  line-height: 1.5;
+}
+
+.crm-order-detail .commerce-detail-items {
+  padding-inline: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.crm-order-detail .commerce-detail-items li {
+  padding-block: 14px;
+  line-height: 1.6;
+}
+
+.crm-order-detail .commerce-detail-items li:last-child {
+  border-bottom: 0;
+}
+
+.crm-order-detail .commerce-detail-items li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.crm-order-detail .commerce-total strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.crm-order-detail .commerce-alert-note,
+.crm-commerce-form .commerce-alert-note {
+  border-radius: 0 8px 8px 0;
+  line-height: 1.7;
+}
+
+.crm-order-detail .commerce-actions {
+  gap: 8px;
+}
+
+.crm-order-detail .commerce-message {
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  background: var(--surface-raised);
+}
+
+.crm-order-detail .commerce-message header {
+  gap: 6px 10px;
+}
+
+.crm-customer-orders > ul {
+  display: grid;
+  gap: 8px;
+}
+
+.crm-customer-orders > ul > li {
+  border: 0;
+}
+
+.crm-customer-orders .commerce-customer-order {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.crm-customer-orders .commerce-customer-order:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.crm-commerce summary:focus-visible,
+.crm-commerce button:focus-visible,
+.crm-commerce-form summary:focus-visible,
+.crm-order-detail summary:focus-visible,
+.crm-customer-orders button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .crm-commerce .commerce-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .crm-commerce .commerce-metric {
+    padding: 15px;
+    border: 1px solid var(--line);
+  }
+
+  .crm-commerce .commerce-toolbar .commerce-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .crm-commerce .commerce-toolbar > select {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+
+  .crm-catalog .commerce-product > summary {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .crm-catalog .commerce-product-price {
+    font-size: 16px;
+  }
+
+  .crm-catalog .commerce-product-detail {
+    padding: 16px;
+  }
+
+  .crm-commerce-form .commerce-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .crm-catalog .commerce-product > summary {
+    flex-direction: column;
+  }
+
+  .crm-catalog .commerce-product-price {
+    max-width: 100%;
+    padding-left: 28px;
+    text-align: left;
+  }
+
+  .crm-commerce .commerce-heading > .commerce-actions,
+  .crm-order-detail .commerce-actions {
+    width: 100%;
+  }
+
+  .crm-commerce-form .commerce-form-actions > button,
+  .crm-order-detail .commerce-actions > button,
+  .crm-order-detail .commerce-form-actions > button {
+    flex: 1 1 160px;
+    white-space: normal;
+    height: auto;
+    min-height: 44px;
+  }
+
+  .crm-order-detail .commerce-detail-items li {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .crm-customer-orders .commerce-customer-order > span {
+    flex-wrap: wrap;
+  }
+}

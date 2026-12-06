@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { request } from './api'
 import type { Lead, Sale } from './crmTypes'
 import { demoLeads, demoProducts } from '@/demo/workspace'
+import { discountSavings, validDiscount } from './discounts'
 
 // SEKSJON: API-kontrakter. Behold navn/statusverdier i samsvar med backend/commerce_schemas.py.
 export type BillingInterval = 'one_time' | 'monthly' | 'yearly'
@@ -19,6 +20,9 @@ export type CatalogProduct = {
   price_includes_vat: boolean
   billing_interval: BillingInterval
   active: boolean
+  is_package?: boolean
+  maintenance_price_ore?: number
+  payment_terms?: number[]
   hub_bps: number
   seller_bps: number
   rule_version: number
@@ -26,10 +30,15 @@ export type CatalogProduct = {
 export type OrderItem = {
   product_id: string | null
   kind?: 'agreement'
+  component?: 'website' | 'maintenance'
   name: string
   sku: string
   quantity: number
   unit_price_ore: number
+  original_unit_price_ore?: number
+  discount_percent?: number
+  discount_ore?: number
+  discount_reason?: string
   line_total_ore: number
   billing_interval: BillingInterval
   price_includes_vat: boolean
@@ -43,6 +52,7 @@ export type OrderMessage = {
   created_at: string
 }
 export type Order = {
+  payment_months?: number
   id: string
   number: number | string
   lead_id: string
@@ -365,8 +375,14 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
             billing_interval: item.interval,
             price_includes_vat: body.price_includes_vat,
           }))
-      : makeDemoItems(body.items, store.catalog)
+      : makeDemoItems(body.items, store.catalog, Number(body.payment_months || 1))
     const totals = calculateTotals(items)
+    const paymentMonths = body.payment_months ?? 1
+    if (
+      ![1, 6, 12, 24].includes(paymentMonths) ||
+      (paymentMonths > 1 && totals.one_time < paymentMonths)
+    )
+      throw new Error('Delbetaling krever et engangsbeløp og 6, 12 eller 24 måneder.')
     const order: Order = {
       id: crypto.randomUUID(),
       number: store.orders.length + 1,
@@ -386,6 +402,7 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
       items,
       total_ore: Object.values(totals).reduce((a, b) => a + b, 0),
       totals,
+      payment_months: paymentMonths,
       note: body.note || '',
       due_at: body.due_at || null,
       created_at: stamp,
@@ -494,7 +511,10 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
     if (body.items && order.status !== 'draft')
       throw new Error('Bare produktlinjer i utkast kan endres.')
     if (body.items) {
-      const updatedItems = makeDemoItems(body.items, store.catalog)
+      const updatedItems = makeDemoItems(body.items, store.catalog, order.payment_months || 1)
+      const months = order.payment_months ?? 1
+      if (months > 1 && calculateTotals(updatedItems).one_time < months)
+        throw new Error('Delbetaling krever et engangsbeløp som kan fordeles på alle avdragene.')
       if (JSON.stringify(updatedItems) !== JSON.stringify(order.items)) {
         order.reviewed_at = null
         order.reviewed_by = null
@@ -512,13 +532,33 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
   return structuredClone(order)
 }
 function makeDemoItems(
-  items: { product_id: string; quantity: number }[],
+  items: {
+    product_id: string
+    quantity: number
+    discount_percent?: number
+    discount_reason?: string
+  }[],
   catalog: CatalogProduct[],
+  months = 1,
 ): OrderItem[] {
-  return items.map((item) => {
+  return items.flatMap((item): OrderItem[] => {
     const product = catalog.find((p) => p.id === item.product_id && p.active)
     if (!product) throw new Error('Produktet er ikke tilgjengelig.')
-    return {
+    const percent = item.discount_percent || 0
+    if (!validDiscount(percent) || (percent > 0 && !product.is_package))
+      throw new Error('Velg 5–99 % rabatt på en nettsidepakke.')
+    const savings = discountSavings(product.price_ore, percent)
+    if (product.price_ore - savings < 1)
+      throw new Error('Nettsideprisen etter rabatt må være minst ett øre.')
+    if (
+      product.is_package &&
+      (items.length !== 1 ||
+        item.quantity !== 1 ||
+        !(product.payment_terms || [1, 6, 12, 24]).includes(months))
+    )
+      throw new Error('Velg én pakke og en tilgjengelig betalingsmåte.')
+    const row: OrderItem = {
+      component: product.is_package ? 'website' : undefined,
       product_id: product.id,
       name: product.name,
       sku: product.sku,
@@ -528,6 +568,30 @@ function makeDemoItems(
       billing_interval: product.billing_interval,
       price_includes_vat: product.price_includes_vat,
     }
+    const rows: OrderItem[] =
+      product.is_package && product.maintenance_price_ore
+        ? [
+            row,
+            {
+              ...row,
+              component: 'maintenance',
+              name: `Vedlikehold – ${product.name}`,
+              unit_price_ore: product.maintenance_price_ore,
+              line_total_ore: product.maintenance_price_ore,
+              billing_interval: 'monthly',
+            },
+          ]
+        : [row]
+    if (percent)
+      Object.assign(row, {
+        original_unit_price_ore: product.price_ore,
+        discount_percent: percent,
+        discount_ore: savings,
+        discount_reason: (item.discount_reason || '').trim(),
+        unit_price_ore: product.price_ore - savings,
+        line_total_ore: product.price_ore - savings,
+      })
+    return rows
   })
 }
 // SEKSJON: Delte visningshjelpere. Engangsbeløp og abonnement skal ikke vises som én pris.

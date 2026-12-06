@@ -1,5 +1,23 @@
 import { expect, test, type Page } from '@playwright/test'
 
+test('signed-in header keeps every action reachable on narrow screens', async ({ page }) => {
+  await setup(page, 'seller')
+  await login(page, 'test-only-password')
+  for (const width of [304, 320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const label of ['Oppdater prosjekt', 'Vis informasjon', 'Logg ut', 'Åpne meny']) {
+      const button = page.getByRole('button', { name: label, exact: true })
+      await expect(button).toBeVisible()
+      const box = await button.boundingBox()
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+    }
+    await page.getByRole('button', { name: 'Åpne meny', exact: true }).click()
+    await expect(page.getByRole('navigation')).toBeVisible()
+    await page.getByRole('button', { name: 'Lukk navigasjon', exact: true }).click()
+  }
+})
+
 // Intercept only the dedicated e2e identity provider and local API.
 // Run the actual login, forms, downloads and Storage client without customer accounts.
 async function setup(page: Page, role = 'admin', metadata: Record<string, unknown> = {}) {

@@ -330,6 +330,14 @@ export function CallQueues({
     }
   }, [embedded, active, loading, lists, session, busy, canWork])
   const SessionContainer = embedded || sessionInline.current ? InlineSession : Dialog
+  // The customer view opens a session automatically; don't flash the queue directory
+  // while its lists and first contact are still being fetched. Errors retain recovery controls.
+  const preparingCustomer =
+    embedded &&
+    !session &&
+    !error &&
+    canWork &&
+    (loading || (!openedDefault.current && lists.length > 0) || busy)
   const shown = lists.filter((list) => filter === 'all' || list.category === filter)
   const memberName = (id: string | null) =>
     !id
@@ -354,7 +362,12 @@ export function CallQueues({
 
   return (
     <section className="cq-shell" aria-label="Ringekøer">
-      <div hidden={embedded && !!session}>
+      {preparingCustomer && (
+        <p role="status" className="cq-empty">
+          Henter neste kunde…
+        </p>
+      )}
+      <div hidden={embedded && (!!session || preparingCustomer)}>
         <header className="cq-toolbar">
           <div className="cq-filters" aria-label="Filtrer ringelister">
             {(['all', 'hot', 'cold', 'winback'] as const).map((value) => (

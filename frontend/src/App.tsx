@@ -885,7 +885,7 @@ export default function App() {
             </button>
           </div>
         )}
-        <main className="content">
+        <main className="content" data-view={view}>
           <div className="page-heading">
             <div>
               <h1>
@@ -1547,6 +1547,7 @@ export default function App() {
           if (!open) setSelected(null)
         }}
         title={selected?.company || 'Lead'}
+        wide
         description={`${selected?.contact || 'Ingen kontaktperson'} · ${selected?.city || project?.name || ''}`}
       >
         {selected && (

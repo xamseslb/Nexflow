@@ -17,6 +17,7 @@ import {
   type OrderStatus,
 } from '@/lib/commerce'
 import { CommerceError, CommerceLoading, OrderBadge, OrderTotals, localDateInput } from './shared'
+import { PaymentSummary } from './PaymentPlan'
 import { OrderConversation } from './OrderConversation'
 import { OrderForm } from './OrderForm'
 import { osloInputToIso } from '@/components/activity/dates'
@@ -68,7 +69,7 @@ export function OrderDetail({
   if (!order) return <CommerceLoading />
   if (editing)
     return (
-      <div className="commerce-detail">
+      <div className="commerce-detail crm-order-detail">
         <Button variant="ghost" onClick={() => setEditing(false)}>
           Tilbake til ordren
         </Button>
@@ -99,7 +100,7 @@ export function OrderDetail({
   const awaitingReview = order.review_required && !order.reviewed_at
   const awaitingSignature = order.review_required && next === 'customer_confirmed'
   return (
-    <div className="commerce-workspace commerce-detail">
+    <div className="commerce-workspace commerce-detail crm-order-detail">
       <div className="commerce-detail-heading">
         <div>
           <h3>{order.customer.company}</h3>
@@ -216,12 +217,25 @@ export function OrderDetail({
                 {billingLabels[item.billing_interval]} ·{' '}
                 {item.price_includes_vat ? 'inkl.' : 'ekskl.'} mva.
               </small>
+              {!!item.discount_percent && (
+                <small>
+                  Førpris {commerceMoney(item.original_unit_price_ore!)} · Rabatt{' '}
+                  {item.discount_percent} %: −{commerceMoney(item.discount_ore!)}
+                  {item.discount_reason ? ` · ${item.discount_reason}` : ''}
+                </small>
+              )}
             </div>
             <strong>{commerceMoney(item.line_total_ore)}</strong>
           </li>
         ))}
       </ul>
       <OrderTotals totals={order.totals} />
+      <PaymentSummary
+        packagePlan={order.items.some((item) => item.component === 'website')}
+        principal={order.totals.one_time}
+        months={order.payment_months ?? 1}
+        monthly={order.totals.monthly}
+      />
       {order.note && (
         <div>
           <h4>Internt notat</h4>

@@ -16,6 +16,8 @@ import {
   type Order,
 } from '@/lib/commerce'
 import { CommerceError, CommerceLoading, OrderTotals, localDateInput } from './shared'
+import { discountSavings, validDiscount } from '@/lib/discounts'
+import { DiscountPicker } from './DiscountPicker'
 
 export function OrderForm({
   projectId,
@@ -30,15 +32,23 @@ export function OrderForm({
   const [revision, setRevision] = useState(0)
   const catalog = useCommerce<CatalogProduct[]>(projectId, demo, '/catalog', revision)
   const [lines, setLines] = useState(
-    order?.items.map((item) => ({
-      product_id: item.product_id || '',
-      quantity: item.quantity,
-    })) || [{ product_id: '', quantity: 1 }],
+    order?.items
+      .filter((item) => item.component !== 'maintenance')
+      .map((item) => ({
+        product_id: item.product_id || '',
+        quantity: item.quantity,
+        discount_percent: item.discount_percent || 0,
+        discount_reason: item.discount_reason || '',
+      })) || [{ product_id: '', quantity: 1, discount_percent: 0, discount_reason: '' }],
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [idempotencyKey] = useState(() => crypto.randomUUID())
   const products = (catalog.data || []).filter((product) => product.active)
+  const packageOrder = !!order?.items.some((item) => item.component === 'website')
+  const hasPackage = lines.some((line) =>
+    products.some((p) => p.id === line.product_id && p.is_package),
+  )
   const mixedTaxBasis =
     new Set(
       lines.flatMap((line) => {
@@ -53,8 +63,22 @@ export function OrderForm({
         ? [
             {
               billing_interval: product.billing_interval,
-              line_total_ore: product.price_ore * line.quantity,
+              line_total_ore:
+                (product.price_ore -
+                  discountSavings(
+                    product.price_ore,
+                    validDiscount(line.discount_percent) ? line.discount_percent : 0,
+                  )) *
+                line.quantity,
             },
+            ...(product.is_package && product.maintenance_price_ore
+              ? [
+                  {
+                    billing_interval: 'monthly' as const,
+                    line_total_ore: product.maintenance_price_ore,
+                  },
+                ]
+              : []),
           ]
         : []
     }),
@@ -62,6 +86,10 @@ export function OrderForm({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
+    if (lines.some((line) => !validDiscount(line.discount_percent))) {
+      setError('Velg ingen rabatt eller en hel prosent fra 5 til 99.')
+      return
+    }
     if (mixedTaxBasis) {
       setError(
         'Velg produkter med samme avgiftsgrunnlag. Pris inkl. og ekskl. mva. kan ikke kombineres i én ordre.',
@@ -118,7 +146,7 @@ export function OrderForm({
       </div>
     )
   return (
-    <form className="commerce-form" onSubmit={save}>
+    <form className="commerce-form crm-commerce-form crm-order-form" onSubmit={save}>
       {order ? (
         <div className="commerce-alert-note">
           Kunde: {order.customer.company}. Når du lagrer utkastet, beregnes linjene med prisene i
@@ -150,44 +178,65 @@ export function OrderForm({
                 aria-label={`Produkt ${index + 1}`}
                 required
                 value={line.product_id}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const chosen = products.find((p) => p.id === e.target.value)
                   setLines((items) =>
-                    items.map((item, i) =>
-                      i === index ? { ...item, product_id: e.target.value } : item,
-                    ),
+                    chosen?.is_package
+                      ? [{ ...line, product_id: chosen.id, quantity: 1 }]
+                      : items.map((item, i) =>
+                          i === index
+                            ? {
+                                ...item,
+                                product_id: e.target.value,
+                                discount_percent: 0,
+                                discount_reason: '',
+                              }
+                            : item,
+                        ),
                   )
-                }
+                }}
               >
                 <option value="" disabled>
                   Velg produkt …
                 </option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name} · {commerceMoney(product.price_ore)} /{' '}
-                    {billingLabels[product.billing_interval].toLowerCase()}
-                  </option>
-                ))}
+                {products
+                  .filter(
+                    (product) =>
+                      !packageOrder ||
+                      (product.is_package &&
+                        (product.payment_terms || [1, 6, 12, 24]).includes(
+                          order?.payment_months || 1,
+                        )),
+                  )
+                  .map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.name} · {commerceMoney(product.price_ore)} /{' '}
+                      {billingLabels[product.billing_interval].toLowerCase()}
+                    </option>
+                  ))}
               </select>
             </label>
-            <label>
-              Antall
-              <input
-                aria-label={`Antall ${index + 1}`}
-                type="number"
-                min="1"
-                max="100"
-                step="1"
-                required
-                value={line.quantity}
-                onChange={(e) =>
-                  setLines((items) =>
-                    items.map((item, i) =>
-                      i === index ? { ...item, quantity: Number(e.target.value) } : item,
-                    ),
-                  )
-                }
-              />
-            </label>
+            {!hasPackage && (
+              <label>
+                Antall
+                <input
+                  aria-label={`Antall ${index + 1}`}
+                  type="number"
+                  min="1"
+                  max="100"
+                  step="1"
+                  required
+                  value={line.quantity}
+                  onChange={(e) =>
+                    setLines((items) =>
+                      items.map((item, i) =>
+                        i === index ? { ...item, quantity: Number(e.target.value) } : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -205,8 +254,13 @@ export function OrderForm({
         type="button"
         variant="outline"
         size="sm"
-        disabled={lines.length >= 50}
-        onClick={() => setLines((items) => [...items, { product_id: '', quantity: 1 }])}
+        disabled={hasPackage || lines.length >= 50}
+        onClick={() =>
+          setLines((items) => [
+            ...items,
+            { product_id: '', quantity: 1, discount_percent: 0, discount_reason: '' },
+          ])
+        }
       >
         <Plus />
         Legg til produkt
@@ -219,6 +273,30 @@ export function OrderForm({
       ) : (
         <OrderTotals totals={totals} />
       )}
+      {hasPackage &&
+        lines.map((line, index) => {
+          const product = products.find((p) => p.id === line.product_id && p.is_package)
+          return (
+            product && (
+              <DiscountPicker
+                key={line.product_id}
+                price={product.price_ore}
+                percent={line.discount_percent}
+                reason={line.discount_reason}
+                disabled={busy}
+                onChange={(percent, reason) =>
+                  setLines((items) =>
+                    items.map((item, i) =>
+                      i === index
+                        ? { ...item, discount_percent: percent, discount_reason: reason }
+                        : item,
+                    ),
+                  )
+                }
+              />
+            )
+          )
+        })}
       <p className="commerce-note">
         Beløp følger avgiftsgrunnlaget på hvert produkt. Måneds- og årsbeløp er løpende kostnader.
       </p>

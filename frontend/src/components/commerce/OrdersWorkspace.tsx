@@ -168,7 +168,7 @@ export function OrdersWorkspace(
       </section>
     )
   return (
-    <section className="commerce-workspace" aria-label="Ordrearbeidsflate">
+    <section className="commerce-workspace crm-commerce crm-orders" aria-label="Ordrearbeidsflate">
       <div className="commerce-heading">
         <div>
           <h2>{['leader', 'admin'].includes(role) ? 'Prosjektets avtaler' : 'Mine avtaler'}</h2>
