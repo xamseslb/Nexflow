@@ -57,6 +57,12 @@ def request_digest(body):
     # Preserve idempotency keys created before optional installment terms existed.
     if data.get("payment_months") == 1:
         data.pop("payment_months")
+    # Optional discount fields must not invalidate retries of pre-discount orders.
+    for item in data.get("items", []):
+        if item.get("discount_percent") == 0:
+            item.pop("discount_percent")
+        if item.get("discount_reason") == "":
+            item.pop("discount_reason")
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
@@ -178,6 +184,8 @@ def snapshot_items(db, project_id, requested, payment_months=1):
     rows = []
     for item in requested:
         product = products[item.product_id]
+        if item.discount_percent and not product.is_package:
+            raise HTTPException(422, "Rabatt gjelder nettsidepakker, ikke løpende abonnement")
         if product.is_package:
             if len(requested) != 1 or item.quantity != 1:
                 raise HTTPException(422, "Velg én nettsidepakke per bestilling")
@@ -201,6 +209,7 @@ def snapshot_items(db, project_id, requested, payment_months=1):
         if product.is_package:
             rows[-1]["component"] = "website"
             rows[-1]["payment_terms"] = product.payment_terms
+            website = rows[-1]
             if product.maintenance_price_ore:
                 rows.append(
                     {
@@ -211,6 +220,20 @@ def snapshot_items(db, project_id, requested, payment_months=1):
                         "line_total_ore": product.maintenance_price_ore,
                         "billing_interval": "monthly",
                     }
+                )
+            if item.discount_percent:
+                # Round savings once to nearest øre using integer arithmetic. Maintenance
+                # was copied above and stays at its full catalog price, never discounted.
+                savings = (product.price_ore * item.discount_percent + 50) // 100
+                if product.price_ore - savings < 1:
+                    raise HTTPException(422, "Nettsideprisen etter rabatt må være minst ett øre")
+                website.update(
+                    original_unit_price_ore=product.price_ore,
+                    discount_percent=item.discount_percent,
+                    discount_ore=savings,
+                    discount_reason=item.discount_reason.strip(),
+                    unit_price_ore=product.price_ore - savings,
+                    line_total_ore=product.price_ore - savings,
                 )
     return rows
 

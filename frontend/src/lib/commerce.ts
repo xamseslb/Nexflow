@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { request } from './api'
 import type { Lead, Sale } from './crmTypes'
 import { demoLeads, demoProducts } from '@/demo/workspace'
+import { discountSavings, validDiscount } from './discounts'
 
 // SEKSJON: API-kontrakter. Behold navn/statusverdier i samsvar med backend/commerce_schemas.py.
 export type BillingInterval = 'one_time' | 'monthly' | 'yearly'
@@ -34,6 +35,10 @@ export type OrderItem = {
   sku: string
   quantity: number
   unit_price_ore: number
+  original_unit_price_ore?: number
+  discount_percent?: number
+  discount_ore?: number
+  discount_reason?: string
   line_total_ore: number
   billing_interval: BillingInterval
   price_includes_vat: boolean
@@ -527,13 +532,24 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
   return structuredClone(order)
 }
 function makeDemoItems(
-  items: { product_id: string; quantity: number }[],
+  items: {
+    product_id: string
+    quantity: number
+    discount_percent?: number
+    discount_reason?: string
+  }[],
   catalog: CatalogProduct[],
   months = 1,
 ): OrderItem[] {
   return items.flatMap((item): OrderItem[] => {
     const product = catalog.find((p) => p.id === item.product_id && p.active)
     if (!product) throw new Error('Produktet er ikke tilgjengelig.')
+    const percent = item.discount_percent || 0
+    if (!validDiscount(percent) || (percent > 0 && !product.is_package))
+      throw new Error('Velg 5–99 % rabatt på en nettsidepakke.')
+    const savings = discountSavings(product.price_ore, percent)
+    if (product.price_ore - savings < 1)
+      throw new Error('Nettsideprisen etter rabatt må være minst ett øre.')
     if (
       product.is_package &&
       (items.length !== 1 ||
@@ -552,19 +568,30 @@ function makeDemoItems(
       billing_interval: product.billing_interval,
       price_includes_vat: product.price_includes_vat,
     }
-    return product.is_package && product.maintenance_price_ore
-      ? [
-          row,
-          {
-            ...row,
-            component: 'maintenance',
-            name: `Vedlikehold – ${product.name}`,
-            unit_price_ore: product.maintenance_price_ore,
-            line_total_ore: product.maintenance_price_ore,
-            billing_interval: 'monthly',
-          },
-        ]
-      : [row]
+    const rows: OrderItem[] =
+      product.is_package && product.maintenance_price_ore
+        ? [
+            row,
+            {
+              ...row,
+              component: 'maintenance',
+              name: `Vedlikehold – ${product.name}`,
+              unit_price_ore: product.maintenance_price_ore,
+              line_total_ore: product.maintenance_price_ore,
+              billing_interval: 'monthly',
+            },
+          ]
+        : [row]
+    if (percent)
+      Object.assign(row, {
+        original_unit_price_ore: product.price_ore,
+        discount_percent: percent,
+        discount_ore: savings,
+        discount_reason: (item.discount_reason || '').trim(),
+        unit_price_ore: product.price_ore - savings,
+        line_total_ore: product.price_ore - savings,
+      })
+    return rows
   })
 }
 // SEKSJON: Delte visningshjelpere. Engangsbeløp og abonnement skal ikke vises som én pris.

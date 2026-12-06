@@ -14,6 +14,8 @@ import { CommerceError, CommerceLoading } from './shared'
 import './commerce.css'
 import { PaymentChoices, PaymentSummary } from './PaymentPlan'
 import type { PaymentMonths } from '@/lib/installments'
+import { discountSavings, validDiscount } from '@/lib/discounts'
+import { DiscountPicker } from './DiscountPicker'
 
 export function ServiceCalculator({
   projectId,
@@ -34,12 +36,22 @@ export function ServiceCalculator({
   const [query, setQuery] = useState('')
   const [note, setNote] = useState('')
   const [paymentMonths, setPaymentMonths] = useState<PaymentMonths>(1)
+  const [discount, setDiscount] = useState(0)
+  const [discountReason, setDiscountReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const key = useRef(crypto.randomUUID())
   const lock = useRef(false)
   const products = (catalog.data || []).filter((p) => p.active && p.is_package)
   const selected = products.find((p) => p.id === selectedId)
+  const validPrice =
+    validDiscount(discount) &&
+    !!selected &&
+    selected.price_ore - discountSavings(selected.price_ore, discount) >= paymentMonths
+  const principal = selected
+    ? selected.price_ore -
+      discountSavings(selected.price_ore, validDiscount(discount) ? discount : 0)
+    : 0
   function selectPackage(id: string) {
     setSelectedId(id)
     setPaymentMonths(1)
@@ -47,7 +59,7 @@ export function ServiceCalculator({
   }
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (lock.current || !customer || !selected) return
+    if (lock.current || !customer || !selected || !validPrice) return
     lock.current = true
     setBusy(true)
     setError('')
@@ -61,7 +73,14 @@ export function ServiceCalculator({
           body: JSON.stringify({
             lead_id: customer,
             idempotency_key: key.current,
-            items: [{ product_id: selected.id, quantity: 1 }],
+            items: [
+              {
+                product_id: selected.id,
+                quantity: 1,
+                discount_percent: discount,
+                discount_reason: discount ? discountReason : '',
+              },
+            ],
             note,
             due_at: null,
             payment_months: paymentMonths,
@@ -175,8 +194,19 @@ export function ServiceCalculator({
               <p>Velg en nettsidepakke.</p>
             ) : (
               <>
+                <DiscountPicker
+                  price={selected.price_ore}
+                  percent={discount}
+                  reason={discountReason}
+                  disabled={busy}
+                  onChange={(percent, reason) => {
+                    setDiscount(percent)
+                    setDiscountReason(reason)
+                    key.current = crypto.randomUUID()
+                  }}
+                />
                 <PaymentChoices
-                  principal={selected.price_ore}
+                  principal={principal}
                   monthly={selected.maintenance_price_ore || 0}
                   terms={selected.payment_terms}
                   value={paymentMonths}
@@ -187,7 +217,7 @@ export function ServiceCalculator({
                   }}
                 />
                 <PaymentSummary
-                  principal={selected.price_ore}
+                  principal={principal}
                   months={paymentMonths}
                   monthly={selected.maintenance_price_ore || 0}
                   packagePlan
@@ -214,12 +244,13 @@ export function ServiceCalculator({
             />
           </label>
           {error && <CommerceError message={error} />}
-          <Button disabled={busy || !customer || !selected}>
+          <Button disabled={busy || !customer || !selected || !validPrice}>
             {busy ? 'Lagrer …' : 'Lagre bestillingsutkast'}
           </Button>
           <p className="commerce-note">
-            Prisene styres av lederen. Utkastet er ikke en bekreftet bestilling. Ved lagring brukes
-            gjeldende katalogpriser; kontroller det lagrede utkastet.
+            Grunnprisene styres av lederen. Rabatten gjelder denne bestillingen. Utkastet er ikke en
+            bekreftet bestilling. Ved lagring brukes gjeldende katalogpriser og valgt rabatt;
+            kontroller det lagrede utkastet.
           </p>
         </>
       )}

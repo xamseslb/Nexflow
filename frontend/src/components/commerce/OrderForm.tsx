@@ -16,6 +16,8 @@ import {
   type Order,
 } from '@/lib/commerce'
 import { CommerceError, CommerceLoading, OrderTotals, localDateInput } from './shared'
+import { discountSavings, validDiscount } from '@/lib/discounts'
+import { DiscountPicker } from './DiscountPicker'
 
 export function OrderForm({
   projectId,
@@ -35,7 +37,9 @@ export function OrderForm({
       .map((item) => ({
         product_id: item.product_id || '',
         quantity: item.quantity,
-      })) || [{ product_id: '', quantity: 1 }],
+        discount_percent: item.discount_percent || 0,
+        discount_reason: item.discount_reason || '',
+      })) || [{ product_id: '', quantity: 1, discount_percent: 0, discount_reason: '' }],
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -59,7 +63,13 @@ export function OrderForm({
         ? [
             {
               billing_interval: product.billing_interval,
-              line_total_ore: product.price_ore * line.quantity,
+              line_total_ore:
+                (product.price_ore -
+                  discountSavings(
+                    product.price_ore,
+                    validDiscount(line.discount_percent) ? line.discount_percent : 0,
+                  )) *
+                line.quantity,
             },
             ...(product.is_package && product.maintenance_price_ore
               ? [
@@ -76,6 +86,10 @@ export function OrderForm({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
+    if (lines.some((line) => !validDiscount(line.discount_percent))) {
+      setError('Velg ingen rabatt eller en hel prosent fra 5 til 99.')
+      return
+    }
     if (mixedTaxBasis) {
       setError(
         'Velg produkter med samme avgiftsgrunnlag. Pris inkl. og ekskl. mva. kan ikke kombineres i én ordre.',
@@ -168,9 +182,16 @@ export function OrderForm({
                   const chosen = products.find((p) => p.id === e.target.value)
                   setLines((items) =>
                     chosen?.is_package
-                      ? [{ product_id: chosen.id, quantity: 1 }]
+                      ? [{ ...line, product_id: chosen.id, quantity: 1 }]
                       : items.map((item, i) =>
-                          i === index ? { ...item, product_id: e.target.value } : item,
+                          i === index
+                            ? {
+                                ...item,
+                                product_id: e.target.value,
+                                discount_percent: 0,
+                                discount_reason: '',
+                              }
+                            : item,
                         ),
                   )
                 }}
@@ -234,7 +255,12 @@ export function OrderForm({
         variant="outline"
         size="sm"
         disabled={hasPackage || lines.length >= 50}
-        onClick={() => setLines((items) => [...items, { product_id: '', quantity: 1 }])}
+        onClick={() =>
+          setLines((items) => [
+            ...items,
+            { product_id: '', quantity: 1, discount_percent: 0, discount_reason: '' },
+          ])
+        }
       >
         <Plus />
         Legg til produkt
@@ -247,6 +273,30 @@ export function OrderForm({
       ) : (
         <OrderTotals totals={totals} />
       )}
+      {hasPackage &&
+        lines.map((line, index) => {
+          const product = products.find((p) => p.id === line.product_id && p.is_package)
+          return (
+            product && (
+              <DiscountPicker
+                key={line.product_id}
+                price={product.price_ore}
+                percent={line.discount_percent}
+                reason={line.discount_reason}
+                disabled={busy}
+                onChange={(percent, reason) =>
+                  setLines((items) =>
+                    items.map((item, i) =>
+                      i === index
+                        ? { ...item, discount_percent: percent, discount_reason: reason }
+                        : item,
+                    ),
+                  )
+                }
+              />
+            )
+          )
+        })}
       <p className="commerce-note">
         Beløp følger avgiftsgrunnlaget på hvert produkt. Måneds- og årsbeløp er løpende kostnader.
       </p>

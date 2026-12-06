@@ -217,6 +217,13 @@ export function OrderDetail({
                 {billingLabels[item.billing_interval]} ·{' '}
                 {item.price_includes_vat ? 'inkl.' : 'ekskl.'} mva.
               </small>
+              {!!item.discount_percent && (
+                <small>
+                  Førpris {commerceMoney(item.original_unit_price_ore!)} · Rabatt{' '}
+                  {item.discount_percent} %: −{commerceMoney(item.discount_ore!)}
+                  {item.discount_reason ? ` · ${item.discount_reason}` : ''}
+                </small>
+              )}
             </div>
             <strong>{commerceMoney(item.line_total_ore)}</strong>
           </li>

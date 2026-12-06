@@ -75,6 +75,15 @@ class CatalogPatch(Input):
 class OrderItemInput(Input):
     product_id: UUID
     quantity: int = Field(default=1, ge=1, le=100, strict=True)
+    discount_percent: int = Field(default=0, ge=0, le=99, strict=True)
+    discount_reason: str = Field(default="", max_length=300)
+
+    @field_validator("discount_percent")
+    @classmethod
+    def valid_discount(cls, value):
+        if 0 < value < 5:
+            raise ValueError("Velg ingen rabatt eller en hel prosent fra 5 til 99")
+        return value
 
 
 class PaymentInput(Input):

@@ -30,6 +30,12 @@ Migrasjon **0021** utvider katalogen med `is_package`, `maintenance_price_ore` o
 
 **Enkelttjeneste** i admin bevarer støtte for eksisterende tjenester og års-/månedsabonnement. Disse vises fortsatt i katalogen og historiske ordre, men selgerens nye pakkevelger viser bare nettsidepakker.
 
+### Rabatt på nettsidepakker
+
+Selgeren kan velge ingen rabatt, et hurtigvalg eller en hel prosent fra 5 til 99 på nettsiden. Valgfri kampanje/årsak lagres sammen med rabatten. Fast vedlikehold og andre abonnementer rabatteres ikke. Førpris, spart beløp, ny nettsidepris og alle betalingsvalg vises før lagring. Eksempel: 30 000 kr med 10 % rabatt gir 27 000 kr, eller 2 250 kr i 12 avdrag pluss 499 kr vedlikehold = 2 749 kr/mnd.
+
+API-et godtar bare prosent og årsak fra klienten, og beregner prisene fra katalogen. Rabatten rundes én gang til nærmeste øre, med halve øre oppover. Ordrelinjens eksisterende JSON-felt lagrer `original_unit_price_ore`, `discount_percent`, `discount_ore` og `discount_reason`; ingen databasemigrasjon kreves. Lagrede ordre bevarer prisgrunnlaget. Endres et utkast, brukes dagens katalogpris og valgt rabatt, og eksisterende lederkontroll nullstilles. Eldre ordre og idempotensnøkler uten rabatt er fortsatt gyldige. Publiser backend før frontend.
+
 Migrasjon **0020** lagrer `orders.payment_months`; tidligere ordre får verdien 1. Betalingsperioden fryses ved opprettelse. API og database avviser delbetaling uten et positivt engangsbeløp som gir minst ett øre per avdrag. Prislinjene beholder katalogprisen fra opprettelsen. Endres linjene i et redigerbart utkast, beregnes avdragene fra den nye summen og eksisterende lederkontroll nullstilles som før.
 
 `frontend/src/lib/installments.ts` beregner i hele øre: de første avdragene rundes ned, og restbeløpet legges til siste avdrag. Dermed summerer avdragene alltid til nøyaktig totalpris. Valget og betalingsoversikten vises igjen ved åpning av utkastet. Dette oppretter ikke fakturaer, betalingskrav eller en bekreftet kundeavtale. Publiser migrasjon og backend før frontend.
