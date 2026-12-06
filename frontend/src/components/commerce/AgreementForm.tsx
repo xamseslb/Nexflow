@@ -66,7 +66,7 @@ export function AgreementForm({
     }
   }
   return (
-    <form className="commerce-form" onSubmit={save}>
+    <form className="commerce-form crm-commerce-form crm-agreement-form" onSubmit={save}>
       <label>
         Kunde
         <select

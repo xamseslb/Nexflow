@@ -146,7 +146,7 @@ export function OrderForm({
       </div>
     )
   return (
-    <form className="commerce-form" onSubmit={save}>
+    <form className="commerce-form crm-commerce-form crm-order-form" onSubmit={save}>
       {order ? (
         <div className="commerce-alert-note">
           Kunde: {order.customer.company}. Når du lagrer utkastet, beregnes linjene med prisene i

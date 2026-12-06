@@ -885,7 +885,7 @@ export default function App() {
             </button>
           </div>
         )}
-        <main className="content">
+        <main className="content" data-view={view}>
           <div className="page-heading">
             <div>
               <h1>

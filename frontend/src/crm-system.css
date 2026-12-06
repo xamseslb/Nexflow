@@ -1,0 +1,267 @@
+/* Shared presentation layer. Domain components retain their existing behavior,
+   permissions and breakpoints; workspace-specific styling is scoped below. */
+.app-shell .page-heading {
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.app-shell .page-heading h1 {
+  font-size: clamp(25px, 2.4vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+.app-shell .page-heading p {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+.app-shell .heading-actions {
+  gap: 10px;
+}
+.app-shell .project-picker {
+  border-radius: 10px;
+}
+.crm-button {
+  border-radius: 9px;
+  font-weight: 550;
+}
+.crm-dialog {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.crm-dialog > h2 {
+  letter-spacing: -0.025em;
+}
+.crm-dialog .form-stack {
+  gap: 18px;
+}
+.crm-dialog :is(input, select, textarea) {
+  border-radius: 9px;
+}
+.app-shell .content :is(input, select, textarea) {
+  accent-color: var(--action);
+}
+.app-shell .content input[type='number'] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Settings use the same bounded cards as the customer workspaces. */
+.content .settings-workspace {
+  max-width: 1280px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 20px;
+}
+.settings-workspace .settings-section {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.settings-workspace .settings-section header {
+  margin-bottom: 22px;
+}
+.settings-workspace .settings-section h2 {
+  font-size: 16px;
+  letter-spacing: -0.015em;
+}
+.settings-workspace .settings-section p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.settings-workspace .theme-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.settings-workspace .theme-option {
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+}
+.settings-workspace .connection-list > div {
+  gap: 16px;
+  padding: 15px 0;
+  font-size: 13px;
+}
+.settings-workspace .connection-list dd {
+  text-align: right;
+}
+.settings-workspace .settings-actions {
+  grid-column: 1 / -1;
+  gap: 20px;
+}
+.settings-workspace .settings-actions > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Project setup keeps administrative controls grouped with their project. */
+.content[data-view='projects'] .project-grid {
+  gap: 20px;
+}
+.content[data-view='projects'] .project-card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.content[data-view='projects'] .project-card h2 {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+.content[data-view='projects'] .project-card > p {
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+.content[data-view='projects'] .project-meta {
+  padding: 14px 0;
+  font-size: 12px;
+}
+.content[data-view='projects'] .report-panel {
+  margin-top: 24px;
+  border-radius: 14px;
+}
+.content[data-view='projects'] .access-members {
+  gap: 12px;
+}
+
+/* Discovery and map retain their independent filters and navigation modes. */
+.content .discovery-summary {
+  gap: 14px;
+  border: 0;
+  background: transparent;
+}
+.content .discovery-summary > div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.content .discovery-summary strong {
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.content .discovery-layout {
+  gap: 20px;
+  align-items: start;
+}
+.content .discovery-layout > .panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.content .discovery-workspace :is(input, select) {
+  border-radius: 9px;
+}
+.content .discovery-workspace h2 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.content .geo-toolbar {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  gap: 12px;
+}
+.content .geo-toolbar :is(select, .geo-search) {
+  border-radius: 8px;
+}
+.content .geo-split {
+  border-radius: 14px;
+}
+.content .geo-customers header {
+  font-size: 12px;
+  font-weight: 600;
+}
+.content .geo-customers > button {
+  padding: 16px 18px;
+}
+.content .geo-customers strong {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.content .geo-customers small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.content .visit-plan,
+.content .visit-planner {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  background: var(--surface);
+}
+.content .visit-heading {
+  margin-bottom: 18px;
+}
+.content .visit-heading h2 {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.content .visit-candidates {
+  border-radius: 10px;
+}
+.content .visit-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (min-width: 1121px) {
+  .app-shell .content {
+    padding-top: 30px;
+  }
+  .app-shell .console-nav {
+    gap: 4px;
+  }
+  .app-shell .console-nav button {
+    border-radius: 9px;
+  }
+}
+@media (max-width: 900px) {
+  .content .settings-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .app-shell .page-heading {
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+  }
+  .app-shell .heading-actions {
+    gap: 8px;
+  }
+  .settings-workspace .settings-section {
+    padding: 18px;
+  }
+  .settings-workspace .connection-list > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .settings-workspace .connection-list dd {
+    text-align: left;
+  }
+  .content[data-view='projects'] .project-card {
+    padding: 20px;
+  }
+  .content .geo-toolbar {
+    padding: 12px;
+  }
+  .content .geo-search {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .content .visit-plan,
+  .content .visit-planner {
+    padding: 16px;
+  }
+}

@@ -25,7 +25,7 @@ export function Dialog({
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-slate-950/35 backdrop-blur-sm" />
         <DialogPrimitive.Content
           aria-label={title}
-          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] ${wide ? 'max-w-[720px]' : 'max-w-lg'} -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-2xl bg-white p-6 shadow-xl`}
+          className={`crm-dialog fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] ${wide ? 'max-w-[720px]' : 'max-w-lg'} -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-2xl bg-white p-6 shadow-xl`}
         >
           <DialogPrimitive.Title className="pr-8 text-xl font-semibold">
             {title}

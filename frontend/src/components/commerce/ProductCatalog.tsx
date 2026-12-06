@@ -41,7 +41,10 @@ export function ProductCatalog({
   )
 
   return (
-    <section className="commerce-workspace" aria-label="Tjenester og priser">
+    <section
+      className="commerce-workspace crm-commerce crm-catalog"
+      aria-label="Tjenester og priser"
+    >
       <div className="commerce-heading">
         <div>
           <h2>Tjenester og priser</h2>
@@ -265,7 +268,7 @@ function ProductForm({
     }
   }
   return (
-    <form className="commerce-form" onSubmit={save}>
+    <form className="commerce-form crm-commerce-form crm-product-form" onSubmit={save}>
       <label>
         Type
         <select

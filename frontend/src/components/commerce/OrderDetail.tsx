@@ -69,7 +69,7 @@ export function OrderDetail({
   if (!order) return <CommerceLoading />
   if (editing)
     return (
-      <div className="commerce-detail">
+      <div className="commerce-detail crm-order-detail">
         <Button variant="ghost" onClick={() => setEditing(false)}>
           Tilbake til ordren
         </Button>
@@ -100,7 +100,7 @@ export function OrderDetail({
   const awaitingReview = order.review_required && !order.reviewed_at
   const awaitingSignature = order.review_required && next === 'customer_confirmed'
   return (
-    <div className="commerce-workspace commerce-detail">
+    <div className="commerce-workspace commerce-detail crm-order-detail">
       <div className="commerce-detail-heading">
         <div>
           <h3>{order.customer.company}</h3>

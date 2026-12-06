@@ -68,7 +68,10 @@ function CustomerOrderList({
       </section>
     )
   return (
-    <section className="commerce-workspace commerce-customer-orders" aria-label="Kundens ordre">
+    <section
+      className="commerce-workspace commerce-customer-orders crm-customer-orders"
+      aria-label="Kundens ordre"
+    >
       <h3>
         <ClipboardList size={16} />
         Inngåtte avtaler {result.data && <small>{result.data.total}</small>}
