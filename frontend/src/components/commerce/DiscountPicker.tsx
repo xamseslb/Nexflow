@@ -6,23 +6,29 @@ export function DiscountPicker({
   percent,
   reason,
   disabled,
+  compact = false,
   onChange,
 }: {
   price: number
   percent: number
   reason: string
   disabled: boolean
+  compact?: boolean
   onChange: (percent: number, reason: string) => void
 }) {
   const valid = validDiscount(percent)
   const savings = valid ? discountSavings(price, percent) : 0
   return (
-    <section className="package-discount" aria-label="Rabatt på nettsiden">
+    <section
+      className={`package-discount ${compact ? 'discount-compact' : ''}`}
+      aria-label="Rabatt på nettsiden"
+    >
       <div>
         <h3>Rabatt på nettsiden</h3>
         <p>
-          Velg en rabatt. Alle betalingsmåter regnes om automatisk. Fast vedlikehold beholder prisen
-          sin.
+          {compact
+            ? 'Valgfritt. Gjelder nettsiden, ikke vedlikehold.'
+            : 'Velg en rabatt. Alle betalingsmåter regnes om automatisk. Fast vedlikehold beholder prisen sin.'}
         </p>
       </div>
       <div className="discount-presets" role="group" aria-label="Hurtigvalg for rabatt">
@@ -68,6 +74,13 @@ export function DiscountPicker({
       </div>
       {!valid ? (
         <p role="alert">Velg ingen rabatt eller en hel prosent fra 5 til 99.</p>
+      ) : compact ? (
+        percent > 0 && (
+          <p className="discount-saving">
+            Kunden sparer <strong>{commerceMoney(savings)}</strong> · Ny nettsidepris{' '}
+            <strong>{commerceMoney(price - savings)}</strong>
+          </p>
+        )
       ) : (
         <dl className="discount-totals">
           <div>

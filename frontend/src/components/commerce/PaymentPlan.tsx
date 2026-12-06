@@ -7,6 +7,7 @@ export function PaymentChoices({
   terms = paymentTerms,
   value,
   disabled,
+  compact = false,
   onChange,
 }: {
   principal: number
@@ -14,6 +15,7 @@ export function PaymentChoices({
   terms?: readonly number[]
   value: PaymentMonths
   disabled: boolean
+  compact?: boolean
   onChange: (value: PaymentMonths) => void
 }) {
   if (principal <= 0)
@@ -21,9 +23,13 @@ export function PaymentChoices({
       <p className="commerce-note">Delbetaling gjelder engangsbeløp. Abonnement betales løpende.</p>
     )
   return (
-    <fieldset className="payment-choices">
+    <fieldset className={`payment-choices ${compact ? 'payment-compact' : ''}`}>
       <legend>Velg betalingsmåte</legend>
-      <p>Samme kjøpesum ved alle valg. Ingen renter eller gebyrer. Vedlikehold betales månedlig.</p>
+      <p>
+        {compact
+          ? 'Ingen renter eller gebyrer. Månedspris inkluderer vedlikehold.'
+          : 'Samme kjøpesum ved alle valg. Ingen renter eller gebyrer. Vedlikehold betales månedlig.'}
+      </p>
       <div className="payment-options">
         {paymentTerms
           .filter((term) => terms.includes(term))
@@ -44,7 +50,7 @@ export function PaymentChoices({
                   {commerceMoney(plan.regular + (months > 1 ? monthly : 0))}
                   {months > 1 ? ' / mnd.' : ''}
                 </span>
-                {monthly > 0 && (
+                {monthly > 0 && (!compact || months === 1) && (
                   <small>
                     {months === 1
                       ? `+ ${commerceMoney(monthly)} / mnd. vedlikehold`
