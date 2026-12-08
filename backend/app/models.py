@@ -175,6 +175,8 @@ class Call(Record, Scoped, Base):
     outcome: Mapped[str | None] = mapped_column(String(20))
     note: Mapped[str] = mapped_column(Text, default="")
     decline_reason: Mapped[str | None] = mapped_column(String(30))
+    # Explicitly measured by the seller's timer; null means no measurement.
+    talk_seconds: Mapped[int | None] = mapped_column(Integer)
     authorization: Mapped[dict] = mapped_column(JSONB)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     callback_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -366,3 +368,28 @@ class DiscoveryRecord(Record, Scoped, Base):
     reason: Mapped[str] = mapped_column(String(200))
     lead_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
     source_url: Mapped[str] = mapped_column(Text)
+
+
+class TeamMeeting(Record, Scoped, Base):
+    """Internal project meeting, deliberately unrelated to customer bookings."""
+
+    __tablename__ = "team_meetings"
+    __table_args__ = scope_constraints(
+        UniqueConstraint("project_id", "created_by", "idempotency_key"),
+        ForeignKeyConstraint(
+            ["project_id", "created_by"], ["hub.memberships.project_id", "hub.memberships.user_id"]
+        ),
+        CheckConstraint("ends_at > starts_at"),
+        CheckConstraint("status IN ('planned','cancelled')"),
+        CheckConstraint("version >= 1"),
+    )
+    title: Mapped[str] = mapped_column(String(160))
+    note: Mapped[str] = mapped_column(String(4000), default="")
+    location: Mapped[str] = mapped_column(String(300), default="")
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(12), default="planned")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_by: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
+    idempotency_key: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
+    initial_request: Mapped[dict] = mapped_column(JSONB)

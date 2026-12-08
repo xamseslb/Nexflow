@@ -43,7 +43,11 @@ export function FollowUps({
   demoTasks,
   setDemoTasks,
   manager = false,
+  refreshVersion = 0,
+  onChanged,
 }: {
+  refreshVersion?: number
+  onChanged?: () => void
   demoTasks: FollowUpTask[]
   setDemoTasks: Dispatch<SetStateAction<FollowUpTask[]>>
   manager?: boolean
@@ -93,7 +97,7 @@ export function FollowUps({
     return () => {
       cancelled = true
     }
-  }, [root, demo, status, overdue, offset, version, demoTasks])
+  }, [root, demo, status, overdue, offset, version, demoTasks, refreshVersion])
   useEffect(() => {
     if (!manager) {
       setTeam([])
@@ -128,6 +132,7 @@ export function FollowUps({
           body: JSON.stringify({ assignee_id: assignee }),
         })
       setVersion((v) => v + 1)
+      onChanged?.()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Kunne ikke tildele oppgaven')
     } finally {
@@ -171,6 +176,7 @@ export function FollowUps({
       setOffset(0)
       setOverdue(false)
       setVersion((v) => v + 1)
+      onChanged?.()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Kunne ikke opprette oppgaven')
     } finally {
@@ -207,6 +213,7 @@ export function FollowUps({
           body: JSON.stringify({ status: next }),
         })
       setVersion((v) => v + 1)
+      onChanged?.()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Kunne ikke oppdatere oppgaven')
     } finally {

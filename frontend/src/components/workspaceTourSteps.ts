@@ -45,7 +45,7 @@ const pages: Record<string, Step[]> = {
     step(
       '.activity-measurements',
       'Se hva tallene bygger på',
-      'Samtaletid og arbeidstid trenger en tilkoblet tjeneste. Frem til da står de som utilgjengelige. Rådene kommer fra CRM-registreringer.',
+      'Samtaletid måles med manuell start/stopp. Tallene viser også hvor mange samtaler som er målt. Automatisk telefoni og arbeidstid krever en tilkoblet tjeneste.',
     ),
   ],
   map: [
@@ -286,7 +286,19 @@ const pages: Record<string, Step[]> = {
       'Knappen på prosjektkortet åpner ringelisten i det valgte prosjektet. Din rolle vises på kortet.',
     ),
   ],
+  'team-meetings': [
+    step(
+      '[aria-label="Interne teammøter"]',
+      'Interne møter',
+      'Her ser du prosjektets interne teammøter. Lederen kan opprette, flytte og avlyse møter. Kundemøter finner du under Oppfølging.',
+    ),
+  ],
   tasks: [
+    step(
+      '[aria-label="Kalender"]',
+      'Dagens og kommende oppfølginger',
+      'Kalenderen samler oppringinger, oppgaver og kundemøter. Velg en dato for å åpne dagens liste, og åpne en oppgave for å endre tidspunktet.',
+    ),
     step(
       '.task-filters',
       'Finn oppgavene som haster',
@@ -357,6 +369,8 @@ const introductions: Record<string, string> = {
     'Her følger du salgene i prosjektet fra registrering til godkjenning. Hver rad viser kunden, salgsverdien og provisjonen.',
   projects:
     'Prosjektkortene viser hvilke arbeidsområder du har tilgang til. Hvert prosjekt har egne kunder, salgsdata og rettigheter.',
+  'team-meetings':
+    'Interne møter for prosjektets medarbeidere. Kundemøter er samlet under Oppfølging.',
   tasks:
     'Bruk oppfølgingskøen for avtaler som trenger en ansvarlig og en frist, for eksempel å sende tilbud etter en samtale.',
   reports:

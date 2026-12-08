@@ -34,8 +34,8 @@ test('all workspace pages remain usable across navigation', async ({ page }, tes
     if (message.type() === 'error') reactErrors.push(message.text())
   })
   for (const name of [
-    'Møter',
-    'Salgsarkiv',
+    'Teammøter',
+    'Avtaler',
     'Prosjekter',
     'Ringeliste',
     'Ringekøer',

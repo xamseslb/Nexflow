@@ -1,9 +1,8 @@
+import { goToWorkspace } from './workspace-navigation'
 import { expect, test, type Page } from '@playwright/test'
 
 async function go(page: Page, name: string) {
-  const menu = page.getByRole('button', { name: 'Åpne meny' })
-  if (await menu.isVisible()) await menu.click()
-  await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+  await goToWorkspace(page, name)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -144,7 +143,7 @@ test('an interrupted queue call can be discarded and the next search can be retr
   await go(page, 'Ringekøer')
   await page.getByRole('button', { name: 'Hot', exact: true }).click()
   await page.getByRole('button', { name: 'Åpne Interesserte bedrifter' }).click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.locator('[role=dialog]:visible, .customer-next-card:visible').last()
   await dialog.getByRole('button', { name: 'Simuler oppringing' }).click()
   await dialog.getByRole('button', { name: 'Tilbake til listene' }).click()
   await dialog.getByRole('button', { name: 'Forkast og avslutt' }).click()

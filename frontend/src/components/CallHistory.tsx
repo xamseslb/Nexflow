@@ -11,6 +11,7 @@ export type CallEntry = {
   completed_at: string
   outcome: string
   decline_reason?: string | null
+  talk_seconds?: number | null
   note: string
   can_flag?: boolean
 }
@@ -38,6 +39,13 @@ function Entry({ entry }: { entry: CallEntry }) {
           timeStyle: 'short',
         })}
       </time>
+      {entry.talk_seconds != null && (
+        <small>
+          {' '}
+          · {(entry.talk_seconds / 60).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} min
+          (manuell måling)
+        </small>
+      )}
       <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
         {preview || 'Ingen notater registrert.'}
       </p>

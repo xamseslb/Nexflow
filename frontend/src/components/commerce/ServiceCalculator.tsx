@@ -18,6 +18,7 @@ import { PackagePriceSummary } from './PackagePriceSummary'
 import { installmentPlan, type PaymentMonths } from '@/lib/installments'
 import { discountSavings, validDiscount } from '@/lib/discounts'
 import { DiscountPicker } from './DiscountPicker'
+import { NeedsAnalysis, needsSummary, type NeedsAnswers } from './NeedsAnalysis'
 
 export function ServiceCalculator({
   projectId,
@@ -37,6 +38,7 @@ export function ServiceCalculator({
   const [selectedId, setSelectedId] = useState('')
   const [query, setQuery] = useState('')
   const [note, setNote] = useState('')
+  const [needs, setNeeds] = useState<NeedsAnswers>({})
   const [paymentMonths, setPaymentMonths] = useState<PaymentMonths>(1)
   const [discount, setDiscount] = useState(0)
   const [discountReason, setDiscountReason] = useState('')
@@ -88,6 +90,11 @@ export function ServiceCalculator({
   async function save(event: FormEvent) {
     event.preventDefault()
     if (lock.current || !customer || !selected || !validPrice) return
+    const savedNote = [needsSummary(needs), note.trim()].filter(Boolean).join('\n\n')
+    if (savedNote.length > 4000) {
+      setError('Behovsanalysen og notatet kan til sammen være maks 4000 tegn. Forkort notatet.')
+      return
+    }
     lock.current = true
     setBusy(true)
     setError('')
@@ -109,7 +116,7 @@ export function ServiceCalculator({
                 discount_reason: discount ? discountReason : '',
               },
             ],
-            note,
+            note: savedNote,
             due_at: null,
             payment_months: paymentMonths,
           }),
@@ -155,6 +162,8 @@ export function ServiceCalculator({
                 disabled={busy}
                 onChange={(e) => {
                   setCustomer(e.target.value)
+                  setNeeds({})
+                  setNote('')
                   key.current = crypto.randomUUID()
                 }}
               >
@@ -166,6 +175,13 @@ export function ServiceCalculator({
                 ))}
               </select>
             </label>
+            <NeedsAnalysis
+              value={needs}
+              onChange={(value) => {
+                setNeeds(value)
+                key.current = crypto.randomUUID()
+              }}
+            />
             {!products.length ? (
               <div className="commerce-alert-note">
                 <p>

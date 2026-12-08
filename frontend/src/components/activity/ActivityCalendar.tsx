@@ -31,6 +31,7 @@ import {
   monthStart,
   osloDay,
   osloInputToIso,
+  osloParts,
   periodRange,
   shiftMonth,
   timeLabel,
@@ -62,8 +63,8 @@ const EMPTY_LEADS: Lead[] = []
 const EMPTY_MEETINGS: Meeting[] = []
 const EMPTY_TASKS: FollowUpTask[] = []
 const kinds = {
-  callback: 'Tilbakekalling',
-  meeting: 'Møte',
+  callback: 'Oppringing',
+  meeting: 'Kundemøte',
   task: 'Oppfølging',
   order: 'Ordreoppfølging',
 }
@@ -85,7 +86,11 @@ export function ActivityCalendar({
   setDemoFollowUps,
   onCreateMeeting,
   onOrders,
+  refreshVersion = 0,
+  onChanged,
 }: {
+  refreshVersion?: number
+  onChanged?: () => void
   projectId: string
   role: string
   demo: boolean
@@ -107,6 +112,8 @@ export function ActivityCalendar({
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState<CalendarEvent | null>(null)
+  const [agendaDay, setAgendaDay] = useState<string | null>(null)
+  const [editingTime, setEditingTime] = useState(false)
   const [creating, setCreating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -251,6 +258,7 @@ export function ActivityCalendar({
     range.end,
     effectiveScope,
     revision,
+    refreshVersion,
     leads,
     demoTasks,
     meetings,
@@ -332,6 +340,7 @@ export function ActivityCalendar({
       setCreating(false)
       setDay(osloDay(new Date(body.due_at)))
       setRevision((value) => value + 1)
+      onChanged?.()
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Kunne ikke lagre oppfølgingen')
     } finally {
@@ -362,8 +371,50 @@ export function ActivityCalendar({
         })
       setSelected(null)
       setRevision((value) => value + 1)
+      onChanged?.()
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Kunne ikke fullføre oppfølgingen')
+    } finally {
+      setSaving(false)
+    }
+  }
+  async function reschedule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selected || saving || selected.kind !== 'task') return
+    setSaving(true)
+    setFormError('')
+    try {
+      const due = osloInputToIso(String(new FormData(event.currentTarget).get('due')))
+      if (Date.parse(due) <= Date.now()) throw new Error('Velg et fremtidig tidspunkt')
+      if (demo) {
+        setDemoFollowUps?.((tasks) =>
+          tasks.map((task) =>
+            task.id === selected.id.slice(5) ? { ...task, due_at: due, overdue: false } : task,
+          ),
+        )
+        setDemoTasks((tasks) =>
+          tasks.map((task) =>
+            task.id === selected.id
+              ? {
+                  ...task,
+                  starts_at: due,
+                  ends_at: new Date(Date.parse(due) + 900000).toISOString(),
+                }
+              : task,
+          ),
+        )
+      } else {
+        await request(`/projects/${projectId}/follow-ups/${selected.id.slice(5)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ due_at: due }),
+        })
+      }
+      setSelected(null)
+      setEditingTime(false)
+      setRevision((value) => value + 1)
+      onChanged?.()
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Kunne ikke endre tidspunktet')
     } finally {
       setSaving(false)
     }
@@ -375,6 +426,8 @@ export function ActivityCalendar({
       title={`${timeLabel(event.starts_at)} · ${event.title} · ${event.customer}`}
       onClick={() => {
         setFormError('')
+        setAgendaDay(null)
+        setEditingTime(false)
         setSelected(event)
       }}
     >
@@ -390,7 +443,7 @@ export function ActivityCalendar({
         <div>
           <span className="activity-eyebrow">ARBEIDSDAGEN</span>
           <h2>Kalender</h2>
-          <p>Tilbakekallinger, møter og oppfølging samlet på ett sted.</p>
+          <p>Oppringinger, kundemøter og oppfølging samlet på ett sted.</p>
         </div>
         <div className="activity-actions">
           {onCreateMeeting && (
@@ -516,19 +569,18 @@ export function ActivityCalendar({
                           className="activity-day-number"
                           aria-label={`Vis ${dateLabel(date, { year: 'numeric' })}`}
                           onClick={() => {
-                            setDay(date)
-                            setView('day')
+                            setAgendaDay(date)
                           }}
                         >
                           {Number(date.slice(-2))}
+                          {items.length > 0 && <span className="count-pill">{items.length}</span>}
                         </button>
                         {items.slice(0, 2).map(eventButton)}
                         {items.length > 2 && (
                           <button
                             className="activity-more"
                             onClick={() => {
-                              setDay(date)
-                              setView('day')
+                              setAgendaDay(date)
                             }}
                           >
                             Vis {items.length - 2} flere
@@ -580,6 +632,17 @@ export function ActivityCalendar({
         )
       )}
       <Dialog
+        open={!!agendaDay}
+        onOpenChange={(open) => !open && setAgendaDay(null)}
+        title={agendaDay ? dateLabel(agendaDay, { year: 'numeric' }) : 'Dagens oppfølginger'}
+        description="Velg en oppfølging for kundeopplysninger og endring av tidspunkt."
+      >
+        <div className="activity-agenda">
+          {agendaDay && forDay(agendaDay).map(eventButton)}
+          {agendaDay && !forDay(agendaDay).length && <p>Ingen oppfølginger denne dagen.</p>}
+        </div>
+      </Dialog>
+      <Dialog
         open={!!selected}
         onOpenChange={(open) => !open && setSelected(null)}
         title={selected?.title || 'Avtale'}
@@ -610,6 +673,15 @@ export function ActivityCalendar({
               </p>
             )}
             <div className="activity-actions">
+              {selected.can_complete && selected.kind === 'task' && (
+                <Button
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => setEditingTime(!editingTime)}
+                >
+                  Endre tidspunkt
+                </Button>
+              )}
               {selected.order_id && onOrders && (
                 <Button
                   onClick={() => {
@@ -638,6 +710,22 @@ export function ActivityCalendar({
                 </Button>
               )}
             </div>
+            {editingTime && selected.kind === 'task' && (
+              <form onSubmit={reschedule} className="activity-form">
+                <label>
+                  Nytt tidspunkt (norsk tid)
+                  <input
+                    name="due"
+                    type="datetime-local"
+                    required
+                    defaultValue={osloParts(new Date(selected.starts_at))}
+                  />
+                </label>
+                <Button type="submit" disabled={saving}>
+                  {saving ? 'Lagrer …' : 'Lagre nytt tidspunkt'}
+                </Button>
+              </form>
+            )}
           </div>
         )}
       </Dialog>

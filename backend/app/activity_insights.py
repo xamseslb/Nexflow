@@ -47,6 +47,7 @@ def metric_row(user_id, name="Deg"):
         "answer_rate": None,
         "sales_per_answer": None,
         "talk_seconds": None,
+        "measured_calls": 0,
         "work_seconds": None,
     }
 
@@ -88,7 +89,8 @@ def activity_statistics(
             "user_id",
             "completed_at",
             "count(*) AS calls, count(*) FILTER (WHERE outcome IN "
-            "('answered','callback','meeting','sale','declined')) AS answered",
+            "('answered','callback','meeting','sale','declined')) AS answered, "
+            "sum(talk_seconds) AS talk_seconds, count(talk_seconds) AS measured_calls",
         ),
         ("sales", "seller_id", "created_at", "count(*) AS sales, sum(amount_ore) AS revenue_ore"),
         (
@@ -114,22 +116,29 @@ def activity_statistics(
             row = members.setdefault(key, metric_row(key, "Tidligere medarbeider"))
             for metric, value in result.items():
                 if metric != "user_id":
-                    row[metric] = int(value or 0)
+                    row[metric] = (
+                        None if metric == "talk_seconds" and value is None else int(value or 0)
+                    )
 
     personal = " AND user_id = :user" if scope == "mine" else ""
     days = {first + timedelta(days=i): 0 for i in range((last - first).days + 1)}
     hours = [0] * 24
+    day_talk = {day: None for day in days}
+    hour_talk = [None] * 24
     for row in db.execute(
         text(
             "SELECT (completed_at AT TIME ZONE 'Europe/Oslo')::date AS day, "
             "extract(hour FROM completed_at AT TIME ZONE 'Europe/Oslo')::integer AS hour, "
-            "count(*) AS calls FROM hub.calls WHERE project_id = :project "
+            "count(*) AS calls, sum(talk_seconds) AS talk_seconds FROM hub.calls WHERE project_id = :project "
             f"AND completed_at >= :start AND completed_at < :end{personal} GROUP BY 1, 2"
         ),
         params,
     ).mappings():
         days[row["day"]] += int(row["calls"])
         hours[row["hour"]] += int(row["calls"])
+        if row["talk_seconds"] is not None:
+            day_talk[row["day"]] = (day_talk[row["day"]] or 0) + int(row["talk_seconds"])
+            hour_talk[row["hour"]] = (hour_talk[row["hour"]] or 0) + int(row["talk_seconds"])
 
     declines = (
         db.execute(
@@ -146,8 +155,18 @@ def activity_statistics(
 
     total = metric_row(uid, "Prosjektet" if scope == "team" else "Deg")
     for row in members.values():
-        for key in ("calls", "answered", "sales", "revenue_ore", "orders", "confirmed_orders"):
+        for key in (
+            "calls",
+            "answered",
+            "sales",
+            "revenue_ore",
+            "orders",
+            "confirmed_orders",
+            "measured_calls",
+        ):
             total[key] += row[key]
+        if row["talk_seconds"] is not None:
+            total["talk_seconds"] = (total["talk_seconds"] or 0) + row["talk_seconds"]
         finalize_metrics(row)
     leaderboard = sorted(
         members.values(), key=lambda row: (-row["sales"], -row["calls"], row["name"])
@@ -158,8 +177,14 @@ def activity_statistics(
         "generated_at": now(),
         "totals": finalize_metrics(total),
         "leaderboard": leaderboard,
-        "days": [{"date": day, "calls": count} for day, count in days.items()],
-        "hours": [{"hour": hour, "calls": count} for hour, count in enumerate(hours)],
+        "days": [
+            {"date": day, "calls": count, "talk_seconds": day_talk[day]}
+            for day, count in days.items()
+        ],
+        "hours": [
+            {"hour": hour, "calls": count, "talk_seconds": hour_talk[hour]}
+            for hour, count in enumerate(hours)
+        ],
         "decline_reasons": [dict(row) for row in declines],
         "active_days": sum(count > 0 for count in days.values()),
         "telephony_connected": False,
@@ -169,6 +194,7 @@ def activity_statistics(
             "sales": "Registrerte salg i perioden; kundebekreftede ordre telles separat.",
             "sales_per_answer": "Registrerte salg delt på besvarte utfall i samme periode, ikke en kundekohort.",
             "orders": "Ordre opprettet i perioden, med statusen de har nå.",
+            "talk_seconds": "Manuelt målt samtaletid fra selgerens start/stopp-timer. Fordelt etter tidspunktet utfallet ble lagret. Samtaler uten måling er ikke tatt med.",
         },
     }
 

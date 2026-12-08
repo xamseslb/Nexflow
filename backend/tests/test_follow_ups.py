@@ -149,6 +149,40 @@ def test_overdue_excludes_completed_tasks(context):
     assert task_payload(existing, datetime.now(timezone.utc))["overdue"] is False
 
 
+def test_owner_can_reschedule_without_completing(context):
+    db, body, user, project, _ = context
+    existing = task(body, user)
+    db.scalar.return_value = existing
+    due = body.due_at + timedelta(days=3)
+    result = update_follow_up(project, existing.id, FollowUpUpdate(due_at=due), db)
+    assert result["due_at"] == due
+    assert result["status"] == "open"
+    assert result["completed_at"] is None
+    assert db.add.call_args.args[0].action == "follow_up.rescheduled"
+
+
+def test_reschedule_rejects_other_owner_and_past_time(context):
+    db, body, user, project, _ = context
+    existing = task(body, uuid4())
+    db.scalar.return_value = existing
+    change = FollowUpUpdate(due_at=body.due_at)
+    with pytest.raises(HTTPException) as error:
+        update_follow_up(project, existing.id, change, db)
+    assert error.value.status_code == 403
+    existing.assignee_id = user
+    change.due_at = datetime.now(timezone.utc) - timedelta(days=1)
+    with pytest.raises(HTTPException) as error:
+        update_follow_up(project, existing.id, change, db)
+    assert error.value.status_code == 422
+
+
+def test_follow_up_requires_one_explicit_change():
+    with pytest.raises(ValidationError):
+        FollowUpUpdate()
+    with pytest.raises(ValidationError):
+        FollowUpUpdate(status="done", due_at=datetime.now(timezone.utc))
+
+
 def test_partner_role_cannot_read_tasks_or_activity(context):
     db, body, _, project, _ = context
     db.get.side_effect = lambda model, key: SimpleNamespace(active=True, role="partner")

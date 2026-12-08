@@ -135,8 +135,6 @@ export function CallQueues({
   const [message, setMessage] = useState('')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [session, setSession] = useState<Session | null>(null)
-  // An inline session stays inline when a manager returns to the queue overview.
-  const sessionInline = useRef(false)
   const [contacts, setContacts] = useState<QueueLead[]>([])
   const [disposition, setDisposition] = useState<{ lead: Lead; kind: 'meeting' | 'sale' } | null>(
     null,
@@ -241,7 +239,6 @@ export function CallQueues({
     })
   }
   function start(list: CallList) {
-    sessionInline.current = embedded
     setDisposition(null)
     setDiscard(false)
     void action(() => next(list, 0))
@@ -329,7 +326,7 @@ export function CallQueues({
       start(lists.find((list) => list.lead_count > 0) || lists[0])
     }
   }, [embedded, active, loading, lists, session, busy, canWork])
-  const SessionContainer = embedded || sessionInline.current ? InlineSession : Dialog
+  const SessionContainer = InlineSession
   // The customer view opens a session automatically; don't flash the queue directory
   // while its lists and first contact are still being fetched. Errors retain recovery controls.
   const preparingCustomer =
@@ -367,7 +364,7 @@ export function CallQueues({
           Henter neste kunde…
         </p>
       )}
-      <div hidden={embedded && (!!session || preparingCustomer)}>
+      <div hidden={!!session || (embedded && preparingCustomer)}>
         <header className="cq-toolbar">
           <div className="cq-filters" aria-label="Filtrer ringelister">
             {(['all', 'hot', 'cold', 'winback'] as const).map((value) => (
@@ -539,6 +536,14 @@ export function CallQueues({
           description={`${categories[session.list.category]} · ${session.completed} ${session.completed === 1 ? 'fullført samtale' : 'fullførte samtaler'} i denne økten`}
         >
           <div className="cq-session">
+            <button
+              type="button"
+              className="cq-back"
+              disabled={busy}
+              onClick={() => closeSession()}
+            >
+              <CornerUpLeft size={15} /> Tilbake til listene
+            </button>
             {alerts}
             <div className="cq-browse" aria-label="Bla i listekontakter">
               <Button
@@ -703,7 +708,7 @@ export function CallQueues({
                 disabled={busy}
                 onClick={() => closeSession()}
               >
-                <CornerUpLeft size={15} /> Tilbake til listene
+                <CornerUpLeft size={15} /> Avslutt ringeøkten
               </button>
             )}
           </div>
@@ -982,6 +987,35 @@ function OutcomeForm({
   busy: boolean
   onFinish: (result: CallResult) => void
 }) {
+  const [talkSeconds, setTalkSeconds] = useState<number | null>(null)
+  const [timerStarted, setTimerStarted] = useState<number | null>(null)
+  const [timerNow, setTimerNow] = useState(Date.now)
+  useEffect(() => {
+    if (timerStarted === null) return
+    const interval = window.setInterval(() => setTimerNow(Date.now()), 1000)
+    return () => window.clearInterval(interval)
+  }, [timerStarted])
+  const elapsed = Math.min(
+    28800,
+    (talkSeconds || 0) +
+      (timerStarted === null ? 0 : Math.max(0, Math.floor((timerNow - timerStarted) / 1000))),
+  )
+  function toggleTimer() {
+    if (timerStarted === null) {
+      const now = Date.now()
+      setTimerNow(now)
+      setTimerStarted(now)
+      setTalkSeconds((seconds) => seconds ?? 0)
+    } else {
+      setTalkSeconds(
+        Math.min(
+          28800,
+          (talkSeconds || 0) + Math.max(0, Math.floor((Date.now() - timerStarted) / 1000)),
+        ),
+      )
+      setTimerStarted(null)
+    }
+  }
   const [reason, setReason] = useState('')
   const [recycleTime, setRecycleTime] = useState('')
   const [outcome, setOutcome] = useState<keyof typeof outcomes | null>(null)
@@ -991,6 +1025,14 @@ function OutcomeForm({
   function save(e: FormEvent) {
     e.preventDefault()
     if (!outcome) return
+    if (timerStarted !== null) {
+      setError('Stopp samtaletiden før du lagrer utfallet.')
+      return
+    }
+    if (outcome === 'no_answer' && talkSeconds) {
+      setError('Ikke svar kan ikke ha samtaletid. Nullstill målingen eller velg riktig utfall.')
+      return
+    }
     const input =
       outcome === 'callback'
         ? time
@@ -1018,10 +1060,40 @@ function OutcomeForm({
       note: note.trim(),
       callback_at: callback?.toISOString() || null,
       decline_reason: outcome === 'declined' ? reason : null,
+      talk_seconds: talkSeconds,
     })
   }
   return (
     <form className="cq-form cq-result" onSubmit={save}>
+      <fieldset>
+        <legend>Samtaletid · manuell måling</legend>
+        <p>Start når kunden svarer, og stopp når samtalen er ferdig.</p>
+        <strong role="timer" aria-label="Målt samtaletid">
+          {talkSeconds === null
+            ? 'Ikke målt'
+            : `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`}
+        </strong>
+        <div className="customer-work-tabs">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy || (timerStarted === null && elapsed >= 28800)}
+            onClick={toggleTimer}
+          >
+            {timerStarted === null ? 'Start samtaletid' : 'Stopp samtaletid'}
+          </Button>
+          {talkSeconds !== null && timerStarted === null && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setTalkSeconds(null)}
+            >
+              Nullstill måling
+            </Button>
+          )}
+        </div>
+      </fieldset>
       <fieldset>
         <legend>Samtaleutfall</legend>
         <div className="cq-outcomes">
@@ -1087,6 +1159,7 @@ function OutcomeForm({
 
 // Samme kølogikk i kundearbeidsflaten, uten en ekstra modal over siden.
 function InlineSession({
+  open,
   title,
   description,
   children,
@@ -1098,7 +1171,7 @@ function InlineSession({
   children: ReactNode
 }) {
   return (
-    <section className="customer-next-card">
+    <section className="customer-next-card" hidden={!open}>
       <header>
         <h2>{title}</h2>
         <p>{description}</p>

@@ -129,8 +129,9 @@ test('meeting exports a private-data-minimal UTC calendar file and records an ou
   if (await menu.isVisible()) await menu.click()
   await page
     .getByRole('navigation')
-    .getByRole('button', { name: /^Møter/ })
+    .getByRole('button', { name: 'Oppfølging', exact: true })
     .click()
+  await page.getByRole('button', { name: 'Kundemøter', exact: true }).click()
   const downloaded = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Last ned kalenderfil' }).click()
   const download = await downloaded

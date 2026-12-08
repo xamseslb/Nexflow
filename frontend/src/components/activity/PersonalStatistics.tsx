@@ -31,6 +31,7 @@ type Metrics = {
   answer_rate: number | null
   sales_per_answer: number | null
   talk_seconds: number | null
+  measured_calls?: number
   work_seconds: number | null
 }
 export type Statistics = {
@@ -39,14 +40,198 @@ export type Statistics = {
   leaderboard: Metrics[]
   active_days: number
   generated_at: string
-  days: { date: string; calls: number }[]
-  hours: { hour: number; calls: number }[]
+  days: { date: string; calls: number; talk_seconds?: number | null }[]
+  hours: { hour: number; calls: number; talk_seconds?: number | null }[]
   definitions: Record<string, string>
   telephony_connected: boolean
 }
 const percentage = (value: number | null) =>
   value === null ? '—' : `${value.toLocaleString('nb-NO')} %`
 const count = (value: number) => value.toLocaleString('nb-NO')
+
+const minutes = (seconds: number | null | undefined) =>
+  seconds == null
+    ? 'Ikke målt'
+    : `${(seconds / 60).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} min`
+const measuredTotal = (records: CallEntry[]) => {
+  const measured = records.filter((call) => call.talk_seconds != null)
+  return measured.length ? measured.reduce((sum, call) => sum + call.talk_seconds!, 0) : null
+}
+
+// The chart has its own period and request, so changing KPI dates does not reset it.
+function StatisticsCharts({
+  projectId,
+  demo,
+  scope,
+  revision,
+  demoSales,
+  demoCalls,
+}: {
+  projectId: string
+  demo: boolean
+  scope: 'mine' | 'team'
+  revision: number
+  demoSales?: Sale[]
+  demoCalls?: Record<string, CallEntry[]>
+}) {
+  const [period, setPeriod] = useState<'day' | 'week' | 'month'>('week')
+  const [day, setDay] = useState(osloDay)
+  const [resolution, setResolution] = useState<'hours' | 'days'>('hours')
+  const [data, setData] = useState<Statistics | null>(null)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const range = periodRange(day, period)
+  useEffect(() => {
+    const controller = new AbortController()
+    setData(null)
+    setError('')
+    const pending = demo
+      ? loadDemoStatistics(
+          projectId,
+          range.start,
+          range.end,
+          scope === 'team',
+          demoSales,
+          demoCalls,
+        )
+      : request<Statistics>(
+          `/projects/${projectId}/activity-statistics?${new URLSearchParams({ ...range, scope })}`,
+          { signal: controller.signal },
+        )
+    pending
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result)
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message)
+      })
+    return () => controller.abort()
+  }, [projectId, demo, range.start, range.end, scope, revision, attempt, demoSales, demoCalls])
+  const series = data
+    ? resolution === 'days'
+      ? data.days.map((row) => ({ ...row, label: dateLabel(row.date) }))
+      : data.hours.map((row) => ({ ...row, label: `${String(row.hour).padStart(2, '0')}:00` }))
+    : []
+  return (
+    <section aria-label="Aktivitetsgrafer">
+      <div className="activity-toolbar">
+        <div>
+          <h3>Aktivitet over tid</h3>
+          <p>Grafene har egen periode, uavhengig av nøkkeltallene over.</p>
+        </div>
+        <div className="activity-actions">
+          <div className="activity-segment" role="group" aria-label="Grafperiode">
+            {(['day', 'week', 'month'] as const).map((value) => (
+              <button key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>
+                {{ day: 'Dag', week: 'Uke', month: 'Måned' }[value]}
+              </button>
+            ))}
+          </div>
+          <div className="activity-date-controls">
+            <input
+              type="date"
+              aria-label="Dato i grafperioden"
+              value={day}
+              onChange={(e) => e.target.value && setDay(e.target.value)}
+            />
+          </div>
+          <div className="activity-segment" role="group" aria-label="Diagramoppløsning">
+            <button aria-pressed={resolution === 'hours'} onClick={() => setResolution('hours')}>
+              Klokkeslett
+            </button>
+            <button aria-pressed={resolution === 'days'} onClick={() => setResolution('days')}>
+              Dager
+            </button>
+          </div>
+        </div>
+      </div>
+      <p className="activity-period-caption">
+        {dateLabel(range.start, { year: 'numeric' })} – {dateLabel(range.end, { year: 'numeric' })}{' '}
+        · Norsk tid{resolution === 'hours' && ' · Samme klokkeslett summeres på tvers av dagene'}
+      </p>
+      {error ? (
+        <div role="alert" className="activity-error">
+          {error}
+          <button onClick={() => setAttempt((value) => value + 1)}>Prøv igjen</button>
+        </div>
+      ) : !data ? (
+        <p role="status">Henter grafer …</p>
+      ) : (
+        (['calls', 'talk_seconds'] as const).map((metric) => {
+          const isTalk = metric === 'talk_seconds'
+          const title = isTalk ? 'Manuelt målt samtaletid' : 'Registrerte ringeforsøk'
+          const max = Math.max(1, ...series.map((row) => row[metric] || 0))
+          const valueLabel = (value: number | null | undefined) =>
+            isTalk ? minutes(value) : `${value || 0} ringeforsøk`
+          return (
+            <div className="activity-chart-panel" key={metric}>
+              <div className="activity-chart-heading">
+                <h3>{title}</h3>
+                <strong>{valueLabel(data.totals[metric])}</strong>
+              </div>
+              {isTalk && (
+                <p className="activity-quiet">
+                  Målt i {data.totals.measured_calls || 0} av {data.totals.calls} samtaler. Fordelt
+                  etter når utfallet ble lagret.
+                </p>
+              )}
+              <div
+                className="activity-chart"
+                role="img"
+                aria-label={`${title} fordelt på ${resolution === 'hours' ? 'klokkeslett' : 'dager'}. Detaljer i tabellen under.`}
+              >
+                {series.map((row, index) => (
+                  <div
+                    key={row.label}
+                    className="activity-bar-column"
+                    title={`${row.label}: ${valueLabel(row[metric])}`}
+                  >
+                    <div className="activity-bar-track">
+                      <i style={{ height: `${((row[metric] || 0) / max) * 100}%` }} />
+                    </div>
+                    <span>
+                      {series.length <= 7 || index % Math.ceil(series.length / 8) === 0
+                        ? row.label
+                        : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {isTalk && data.totals.talk_seconds == null && (
+                <p className="activity-quiet">
+                  Ingen målt samtaletid i perioden. Start og stopp den manuelle timeren i
+                  ringemodus.
+                </p>
+              )}
+              <details className="activity-data-details">
+                <summary>Vis {isTalk ? 'samtaletid' : 'ringeforsøk'} i tabell</summary>
+                <div className="activity-table-wrap">
+                  <table className="activity-table">
+                    <thead>
+                      <tr>
+                        <th>{resolution === 'hours' ? 'Klokkeslett' : 'Dato'}</th>
+                        <th>{title}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {series.map((row) => (
+                        <tr key={row.label}>
+                          <td>{row.label}</td>
+                          <td>{valueLabel(row[metric])}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+          )
+        })
+      )}
+      <p className="activity-quiet">Automatisk telefonimåling og arbeidstid er ikke tilkoblet.</p>
+    </section>
+  )
+}
 
 // Separate, visibly labeled examples. The live request path never uses these as fallback.
 export function demoStatistics(start: string, end: string, team: boolean): Statistics {
@@ -131,10 +316,12 @@ export async function loadDemoStatistics(
     .filter((call) => inPeriod(call.completed_at))
   const recordedSales = sales.filter((sale) => inPeriod(sale.created_at))
   result.days.forEach((day) => {
-    day.calls = records.filter((call) => osloDay(new Date(call.completed_at)) === day.date).length
+    const grouped = records.filter((call) => osloDay(new Date(call.completed_at)) === day.date)
+    day.calls = grouped.length
+    day.talk_seconds = measuredTotal(grouped)
   })
   result.hours.forEach((hour) => {
-    hour.calls = records.filter(
+    const grouped = records.filter(
       (call) =>
         Number(
           new Intl.DateTimeFormat('en-GB', {
@@ -143,7 +330,9 @@ export async function loadDemoStatistics(
             hourCycle: 'h23',
           }).format(new Date(call.completed_at)),
         ) === hour.hour,
-    ).length
+    )
+    hour.calls = grouped.length
+    hour.talk_seconds = measuredTotal(grouped)
   })
   const answered = records.filter((call) => call.outcome !== 'no_answer').length
   let orderCount = 0,
@@ -166,6 +355,8 @@ export async function loadDemoStatistics(
   result.totals = {
     ...result.totals,
     calls: records.length,
+    talk_seconds: measuredTotal(records),
+    measured_calls: records.filter((call) => call.talk_seconds != null).length,
     answered,
     sales: recordedSales.length,
     revenue_ore: recordedSales.reduce((sum, sale) => sum + sale.amount_ore, 0),
@@ -210,7 +401,6 @@ export function PersonalStatistics({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
-  const [chart, setChart] = useState<'days' | 'hours'>('days')
   const [sort, setSort] = useState<'confirmed_orders' | 'calls' | 'answered' | 'orders'>(
     'confirmed_orders',
   )
@@ -265,15 +455,6 @@ export function PersonalStatistics({
     }
   }
   const totals = data?.totals
-  const series = data
-    ? chart === 'days'
-      ? data.days.map((item) => ({ label: dateLabel(item.date), count: item.calls }))
-      : data.hours.map((item) => ({
-          label: `${String(item.hour).padStart(2, '0')}:00`,
-          count: item.calls,
-        }))
-    : []
-  const max = Math.max(1, ...series.map((item) => item.count))
   const rows = [...(data?.leaderboard || [])].sort(
     (a, b) => (a[sort] - b[sort]) * (descending ? -1 : 1) || a.name.localeCompare(b.name, 'nb'),
   )
@@ -397,6 +578,13 @@ export function PersonalStatistics({
                 <small>Basert på registrerte utfall</small>
               </div>
               <div>
+                <span>Samtaletid</span>
+                <strong>{minutes(totals.talk_seconds)}</strong>
+                <small>
+                  Manuell måling · {totals.measured_calls || 0} av {totals.calls} samtaler
+                </small>
+              </div>
+              <div>
                 <span>Inngåtte avtaler</span>
                 <strong>{count(totals.confirmed_orders)}</strong>
                 <small>Av {count(totals.orders)} opprettede ordre</small>
@@ -482,97 +670,6 @@ export function PersonalStatistics({
                 </article>
               </div>
             )}
-            <div className="activity-chart-panel">
-              <div className="activity-chart-heading">
-                <div>
-                  <span className="activity-eyebrow">
-                    {chart === 'days' ? 'DAG FOR DAG' : 'TIME FOR TIME'}
-                  </span>
-                  <h3>Registrerte ringeforsøk</h3>
-                </div>
-                <div className="activity-segment" role="group" aria-label="Diagramoppløsning">
-                  <button aria-pressed={chart === 'days'} onClick={() => setChart('days')}>
-                    Dager
-                  </button>
-                  <button aria-pressed={chart === 'hours'} onClick={() => setChart('hours')}>
-                    Klokkeslett
-                  </button>
-                </div>
-              </div>
-              <div
-                className="activity-chart"
-                role="img"
-                aria-label={`${totals.calls} ringeforsøk fordelt på ${chart === 'days' ? 'dager' : 'klokkeslett i Oslo'}. Detaljer finnes i tabellen under.`}
-              >
-                {series.map((item, index) => (
-                  <div
-                    key={index}
-                    className="activity-bar-column"
-                    title={`${item.label}: ${item.count} ringeforsøk`}
-                  >
-                    <div className="activity-bar-track">
-                      <i style={{ height: `${(item.count / max) * 100}%` }} />
-                    </div>
-                    <span>
-                      {series.length <= 7 || index % Math.ceil(series.length / 8) === 0
-                        ? item.label
-                        : ''}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {!totals.calls && (
-                <p className="activity-quiet">Ingen registrerte ringeforsøk i perioden.</p>
-              )}
-              <details className="activity-data-details">
-                <summary>Vis tallene i tabell</summary>
-                <div className="activity-table-wrap">
-                  <table className="activity-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">{chart === 'days' ? 'Dato' : 'Klokkeslett'}</th>
-                        <th scope="col">Ringeforsøk</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {series.map((item) => (
-                        <tr key={item.label}>
-                          <td>{item.label}</td>
-                          <td>{item.count}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            </div>
-            <div className="activity-measurements">
-              <div>
-                <h3>Samtaler og arbeidstid</h3>
-                <p>
-                  Telefonitjeneste og timeregistrering er ikke tilkoblet. Disse feltene vises når
-                  målinger er tilgjengelige.
-                </p>
-              </div>
-              <dl>
-                <div>
-                  <dt>Samtaletid</dt>
-                  <dd>Ikke tilkoblet</dd>
-                </div>
-                <div>
-                  <dt>Snitt samtalelengde</dt>
-                  <dd>Ikke tilkoblet</dd>
-                </div>
-                <div>
-                  <dt>Arbeidstid</dt>
-                  <dd>Ikke tilkoblet</dd>
-                </div>
-                <div>
-                  <dt>Ringeforsøk per arbeidstime</dt>
-                  <dd>—</dd>
-                </div>
-              </dl>
-            </div>
             <details className="activity-data-details">
               <summary>Hvordan beregnes tallene?</summary>
               <dl className="activity-definitions">
@@ -588,6 +685,7 @@ export function PersonalStatistics({
                             sales: 'Salg',
                             sales_per_answer: 'Salg per besvarte utfall',
                             orders: 'Ordre',
+                            talk_seconds: 'Samtaletid',
                           } as Record<string, string>
                         )[key] || key}
                       </dt>
@@ -611,6 +709,14 @@ export function PersonalStatistics({
           </>
         )
       )}
+      <StatisticsCharts
+        projectId={projectId}
+        demo={demo}
+        scope={scope}
+        revision={revision}
+        demoSales={demoSales}
+        demoCalls={demoCalls}
+      />
     </section>
   )
 }

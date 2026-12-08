@@ -89,7 +89,10 @@ test('agreement draft stays out of won customer statistics after internal review
   await expect(page.getByRole('button', { name: /Kunder med avtale/ })).toContainText('1')
   await expect(page.getByRole('button', { name: /Solgt: 1 leads/ })).toBeVisible()
   await navigate('Min statistikk')
-  await page.getByRole('button', { name: 'Dag', exact: true }).click()
+  await page
+    .getByRole('group', { name: 'Statistikkperiode', exact: true })
+    .getByRole('button', { name: 'Dag', exact: true })
+    .click()
   await expect(
     page.locator('.activity-kpis > div').filter({ hasText: 'Inngåtte avtaler' }).locator('strong'),
   ).toHaveText('0')
@@ -105,7 +108,10 @@ test('agreement draft stays out of won customer statistics after internal review
   await navigate('Oversikt')
   await expect(page.getByRole('button', { name: /Kunder med avtale/ })).toContainText('1')
   await navigate('Min statistikk')
-  await page.getByRole('button', { name: 'Dag', exact: true }).click()
+  await page
+    .getByRole('group', { name: 'Statistikkperiode', exact: true })
+    .getByRole('button', { name: 'Dag', exact: true })
+    .click()
   await expect(
     page.locator('.activity-kpis > div').filter({ hasText: 'Inngåtte avtaler' }).locator('strong'),
   ).toHaveText('0')

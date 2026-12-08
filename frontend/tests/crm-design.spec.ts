@@ -26,12 +26,10 @@ test('all CRM workspaces stay usable in both themes and screen sizes', async ({
     'Kart',
     'Avtaler',
     'Tjenester og priser',
-    'Kalender',
-    'Finn bedrifter',
-    'Møter',
-    'Salgsarkiv',
-    'Prosjekter',
     'Oppfølging',
+    'Finn bedrifter',
+    'Teammøter',
+    'Prosjekter',
     'Rapporter',
     'Innstillinger',
   ]
@@ -57,7 +55,7 @@ test('all CRM workspaces stay usable in both themes and screen sizes', async ({
   }
   if (isMobile) {
     await page.setViewportSize({ width: 320, height: 740 })
-    for (const view of ['Kunder', 'Avtaler', 'Kalender', 'Innstillinger']) {
+    for (const view of ['Kunder', 'Avtaler', 'Oppfølging', 'Innstillinger']) {
       await navigate(view)
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

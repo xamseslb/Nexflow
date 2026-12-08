@@ -64,7 +64,7 @@ test('next customer records rejection reason and retains the full directory', as
   await next.getByLabel('Avslagsårsak').selectOption('price')
   await next.getByLabel('Samtalenotat').fill('Ønsker rimeligere løsning.')
   await page.getByRole('button', { name: 'Full liste', exact: true }).click()
-  await page.getByRole('button', { name: 'Neste kunde', exact: true }).click()
+  await page.getByRole('button', { name: 'Ringemodus', exact: true }).click()
   await expect(next.getByLabel('Samtalenotat')).toHaveValue('Ønsker rimeligere løsning.')
   await next.getByRole('button', { name: 'Lagre og vis neste kontakt' }).click()
   await expect(next.getByRole('heading', { name: 'Nordlys Elektro' })).toBeVisible()

@@ -16,7 +16,7 @@ test('dark default, saved light choice and every new workspace fits the viewport
     'Oversikt',
     'Min statistikk',
     'Avtaler',
-    'Kalender',
+    'Oppfølging',
     'Kart',
     'Innstillinger',
   ].entries()) {
