@@ -627,12 +627,14 @@ export function ActivityCalendar({
             <footer className="activity-calendar-footer">
               <span>{visibleCount} avtaler · Norsk tid (Europe/Oslo)</span>
               <div>
-                {Object.entries(kinds).map(([key, label]) => (
-                  <span key={key}>
-                    <i className={`activity-dot activity-dot--${key}`} />
-                    {label}
-                  </span>
-                ))}
+                {Object.entries(kinds)
+                  .filter(([key]) => customerMeetingsEnabled || key !== 'meeting')
+                  .map(([key, label]) => (
+                    <span key={key}>
+                      <i className={`activity-dot activity-dot--${key}`} />
+                      {label}
+                    </span>
+                  ))}
               </div>
             </footer>
           </>

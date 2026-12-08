@@ -931,7 +931,7 @@ export default function App() {
               </h1>
               <p>
                 {operator && ['calendar', 'meetings', 'tasks'].includes(view)
-                  ? 'Kalender, oppgaver og kundemøter samlet på ett sted.'
+                  ? 'Kalender, oppringinger og oppgaver samlet på ett sted.'
                   : descriptions[view]}
               </p>
             </div>
