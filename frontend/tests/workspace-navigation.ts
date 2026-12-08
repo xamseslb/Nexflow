@@ -10,10 +10,8 @@ export async function goToWorkspace(page: Page, name: string) {
     await direct.click()
     return
   }
-  if (name === 'Kalender' || name.startsWith('Møter')) {
+  if (name === 'Kalender') {
     await nav.getByRole('button', { name: 'Oppfølging', exact: true }).click()
-    if (name.startsWith('Møter'))
-      await page.getByRole('button', { name: 'Kundemøter', exact: true }).click()
   } else if (name === 'Salgsarkiv') {
     await nav.getByRole('button', { name: 'Avtaler', exact: true }).click()
     await page.getByRole('button', { name: 'Salgsarkiv og opptjening', exact: true }).click()

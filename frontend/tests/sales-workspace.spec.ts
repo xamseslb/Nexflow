@@ -36,7 +36,7 @@ test('customer opens without flashing queue filters and all card actions fit', a
   const card = page.getByRole('dialog', { name: 'Fjord & Form', exact: true })
   if (testInfo.project.name === 'desktop')
     expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(640)
-  for (const name of ['Oppfølging', 'Legg inn bestilling', 'Book møte', 'Registrer avtale']) {
+  for (const name of ['Oppfølging', 'Legg inn bestilling', 'Registrer avtale']) {
     const button = card.locator('.detail-actions').getByRole('button', { name, exact: true })
     await button.scrollIntoViewIfNeeded()
     await expect(button).toBeInViewport()
@@ -133,11 +133,18 @@ test('calendar counts down from sixty minutes and removes completed follow-ups',
   await page.reload()
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
   const trigger = page.getByRole('button', { name: 'Dagens kalender', exact: true })
-  await expect(trigger).not.toContainText('Møte om')
-  // Demo meeting is tomorrow at 10:00 Oslo. Advance to one hour before it.
+  await expect(trigger).not.toContainText('Teammøte om')
+  await navigate(page, 'Teammøter')
+  await page.getByRole('button', { name: 'Nytt teammøte', exact: true }).click()
+  const meeting = page.getByRole('dialog', { name: 'Nytt teammøte', exact: true })
+  await meeting.getByLabel('Tittel', { exact: true }).fill('Intern salgsøkt')
+  await meeting.getByLabel('Start (norsk tid)').fill('2026-12-03T10:00')
+  await meeting.getByLabel('Slutt (norsk tid)').fill('2026-12-03T11:00')
+  await meeting.getByRole('button', { name: 'Lagre teammøte' }).click()
+  // Advance to one hour before the internal meeting, not a historical customer booking.
   await page.clock.setSystemTime(new Date('2026-12-03T08:00:00Z'))
   await page.clock.runFor(15000)
-  await expect(trigger).toContainText('Møte om 60 min')
+  await expect(trigger).toContainText('Teammøte om 60 min')
   await navigate(page, 'Kunder')
   await page
     .locator('.customer-next-card')
@@ -151,7 +158,7 @@ test('calendar counts down from sixty minutes and removes completed follow-ups',
   await trigger.click()
   const agenda = page.getByRole('dialog', { name: 'Dagens kalender' })
   await expect(agenda).toContainText('1 oppfølginger gjenstår i dag')
-  await expect(agenda).toContainText('Vest Byggpartner')
+  await expect(agenda).toContainText('Intern salgsøkt')
   await agenda.getByRole('button', { name: /Send sidekart/ }).click()
   await expect(page.getByRole('region', { name: 'Kundeprofil' })).toContainText('Send sidekart')
   await page.getByRole('button', { name: 'Fullfør Send sidekart' }).click()

@@ -86,12 +86,12 @@ const pages: Record<string, Step[]> = {
     step(
       '.activity-toolbar',
       'Bytt kalenderoversikt',
-      'Velg måned, uke, dag eller liste. Filtrer på tilbakekallinger, møter eller oppfølging. Ledere kan også vise prosjektets avtaler.',
+      'Velg måned, uke, dag eller liste. Filtrer på oppringinger eller oppfølgingsoppgaver. Ledere kan også vise prosjektets avtaler.',
     ),
     step(
       '.activity-heading',
       'Planlegg neste steg',
-      'Ny oppfølging oppretter en oppgave på en kunde. Book møte åpner den eksisterende møteflyten med kvalifisering og møteansvarlig.',
+      'Ny oppfølging oppretter en oppgave på en kunde. Avtal når kunden skal ringes igjen; interne møter ligger under Teammøter.',
     ),
   ],
   products: [
@@ -134,7 +134,7 @@ const pages: Record<string, Step[]> = {
     step(
       '.day-metrics button',
       'Start med neste samtale',
-      '«Klar til oppfølging» åpner ringelisten med nye leads og tilbakekallinger. De øvrige nøkkeltallene åpner tilbakekallinger, møter eller salg.',
+      '«Klar til oppfølging» åpner ringelisten med nye leads og tilbakekallinger. De øvrige nøkkeltallene åpner oppringinger, oppfølging eller salg.',
     ),
     step(
       '.console-pipeline',
@@ -143,8 +143,8 @@ const pages: Record<string, Step[]> = {
     ),
     step(
       '.day-panel:nth-child(2) header button',
-      'Sjekk kommende møter',
-      '«Se alle møter» åpner møtekalenderen for prosjektet. Velger du et av møtene under, vises akkurat den avtalen.',
+      'Sjekk planlagte oppringinger',
+      '«Se oppfølginger» åpner kalenderen og oppgavekøen. Oppringingene under viser hvem som skal kontaktes igjen.',
     ),
     newLead,
     leadCard,
@@ -290,14 +290,14 @@ const pages: Record<string, Step[]> = {
     step(
       '[aria-label="Interne teammøter"]',
       'Interne møter',
-      'Her ser du prosjektets interne teammøter. Lederen kan opprette, flytte og avlyse møter. Kundemøter finner du under Oppfølging.',
+      'Her ser du prosjektets interne teammøter. Lederen kan opprette, flytte og avlyse møter. Kundesalget foregår på telefon; oppfølginger ligger under Oppfølging.',
     ),
   ],
   tasks: [
     step(
       '[aria-label="Kalender"]',
       'Dagens og kommende oppfølginger',
-      'Kalenderen samler oppringinger, oppgaver og kundemøter. Velg en dato for å åpne dagens liste, og åpne en oppgave for å endre tidspunktet.',
+      'Kalenderen samler oppringinger og oppgaver. Velg en dato for å åpne dagens liste, og åpne en oppgave for å endre tidspunktet.',
     ),
     step(
       '.task-filters',
@@ -354,7 +354,7 @@ const introductions: Record<string, string> = {
   map: 'Finn kunder etter sted og åpne et områdekart.',
   orders:
     'Her registrerer du inngåtte nettsideavtaler og følger opp leveransen. Du kan også lage tilbud fra katalogen ved behov.',
-  calendar: 'Tilbakekallinger, møter og oppfølging vises samlet i kalenderen.',
+  calendar: 'Oppringinger og oppfølging vises samlet i kalenderen.',
   products: 'Lederens tjenestekatalog er prisgrunnlaget for den interne kalkulatoren.',
   settings: 'Tilpass utseendet og finn informasjon om tilkoblinger og hjelp.',
   leads:
@@ -369,8 +369,7 @@ const introductions: Record<string, string> = {
     'Her følger du salgene i prosjektet fra registrering til godkjenning. Hver rad viser kunden, salgsverdien og provisjonen.',
   projects:
     'Prosjektkortene viser hvilke arbeidsområder du har tilgang til. Hvert prosjekt har egne kunder, salgsdata og rettigheter.',
-  'team-meetings':
-    'Interne møter for prosjektets medarbeidere. Kundemøter er samlet under Oppfølging.',
+  'team-meetings': 'Interne møter for prosjektets medarbeidere. Kundesalget foregår på telefon.',
   tasks:
     'Bruk oppfølgingskøen for avtaler som trenger en ansvarlig og en frist, for eksempel å sende tilbud etter en samtale.',
   reports:

@@ -61,7 +61,7 @@ test('calendar views, filters and date navigation remain keyboard reachable', as
   await expect(calendar.locator('.activity-week > section')).toHaveCount(7)
   await calendar.getByRole('button', { name: 'Neste periode', exact: true }).click()
   await expect(calendar.getByLabel('Velg dato')).toHaveValue('2027-02-22')
-  await calendar.getByRole('combobox', { name: 'Avtaletype', exact: true }).selectOption('meeting')
+  await calendar.getByRole('combobox', { name: 'Avtaletype', exact: true }).selectOption('callback')
   await calendar.getByRole('button', { name: 'Dag', exact: true }).focus()
   await page.keyboard.press('Enter')
   await expect(calendar.locator('.activity-agenda > section')).toHaveCount(1)

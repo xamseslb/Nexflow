@@ -144,6 +144,8 @@ async function appearanceAccount(
       })
     if (['/leads', '/products', '/meetings', '/sales'].some((suffix) => path.endsWith(suffix)))
       return route.fulfill({ json: [] })
+    if (path.endsWith('/team-meetings'))
+      return route.fulfill({ json: { items: [], has_more: false } })
     if (path.endsWith('/calendar')) return route.fulfill({ json: { items: [], truncated: false } })
     if (path.endsWith('/orders'))
       return route.fulfill({

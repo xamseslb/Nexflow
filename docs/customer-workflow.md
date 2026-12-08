@@ -2,13 +2,14 @@
 
 ## Arbeidsområder og ansvar
 
-- **Oppfølging** samler kalender, oppgavekø, spesialistfordeling og kundemøter.
+- **Oppfølging** samler kalender, oppgavekø og spesialistfordeling for telefonsalg.
   Kalenderens dato åpner en dagsliste. En åpen oppgave kan flyttes av sin ansvarlige
   eller av leder/admin. Fullførte og avbrutte oppgaver kan ikke flyttes.
 - **Teammøter** er egne interne møter uten kundetilknytning. Leder/admin oppretter,
   redigerer og avlyser; prosjektets operative medarbeidere kan lese. Ingen e-post
-  eller ekstern kalenderinvitasjon sendes. Kundemøter beholder sin eksisterende
-  booking-, kvalifiserings- og kalenderfilfunksjon under Oppfølging.
+  eller ekstern kalenderinvitasjon sendes. Nye kundemøter tilbys ikke i menyen, kundekortet eller samtaleutfallene.
+  Historiske kundemøter beholdes som lesbar historikk på kunden. Kalenderikonet
+  varsler om interne teammøter og viser kundeoppfølginger.
 - **Avtaler** har faner for bestillinger/avtaler og historisk salgsarkiv/opptjening.
   Dette er en felles inngang; datamodellene, lederkontrollen og beregningene er
   beholdt. Partnerrollen beholder sin eksisterende lesetilgang til salgsarkivet.
@@ -47,7 +48,8 @@ Bruk demo eller et eget testprosjekt:
    Kontroller at det finnes i historikken og ikke oppretter et kundemøte.
 2. Opprett en oppfølging, klikk på datoen i kalenderen, åpne oppgaven og flytt den.
    Kontroller nytt tidspunkt og at status fortsatt er åpen. Åpne kundekortet derfra.
-3. Åpne Kundemøter-fanen; test eksisterende booking, kalenderfil og møteutfall.
+3. Kontroller at kundekort og samtaleutfall ikke tilbyr kundemøte. Gamle møter
+   skal fortsatt være lesbare i kundens historikk. Kalenderikonet viser teammøter.
 4. Velg Kunder → Ringemodus, start en simulert samtale, start/stopp timeren og lagre
    et besvart utfall. Kontroller samtaletid i statistikken og at neste kunde vises.
 5. Vis dagens nøkkeltall og ukens graf samtidig. Bytt mellom klokkeslett og dager.

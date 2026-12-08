@@ -143,10 +143,10 @@ test('console status shortcuts filter leads and menu navigation clears the filte
   page,
 }) => {
   await page.getByRole('textbox', { name: 'Søk i leads' }).fill('Fjord')
-  await page.getByRole('button', { name: 'Møte booket: 1 leads. Vis i ringelisten' }).click()
+  await page.getByRole('button', { name: 'Solgt: 1 leads. Vis i ringelisten' }).click()
   await expect(page.getByRole('textbox', { name: 'Søk i leads' })).toHaveValue('')
   await expect(page.locator('.board-card')).toHaveCount(1)
-  await expect(page.locator('.board-card')).toContainText('Vest Byggpartner')
+  await expect(page.locator('.board-card')).toContainText('Havblikk Studio')
   await page.getByRole('button', { name: 'Alle leads', exact: true }).click()
   await expect(page.locator('.board-card')).toHaveCount(7)
   const menu = page.getByRole('button', { name: 'Åpne meny' })

@@ -121,7 +121,7 @@ test('future callbacks and blocked contacts stay out of queue, project switch re
   await expect(page.getByRole('heading', { name: 'Ingen ringelister å vise' })).toBeVisible()
 })
 
-for (const kind of ['Salg', 'Møte'] as const) {
+for (const kind of ['Salg'] as const) {
   test(`saved ${kind} outcome opens the form for the previous contact and resumes queue`, async ({
     page,
   }) => {
@@ -138,19 +138,11 @@ for (const kind of ['Salg', 'Møte'] as const) {
       })
       .click()
     await expect(dialog).toContainText('Fjord & Form')
-    if (kind === 'Salg') {
-      await dialog.getByLabel('Avtalt pris (kr)').fill('19000')
-      await dialog
-        .getByLabel('Kundens bekreftelse', { exact: true })
-        .fill('Kunden bekreftet på e-post')
-      await dialog.getByRole('button', { name: 'Send til lederkontroll', exact: true }).click()
-    } else {
-      await dialog.getByLabel('Tidspunkt').fill('2099-11-23T11:00')
-      await dialog.getByLabel('Closer').selectOption({ index: 1 })
-      for (const label of ['Behov', 'Budsjett', 'Beslutningstaker', 'Tidslinje'])
-        await dialog.getByLabel(label).fill('Avklart')
-      await dialog.getByRole('button', { name: 'Registrer møte' }).click()
-    }
+    await dialog.getByLabel('Avtalt pris (kr)').fill('19000')
+    await dialog
+      .getByLabel('Kundens bekreftelse', { exact: true })
+      .fill('Kunden bekreftet på e-post')
+    await dialog.getByRole('button', { name: 'Send til lederkontroll', exact: true }).click()
     await expect(dialog.getByRole('heading', { name: 'Nordlys Elektro' })).toBeVisible()
     await expect(dialog).toContainText('1 fullført samtale')
   })

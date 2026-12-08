@@ -10,29 +10,27 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
-import type { Lead, Meeting } from '@/lib/crmTypes'
+import type { Lead } from '@/lib/crmTypes'
 
 type Props = {
   leads: Lead[]
-  meetings: Meeting[]
   onLeads: (filter?: string) => void
-  onMeetings: (id?: string) => void
+  onFollowUps: () => void
   onSales: () => void
 }
 
 const day = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short' })
 const hour = new Intl.DateTimeFormat('nb-NO', { hour: '2-digit', minute: '2-digit' })
 
-export function ConsoleOverview({ leads, meetings, onLeads, onMeetings, onSales }: Props) {
-  const upcoming = meetings
-    .filter((m) => m.outcome === 'booked' && Date.parse(m.starts_at) >= Date.now())
-    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+export function ConsoleOverview({ leads, onLeads, onFollowUps, onSales }: Props) {
+  const upcoming = leads
+    .filter((lead) => lead.status === 'callback' && lead.callback_at && !lead.blocked)
+    .sort((a, b) => a.callback_at!.localeCompare(b.callback_at!))
   const count = (status: string) => leads.filter((l) => !l.blocked && l.status === status).length
   const sold = count('sold')
   const stages = [
     { status: 'new', label: 'Nye leads', count: count('new') },
     { status: 'callback', label: 'Ring tilbake', count: count('callback') },
-    { status: 'meeting', label: 'Møte booket', count: count('meeting') },
     { status: 'sold', label: 'Solgt', count: sold },
   ]
   const max = Math.max(1, ...stages.map((s) => s.count))
@@ -50,10 +48,10 @@ export function ConsoleOverview({ leads, meetings, onLeads, onMeetings, onSales 
       action: () => onLeads('callback'),
     },
     {
-      label: 'Kommende møter',
+      label: 'Planlagte oppringinger',
       value: upcoming.length,
       icon: CalendarDays,
-      action: () => onMeetings(),
+      action: onFollowUps,
     },
     {
       label: 'Kunder med avtale',
@@ -109,9 +107,9 @@ export function ConsoleOverview({ leads, meetings, onLeads, onMeetings, onSales 
         </section>
         <section className="day-panel">
           <header>
-            <h2>Neste møter</h2>
-            <button onClick={() => onMeetings()}>
-              Se alle møter <ArrowRight size={15} />
+            <h2>Neste oppringinger</h2>
+            <button onClick={onFollowUps}>
+              Se oppfølginger <ArrowRight size={15} />
             </button>
           </header>
           {upcoming.slice(0, 2).map((m) => (
@@ -119,24 +117,23 @@ export function ConsoleOverview({ leads, meetings, onLeads, onMeetings, onSales 
               type="button"
               key={m.id}
               className="day-appointment"
-              onClick={() => onMeetings(m.id)}
+              onClick={() => onLeads('callback')}
             >
-              <time dateTime={m.starts_at}>
-                {hour.format(new Date(m.starts_at))}
-                <small>{day.format(new Date(m.starts_at))}</small>
+              <time dateTime={m.callback_at!}>
+                {hour.format(new Date(m.callback_at!))}
+                <small>{day.format(new Date(m.callback_at!))}</small>
               </time>
               <div>
-                <strong>
-                  {leads.find((l) => l.id === m.lead_id)?.company || 'Kvalifiseringsmøte'}
-                </strong>
-                <small>Kvalifiseringsmøte</small>
+                <strong>{m.company}</strong>
+                <small>Oppringing</small>
               </div>
               <ChevronRight size={16} />
             </button>
           ))}
           {!upcoming.length && (
             <p className="day-empty">
-              Ingen kommende møter. Du kan booke et møte fra kundens leadkort.
+              Ingen oppringinger planlagt. Sett oppfølging fra kundekortet når kunden skal kontaktes
+              igjen.
             </p>
           )}
           <footer>

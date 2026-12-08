@@ -6,7 +6,7 @@ import { Button } from './ui/button'
 import { Dialog } from './ui/dialog'
 import { dateLabel, osloDay, osloInputToIso, osloParts, timeLabel } from './activity/dates'
 
-type TeamMeeting = {
+export type TeamMeeting = {
   id: string
   title: string
   note: string
@@ -19,15 +19,18 @@ type TeamMeeting = {
 type MeetingPage = { items: TeamMeeting[]; has_more: boolean }
 // Only fictitious demonstration records are retained while switching demo pages.
 const demoRecords = new Map<string, TeamMeeting[]>()
+export const getDemoTeamMeetings = (projectId: string) => demoRecords.get(projectId) || []
 
 export function TeamMeetings({
   projectId,
   demo,
   manager,
+  onChanged,
 }: {
   projectId: string
   demo: boolean
   manager: boolean
+  onChanged?: () => void
 }) {
   const [page, setPage] = useState<MeetingPage>({ items: [], has_more: false })
   const [history, setHistory] = useState(false)
@@ -133,6 +136,7 @@ export function TeamMeetings({
       setEditor(null)
       setOffset(0)
       setRevision((value) => value + 1)
+      onChanged?.()
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Kunne ikke lagre teammøtet')
     } finally {
@@ -146,7 +150,7 @@ export function TeamMeetings({
       <div className="activity-heading">
         <div>
           <h2>Samle teamet</h2>
-          <p>Interne møter for prosjektets medarbeidere. Kundemøter ligger under Oppfølging.</p>
+          <p>Interne møter for prosjektets medarbeidere. Kundesalget foregår på telefon.</p>
         </div>
         {manager && (
           <Button onClick={() => openEditor('new')}>

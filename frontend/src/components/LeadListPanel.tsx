@@ -27,7 +27,7 @@ type Props = {
 const boardLabels: Record<string, string> = {
   new: 'Nye',
   callback: 'Ring tilbake',
-  meeting: 'Møte booket',
+  meeting: 'Tidligere kundemøter',
   sold: 'Solgt',
   declined: 'Ikke aktuell',
   blocked: 'Sperret',
@@ -176,41 +176,50 @@ export function LeadListPanel({
       {view === 'leads' && leadLayout === 'board' ? (
         <div className="board-scroll">
           <div className="lead-board">
-            {Object.entries(boardLabels).map(([status, title]) => {
-              const items = filtered.slice(0, 500).filter((lead) => boardColumn(lead) === status)
-              return (
-                <section className={`board-column board-${status}`} key={status} aria-label={title}>
-                  <div className="board-heading">
-                    <h3>{title}</h3>
-                    <span>{items.length}</span>
-                  </div>
-                  <div className="board-items">
-                    {items.map((lead) => (
-                      <button className="board-card" key={lead.id} onClick={() => onSelect(lead)}>
-                        <span className="board-card-top">
-                          <span className="board-card-name">{lead.company}</span>
-                          <ChevronRight size={15} />
-                        </span>
-                        <span className="board-contact">
-                          {lead.contact || 'Ingen kontaktperson'}
-                        </span>
-                        <PhoneAvailability lead={lead} />
-                        <span className="board-company">
-                          {lead.industry || 'Ikke beriket'}
-                          {lead.city ? ` · ${lead.city}` : ''}
-                        </span>
-                        <span className="board-card-footer">
-                          <span className="board-avatar">{initials(lead.company)}</span>
-                          <span>{lead.kind.toUpperCase()}</span>
-                          <Badge status={badgeStatus(lead)} />
-                        </span>
-                      </button>
-                    ))}
-                    {items.length === 0 && <p className="board-empty">Ingen leads</p>}
-                  </div>
-                </section>
+            {Object.entries(boardLabels)
+              .filter(
+                ([status]) =>
+                  status !== 'meeting' || filtered.some((lead) => lead.status === 'meeting'),
               )
-            })}
+              .map(([status, title]) => {
+                const items = filtered.slice(0, 500).filter((lead) => boardColumn(lead) === status)
+                return (
+                  <section
+                    className={`board-column board-${status}`}
+                    key={status}
+                    aria-label={title}
+                  >
+                    <div className="board-heading">
+                      <h3>{title}</h3>
+                      <span>{items.length}</span>
+                    </div>
+                    <div className="board-items">
+                      {items.map((lead) => (
+                        <button className="board-card" key={lead.id} onClick={() => onSelect(lead)}>
+                          <span className="board-card-top">
+                            <span className="board-card-name">{lead.company}</span>
+                            <ChevronRight size={15} />
+                          </span>
+                          <span className="board-contact">
+                            {lead.contact || 'Ingen kontaktperson'}
+                          </span>
+                          <PhoneAvailability lead={lead} />
+                          <span className="board-company">
+                            {lead.industry || 'Ikke beriket'}
+                            {lead.city ? ` · ${lead.city}` : ''}
+                          </span>
+                          <span className="board-card-footer">
+                            <span className="board-avatar">{initials(lead.company)}</span>
+                            <span>{lead.kind.toUpperCase()}</span>
+                            <Badge status={badgeStatus(lead)} />
+                          </span>
+                        </button>
+                      ))}
+                      {items.length === 0 && <p className="board-empty">Ingen leads</p>}
+                    </div>
+                  </section>
+                )
+              })}
           </div>
         </div>
       ) : (

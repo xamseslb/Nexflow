@@ -2,6 +2,7 @@
 // Nettverkskall og demomodell leveres av lib/callQueues.ts.
 
 import { BusinessFacts } from './BusinessFacts'
+import { customerMeetingsEnabled } from '@/lib/salesWorkflow'
 import { LeadBrief } from './LeadBrief'
 import { PhoneAvailability } from './PhoneAvailability'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -1097,17 +1098,19 @@ function OutcomeForm({
       <fieldset>
         <legend>Samtaleutfall</legend>
         <div className="cq-outcomes">
-          {(Object.keys(outcomes) as (keyof typeof outcomes)[]).map((value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={outcome === value}
-              onClick={() => setOutcome(value)}
-            >
-              {value === outcome && <Check size={14} />}
-              {outcomes[value]}
-            </button>
-          ))}
+          {(Object.keys(outcomes) as (keyof typeof outcomes)[])
+            .filter((value) => customerMeetingsEnabled || value !== 'meeting')
+            .map((value) => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={outcome === value}
+                onClick={() => setOutcome(value)}
+              >
+                {value === outcome && <Check size={14} />}
+                {outcomes[value]}
+              </button>
+            ))}
         </div>
       </fieldset>
       {(outcome === 'sale' || outcome === 'meeting') && (

@@ -26,6 +26,7 @@ import { CustomerDialogue, type CustomerNote } from '@/components/CustomerDialog
 import { CustomerOrders } from '@/components/commerce/CustomerOrders'
 import { LeadBrief } from '@/components/LeadBrief'
 import { Fragment, Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react'
+import { customerMeetingsEnabled } from '@/lib/salesWorkflow'
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -414,7 +415,7 @@ export default function App() {
   const visiblePages = navigation.filter(
     (item) =>
       item.id !== 'calendar' &&
-      (item.id !== 'meetings' || !operator) &&
+      (item.id !== 'meetings' || customerMeetingsEnabled) &&
       (item.id !== 'sales' || !operator) &&
       (item.id !== 'team-meetings' || operator) &&
       (!['reports', 'discovery', 'products', 'queues', 'leads'].includes(item.id) || manager) &&
@@ -941,11 +942,11 @@ export default function App() {
                   projectId={projectId}
                   demo={demo}
                   leads={leads}
-                  meetings={meetings}
                   tasks={demoTasks}
                   revision={dialogueVersion + refreshCount}
                   onLead={(id) => openCustomer(projectId, id)}
                   onCalendar={() => setView('calendar')}
+                  onTeamMeetings={() => setView('team-meetings')}
                 />
               )}
               <span className={cn('connection', !online && 'offline')}>
@@ -1035,24 +1036,30 @@ export default function App() {
                   </p>
                 }
               >
-                {operator && ['tasks', 'calendar', 'meetings'].includes(view) && (
-                  <div className="customer-work-tabs" role="group" aria-label="Oppfølgingsvisning">
-                    <Button
-                      variant="outline"
-                      aria-pressed={view !== 'meetings'}
-                      onClick={() => setView('tasks')}
+                {customerMeetingsEnabled &&
+                  operator &&
+                  ['tasks', 'calendar', 'meetings'].includes(view) && (
+                    <div
+                      className="customer-work-tabs"
+                      role="group"
+                      aria-label="Oppfølgingsvisning"
                     >
-                      Kalender og oppgaver
-                    </Button>
-                    <Button
-                      variant="outline"
-                      aria-pressed={view === 'meetings'}
-                      onClick={() => setView('meetings')}
-                    >
-                      Kundemøter
-                    </Button>
-                  </div>
-                )}
+                      <Button
+                        variant="outline"
+                        aria-pressed={view !== 'meetings'}
+                        onClick={() => setView('tasks')}
+                      >
+                        Kalender og oppgaver
+                      </Button>
+                      <Button
+                        variant="outline"
+                        aria-pressed={view === 'meetings'}
+                        onClick={() => setView('meetings')}
+                      >
+                        Kundemøter
+                      </Button>
+                    </div>
+                  )}
                 {operator && ['orders', 'sales'].includes(view) && (
                   <div className="customer-work-tabs" role="group" aria-label="Avtaler og salg">
                     <Button
@@ -1073,6 +1080,7 @@ export default function App() {
                 )}
                 {view === 'team-meetings' && operator && (
                   <TeamMeetings
+                    onChanged={dialogueChanged}
                     key={projectId}
                     projectId={projectId}
                     demo={demo}
@@ -1295,12 +1303,8 @@ export default function App() {
               {view === 'overview' && (
                 <ConsoleOverview
                   leads={leads}
-                  meetings={meetings}
                   onLeads={openLeadList}
-                  onMeetings={(id) => {
-                    setMeetingFocus(id || '')
-                    setView('meetings')
-                  }}
+                  onFollowUps={() => setView('tasks')}
                   onSales={() => setView('orders')}
                 />
               )}
@@ -1710,16 +1714,18 @@ export default function App() {
                     ['meeting', 'Møte'],
                     ['sale', 'Salg'],
                     ['declined', 'Nei / avslag'],
-                  ].map(([id, label]) => (
-                    <Button
-                      key={id}
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => (id === 'declined' ? setDeclining(true) : logCall(id))}
-                    >
-                      {label}
-                    </Button>
-                  ))}
+                  ]
+                    .filter(([id]) => customerMeetingsEnabled || id !== 'meeting')
+                    .map(([id, label]) => (
+                      <Button
+                        key={id}
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => (id === 'declined' ? setDeclining(true) : logCall(id))}
+                      >
+                        {label}
+                      </Button>
+                    ))}
                 </div>
                 {declining && (
                   <div className="form-stack">
@@ -1789,19 +1795,23 @@ export default function App() {
                       Legg inn bestilling
                     </Button>
                   )}
-                  <Button
-                    variant="outline"
-                    disabled={
-                      busy || !operator || !online || ['sold', 'declined'].includes(selected.status)
-                    }
-                    onClick={() => {
-                      returnToLead.current = true
-                      setModal('meeting')
-                    }}
-                  >
-                    <CalendarDays />
-                    Book møte
-                  </Button>
+                  {customerMeetingsEnabled && (
+                    <Button
+                      variant="outline"
+                      disabled={
+                        busy ||
+                        !operator ||
+                        !online ||
+                        ['sold', 'declined'].includes(selected.status)
+                      }
+                      onClick={() => {
+                        returnToLead.current = true
+                        setModal('meeting')
+                      }}
+                    >
+                      <CalendarDays /> Book møte
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     disabled={

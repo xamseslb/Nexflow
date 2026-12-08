@@ -652,14 +652,16 @@ export function CustomerWorkspace({
                     ))}
                   </section>
                   <section>
-                    <h3>
-                      <CalendarDays />
-                      Møter og salgsarkiv
-                    </h3>
+                    {profile.meetings.length > 0 && (
+                      <h3>
+                        <CalendarDays />
+                        Tidligere kundemøter
+                      </h3>
+                    )}
                     {profile.meetings.map((m) => (
                       <details className="customer-event" key={m.id}>
                         <summary>
-                          Møte · {meetingOutcomeLabel(m.outcome)} · {dateLabel(m.starts_at)}
+                          Historikk · {meetingOutcomeLabel(m.outcome)} · {dateLabel(m.starts_at)}
                         </summary>
                         <dl className="portfolio-details">
                           <div>

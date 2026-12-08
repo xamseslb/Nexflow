@@ -69,41 +69,26 @@ test('tasks survive navigation, appear on customer and can be cancelled', async 
   await expect(page.locator('.task-list')).toContainText('Avbrutt')
 })
 
-test('lead call opens booking, shows form error and accepts corrected date', async ({ page }) => {
-  await page.getByRole('button', { name: /Fjord & Form/ }).click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Simuler samtale' }).click()
-  await dialog.getByRole('button', { name: 'Møte', exact: true }).click()
-  await expect(dialog).toContainText('Book kvalifiseringsmøte')
-  await dialog.getByLabel('Tidspunkt').fill('2000-01-01T10:00')
-  await dialog.getByLabel('Closer').selectOption({ index: 1 })
-  for (const label of ['Behov', 'Budsjett', 'Beslutningstaker', 'Tidslinje'])
-    await dialog.getByLabel(label).fill('Avklart')
-  await dialog.getByRole('button', { name: 'Registrer møte' }).click()
-  await expect(dialog.getByRole('alert')).toContainText('fremtidig')
-  await dialog.getByLabel('Tidspunkt').fill('2099-01-01T10:00')
-  await dialog.getByRole('button', { name: 'Registrer møte' }).click()
-  await expect(dialog).toHaveCount(0)
-  await page.getByRole('button', { name: 'Se alle møter' }).click()
-  await expect(page.locator('.meeting-card')).toHaveCount(2)
-})
-
-test('meeting and sale pages start on the chosen customer, including on narrow screens', async ({
+test('customer card and call outcomes offer phone sales without customer booking', async ({
   page,
 }) => {
-  for (const [view, action, title] of [['Møter', 'Book møte', 'Book kvalifiseringsmøte']]) {
-    await go(page, view === 'Møter' ? 'Møter 1' : view)
-    await page.locator('.heading-actions').getByRole('button', { name: action }).click()
-    const dialog = page.getByRole('dialog')
-    await dialog.getByLabel('Finn kontakt').fill('ukjent')
-    await expect(dialog).toContainText('Ingen åpne leads')
-    await dialog.getByLabel('Finn kontakt').fill('Emma')
-    await dialog.getByRole('button', { name: /Fjord & Form/ }).click()
-    await expect(dialog.getByRole('heading', { name: title, exact: true })).toBeVisible()
-    await expect(dialog).toContainText('Fjord & Form')
-    await dialog.getByRole('button', { name: 'Lukk', exact: true }).click()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-  }
+  await page.getByRole('button', { name: /Fjord & Form/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Book møte', exact: true })).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Oppfølging', exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Simuler samtale' }).click()
+  await expect(dialog.getByRole('button', { name: 'Møte', exact: true })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Svar', exact: true }).click()
+  await expect(dialog).not.toBeVisible()
+})
+
+test('followup workspace has no customer booking entrance', async ({ page }) => {
+  await go(page, 'Oppfølging')
+  await expect(page.getByRole('button', { name: 'Kundemøter', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Book møte', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Ny oppfølging', exact: true })).toBeVisible()
+  await go(page, 'Teammøter')
+  await expect(page.getByRole('button', { name: 'Nytt teammøte', exact: true })).toBeVisible()
 })
 
 test('workspace fits small phones and tablets; open navigation stays keyboard accessible', async ({
@@ -121,7 +106,7 @@ test('workspace fits small phones and tablets; open navigation stays keyboard ac
       'Ringeliste',
       'Ringekøer',
       'Kunder',
-      'Møter 1',
+      'Teammøter',
       'Salgsarkiv',
       'Prosjekter',
       'Oppfølging',
@@ -164,7 +149,7 @@ test('an interrupted queue call can be discarded and the next search can be retr
 })
 
 test('all project status rows agree with the records opened underneath', async ({ page }) => {
-  for (const stage of ['Nye leads', 'Ring tilbake', 'Møte booket', 'Solgt']) {
+  for (const stage of ['Nye leads', 'Ring tilbake', 'Solgt']) {
     const button = page.locator('.pipeline-stage').filter({ hasText: stage })
     const count = Number(await button.locator('strong').textContent())
     await button.click()

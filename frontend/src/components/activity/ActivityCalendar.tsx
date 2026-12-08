@@ -19,6 +19,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { request } from '@/lib/api'
+import { customerMeetingsEnabled } from '@/lib/salesWorkflow'
 import type { Lead, Meeting } from '@/lib/crmTypes'
 import { commerceRequest, orderNumber, orderStatusLabels, type OrderPage } from '@/lib/commerce'
 import type { FollowUpTask } from '@/components/FollowUps'
@@ -265,7 +266,11 @@ export function ActivityCalendar({
     demoFollowUps,
   ])
 
-  const events = (data?.items || []).filter((event) => kind === 'all' || event.kind === kind)
+  const events = (data?.items || []).filter(
+    (event) =>
+      (customerMeetingsEnabled || event.kind !== 'meeting') &&
+      (kind === 'all' || event.kind === kind),
+  )
   const forDay = (date: string) =>
     events
       .filter(
@@ -443,10 +448,10 @@ export function ActivityCalendar({
         <div>
           <span className="activity-eyebrow">ARBEIDSDAGEN</span>
           <h2>Kalender</h2>
-          <p>Oppringinger, kundemøter og oppfølging samlet på ett sted.</p>
+          <p>Oppringinger og oppfølgingsoppgaver samlet på ett sted.</p>
         </div>
         <div className="activity-actions">
-          {onCreateMeeting && (
+          {customerMeetingsEnabled && onCreateMeeting && (
             <Button variant="outline" onClick={onCreateMeeting}>
               <CalendarDays />
               Book møte
@@ -518,18 +523,20 @@ export function ActivityCalendar({
             <span className="sr-only">Avtaletype</span>
             <select value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="all">Alle avtaler</option>
-              {Object.entries(kinds).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
+              {Object.entries(kinds)
+                .filter(([key]) => customerMeetingsEnabled || key !== 'meeting')
+                .map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
             </select>
           </label>
         </div>
       </div>
       {demo && (
         <p className="activity-note">
-          Demomodus. Oppfølginger og møter bruker eksempeldata fra denne økten.
+          Demomodus. Oppfølginger bruker eksempeldata fra denne økten.
         </p>
       )}
       {error && (

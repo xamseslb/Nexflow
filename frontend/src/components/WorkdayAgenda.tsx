@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { CalendarClock } from 'lucide-react'
 import { request } from '@/lib/api'
-import type { Lead, Meeting } from '@/lib/crmTypes'
+import type { Lead } from '@/lib/crmTypes'
+import { getDemoTeamMeetings, type TeamMeeting } from './TeamMeetings'
 import type { FollowUpTask } from './FollowUps'
 import { addDays, osloDay } from './activity/dates'
 import { Dialog } from './ui/dialog'
@@ -24,20 +25,20 @@ export function WorkdayAgenda({
   projectId,
   demo,
   leads,
-  meetings,
   tasks,
   revision,
   onLead,
   onCalendar,
+  onTeamMeetings,
 }: {
   projectId: string
   demo: boolean
   leads: Lead[]
-  meetings: Meeting[]
   tasks: FollowUpTask[]
   revision: number
   onLead: (id: string) => void
   onCalendar: () => void
+  onTeamMeetings: () => void
 }) {
   const [clock, setClock] = useState(Date.now())
   const [data, setData] = useState<Schedule>()
@@ -53,12 +54,24 @@ export function WorkdayAgenda({
     if (demo) return
     const controller = new AbortController()
     setError('')
-    request<Schedule>(
-      `/projects/${projectId}/calendar?start=${day}&end=${addDays(day, 7)}&scope=mine`,
-      { signal: controller.signal },
-    )
-      .then((value) => {
-        if (!controller.signal.aborted) setData(value)
+    Promise.all([
+      request<Schedule>(
+        `/projects/${projectId}/calendar?start=${day}&end=${addDays(day, 7)}&scope=mine`,
+        { signal: controller.signal },
+      ),
+      request<{ items: TeamMeeting[]; has_more: boolean }>(`/projects/${projectId}/team-meetings`, {
+        signal: controller.signal,
+      }),
+    ])
+      .then(([value, team]) => {
+        if (!controller.signal.aborted)
+          setData({
+            items: [
+              ...value.items.filter((event) => event.kind !== 'meeting'),
+              ...team.items.map(teamEvent),
+            ],
+            truncated: value.truncated || team.has_more,
+          })
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -83,18 +96,7 @@ export function WorkdayAgenda({
             ends_at: l.callback_at!,
             status: 'open',
           })),
-        ...meetings
-          .filter((m) => m.outcome === 'booked')
-          .map((m) => ({
-            id: m.id,
-            kind: 'meeting',
-            lead_id: m.lead_id,
-            customer: company(m.lead_id),
-            title: 'Kundemøte',
-            starts_at: m.starts_at,
-            ends_at: m.ends_at,
-            status: 'booked',
-          })),
+        ...getDemoTeamMeetings(projectId).map(teamEvent),
         ...tasks
           .filter((t) => t.status === 'open')
           .map((t) => ({
@@ -116,7 +118,7 @@ export function WorkdayAgenda({
     })
     .filter((e) => !['cancelled', 'done', 'completed'].includes(e.status))
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
-  const nextMeeting = events.find((e) => e.kind === 'meeting' && Date.parse(e.ends_at) > clock)
+  const nextMeeting = events.find((e) => e.kind === 'team-meeting' && Date.parse(e.ends_at) > clock)
   const meetingMinutes = nextMeeting
     ? Math.ceil((Date.parse(nextMeeting.starts_at) - clock) / 60000)
     : null
@@ -151,14 +153,16 @@ export function WorkdayAgenda({
       >
         <CalendarClock />
         {imminent && (
-          <span>{meetingMinutes! <= 0 ? 'Møte pågår' : `Møte om ${meetingMinutes} min`}</span>
+          <span>
+            {meetingMinutes! <= 0 ? 'Teammøte pågår' : `Teammøte om ${meetingMinutes} min`}
+          </span>
         )}
       </Button>
       <Dialog
         open={open}
         onOpenChange={setOpen}
         title="Dagens kalender"
-        description="Dine møter og oppfølginger · Norsk tid"
+        description="Interne teammøter og kundeoppfølging · Norsk tid"
       >
         {error ? (
           <p role="alert">{error}</p>
@@ -170,17 +174,17 @@ export function WorkdayAgenda({
               <p>Kalenderutvalget er begrenset. Åpne kalenderen for å avgrense perioden.</p>
             )}
             <section>
-              <h3>Neste møte</h3>
+              <h3>Neste teammøte</h3>
               {nextMeeting ? (
                 <>
-                  <strong>{nextMeeting.customer}</strong>
+                  <strong>{nextMeeting.title}</strong>
                   <p>
                     {time(nextMeeting.starts_at)} ·{' '}
                     {meetingMinutes! <= 0 ? 'Pågår' : remaining(nextMeeting.starts_at)}
                   </p>
                 </>
               ) : (
-                <p>Ingen møter de neste sju dagene.</p>
+                <p>Ingen teammøter de neste sju dagene.</p>
               )}
             </section>
             <section>
@@ -218,6 +222,15 @@ export function WorkdayAgenda({
           variant="outline"
           onClick={() => {
             setOpen(false)
+            onTeamMeetings()
+          }}
+        >
+          Åpne teammøter
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => {
+            setOpen(false)
             onCalendar()
           }}
         >
@@ -226,4 +239,17 @@ export function WorkdayAgenda({
       </Dialog>
     </>
   )
+}
+
+function teamEvent(meeting: TeamMeeting): Event {
+  return {
+    id: `team:${meeting.id}`,
+    kind: 'team-meeting',
+    lead_id: null,
+    customer: '',
+    title: meeting.title,
+    starts_at: meeting.starts_at,
+    ends_at: meeting.ends_at,
+    status: meeting.status,
+  }
 }
