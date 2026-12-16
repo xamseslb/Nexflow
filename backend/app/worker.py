@@ -112,6 +112,15 @@ def run_once(engine, client: httpx.Client) -> bool:
         except (httpx.HTTPError, OSError, ValueError, KeyError):
             lead.enrichment = {**(lead.enrichment or {}), "lookup_status": "temporary_error"}
             schedule(job, partial=True)
+        except SQLAlchemyError:
+            raise
+        except Exception as exc:
+            # One malformed source must not abort the batch. Back off this job only;
+            # the type name is logged, never company data (logs are public).
+            print(f"Enrichment job failed: {type(exc).__name__}", flush=True)
+            lead.enrichment = {**(lead.enrichment or {}), "lookup_status": "temporary_error"}
+            schedule(job, partial=True)
+            job.last_error = "Unexpected error while refreshing company data"
         return True
 
 

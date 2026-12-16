@@ -141,3 +141,13 @@ def test_missing_site_and_partial_refresh_preserve_source_timestamp():
         )["website_phones"]
         == []
     )
+
+
+def test_bare_href_and_type_attributes_do_not_crash_parser():
+    # Regression: <a href> without a value gave href=None and aborted the
+    # hourly enrichment batch (AttributeError on None.lower()).
+    html = """<script type>var x = 1;</script><a href>Kontakt</a>
+    <a href="tel:22001122">Ring</a><a href="/kontakt">Kontakt oss</a>"""
+    phones, links = contacts(html, "https://example.no/")
+    assert [p["phone"] for p in phones] == ["+4722001122"]
+    assert links == ["https://example.no/kontakt"]

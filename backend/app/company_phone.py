@@ -36,7 +36,7 @@ class ContactPage(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "script" and attrs.get("type", "").lower() == "application/ld+json":
+        if tag == "script" and (attrs.get("type") or "").lower() == "application/ld+json":
             self.json_buffer = []
         if tag in {"script", "style", "noscript", "template"}:
             self.hidden.append(tag)
@@ -45,7 +45,8 @@ class ContactPage(HTMLParser):
         if tag in {"p", "div", "li", "br", "tr"}:
             self.lines.append("\n")
         if tag == "a":
-            href = attrs.get("href", "")
+            # A bare <a href> yields None; treat it like a missing link.
+            href = attrs.get("href") or ""
             self.anchor = [href, ""]
 
     def handle_endtag(self, tag):
