@@ -258,6 +258,21 @@ def update_follow_up(project_id: UUID, task_id: UUID, body: FollowUpUpdate, db: 
     role = db.get(Membership, (project_id, member)).role
     if task.assignee_id != member and role not in MANAGERS:
         raise HTTPException(403, "Du kan bare endre egne oppgaver")
+    if body.due_at is not None:
+        if task.status != "open":
+            raise HTTPException(409, "Oppgaven er allerede avsluttet")
+        if body.due_at <= now():
+            raise HTTPException(422, "Velg et fremtidig tidspunkt")
+        previous = task.due_at
+        task.due_at = body.due_at
+        audit(
+            db,
+            project,
+            "follow_up.rescheduled",
+            task.id,
+            {"previous": previous.isoformat(), "due_at": body.due_at.isoformat()},
+        )
+        return task_payload(task, now())
     if task.status == body.status:
         return task_payload(task, now())
     if task.status != "open":

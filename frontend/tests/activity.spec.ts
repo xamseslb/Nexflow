@@ -1,10 +1,9 @@
+import { goToWorkspace } from './workspace-navigation'
 import { expect, test, type Page } from '@playwright/test'
 import { addDays, osloDay, osloInputToIso, periodRange } from '../src/components/activity/dates'
 
 async function go(page: Page, label: string) {
-  const menu = page.getByRole('button', { name: 'Åpne meny' })
-  if (await menu.isVisible()) await menu.click()
-  await page.getByRole('navigation').getByRole('button', { name: label, exact: true }).click()
+  await goToWorkspace(page, label)
 }
 
 test('Oslo wall clock conversion does not depend on the browser timezone', () => {
@@ -34,7 +33,9 @@ test('calendar creates a shared followup and retains it across navigation', asyn
     calendar.locator('.activity-event').filter({ hasText: 'Avklar leveransen' }),
   ).toContainText('10:30')
   await go(page, 'Oppfølging')
-  await expect(page.getByText('Avklar leveransen', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('.task-list').getByText('Avklar leveransen', { exact: true }),
+  ).toBeVisible()
   await go(page, 'Kalender')
   await calendar.getByRole('button', { name: 'Liste', exact: true }).click()
   // A month boundary is possible between today and the new task; choose its date explicitly.
@@ -60,7 +61,7 @@ test('calendar views, filters and date navigation remain keyboard reachable', as
   await expect(calendar.locator('.activity-week > section')).toHaveCount(7)
   await calendar.getByRole('button', { name: 'Neste periode', exact: true }).click()
   await expect(calendar.getByLabel('Velg dato')).toHaveValue('2027-02-22')
-  await calendar.getByRole('combobox', { name: 'Avtaletype', exact: true }).selectOption('meeting')
+  await calendar.getByRole('combobox', { name: 'Avtaletype', exact: true }).selectOption('callback')
   await calendar.getByRole('button', { name: 'Dag', exact: true }).focus()
   await page.keyboard.press('Enter')
   await expect(calendar.locator('.activity-agenda > section')).toHaveCount(1)
@@ -69,7 +70,7 @@ test('calendar views, filters and date navigation remain keyboard reachable', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('personal statistics exposes real definitions and keeps telephony unavailable', async ({
+test('personal statistics keeps chart period independent and labels manual measurements', async ({
   page,
 }, testInfo) => {
   await page.goto('/')
@@ -78,18 +79,36 @@ test('personal statistics exposes real definitions and keeps telephony unavailab
   const stats = page.getByRole('region', { name: 'Statistikk', exact: true })
   await expect(stats.getByText('Fiktive eksempeldata', { exact: false })).toBeVisible()
   await expect(stats.getByRole('heading', { name: 'Råd fra CRM-aktivitet' })).toBeVisible()
-  await stats.getByRole('button', { name: 'Dag', exact: true }).click()
-  await stats.getByRole('button', { name: 'Klokkeslett', exact: true }).click()
-  await stats.getByText('Vis tallene i tabell', { exact: true }).click()
-  await expect(stats.locator('.activity-data-details table tbody tr')).toHaveCount(24)
-  await expect(stats.getByText('Ikke tilkoblet', { exact: true })).toHaveCount(3)
+  const graphs = stats.getByRole('region', { name: 'Aktivitetsgrafer' })
+  await expect(graphs.getByRole('button', { name: 'Klokkeslett', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await graphs.getByLabel('Dato i grafperioden').fill('2027-01-15')
+  await stats
+    .getByRole('group', { name: 'Statistikkperiode', exact: true })
+    .getByRole('button', { name: 'Dag', exact: true })
+    .click()
+  await expect(graphs.getByLabel('Dato i grafperioden')).toHaveValue('2027-01-15')
+  await expect(
+    graphs
+      .getByRole('group', { name: 'Grafperiode', exact: true })
+      .getByRole('button', { name: 'Uke', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await graphs.getByText('Vis ringeforsøk i tabell', { exact: true }).click()
+  await expect(graphs.locator('.activity-data-details').first().locator('tbody tr')).toHaveCount(24)
+  await graphs.getByRole('button', { name: 'Dager', exact: true }).click()
+  await expect(graphs.locator('.activity-data-details').first().locator('tbody tr')).toHaveCount(7)
+  await expect(graphs.getByRole('heading', { name: 'Manuelt målt samtaletid' })).toBeVisible()
+  await expect(
+    graphs.getByText('Ingen målt samtaletid i perioden.', { exact: false }),
+  ).toBeVisible()
   await stats.getByRole('button', { name: 'Ledertavle', exact: true }).click()
   await expect(stats.getByRole('columnheader', { name: 'Medarbeider' })).toBeVisible()
   await stats.getByRole('button', { name: 'Ringeforsøk', exact: true }).click()
-  await expect(stats.getByRole('columnheader', { name: 'Ringeforsøk' })).toHaveAttribute(
-    'aria-sort',
-    'descending',
-  )
+  await expect(
+    stats.getByRole('columnheader', { name: 'Ringeforsøk', exact: true }),
+  ).toHaveAttribute('aria-sort', 'descending')
   await page.screenshot({ path: testInfo.outputPath('statistics-leaderboard.png'), fullPage: true })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

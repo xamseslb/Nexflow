@@ -12,6 +12,7 @@ async function service(page: Page, name: string) {
   await navigate(page, 'Tjenester og priser')
   await page.getByRole('button', { name: 'Ny tjeneste', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'Ny tjeneste' })
+  await form.getByLabel('Type', { exact: true }).selectOption('service')
   await form.getByLabel('Tjenestenavn').fill(name)
   await form.getByLabel('Pris i kroner').fill('15000')
   await form.getByRole('button', { name: 'Lagre tjeneste' }).click()

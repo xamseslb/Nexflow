@@ -22,6 +22,7 @@ export type CallResult = {
   note: string
   callback_at: string | null
   decline_reason?: string | null
+  talk_seconds?: number | null
 }
 const change = (method: string, data?: unknown) => ({
   method,
@@ -172,6 +173,7 @@ export class DemoQueues {
       outcome: result.outcome,
       note: result.note,
       decline_reason: result.decline_reason,
+      talk_seconds: result.talk_seconds ?? null,
     }
     this.history[leadId] = [entry, ...(this.history[leadId] || [])].slice(0, 10)
     return entry

@@ -13,17 +13,12 @@ test('installments retain the exact price, separate subscriptions and survive re
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
   await navigate(page, 'Tjenester og priser')
-  for (const [name, price, interval] of [
-    ['Nettside delbetaling', '24000', 'one_time'],
-    ['Drift abonnement', '499', 'monthly'],
-  ]) {
-    await page.getByRole('button', { name: 'Ny tjeneste', exact: true }).click()
-    const form = page.getByRole('dialog', { name: 'Ny tjeneste' })
-    await form.getByLabel('Tjenestenavn').fill(name)
-    await form.getByLabel('Pris i kroner').fill(price)
-    await form.getByLabel('Betalingsintervall').selectOption(interval)
-    await form.getByRole('button', { name: 'Lagre tjeneste' }).click()
-  }
+  await page.getByRole('button', { name: 'Ny tjeneste', exact: true }).click()
+  const form = page.getByRole('dialog', { name: 'Ny tjeneste' })
+  await form.getByLabel('Tjenestenavn').fill('Nettside delbetaling')
+  await form.getByLabel('Nettsidens totalpris i kroner').fill('30000')
+  await form.getByLabel('Fast vedlikehold per måned i kroner').fill('499')
+  await form.getByRole('button', { name: 'Lagre tjeneste' }).click()
   await navigate(page, 'Kunder')
   await page
     .locator('.customer-next-card')
@@ -31,19 +26,21 @@ test('installments retain the exact price, separate subscriptions and survive re
     .click()
   const calculator = page.locator('.service-calculator')
   await calculator.getByRole('button', { name: /Nettside delbetaling/ }).click()
-  await calculator.getByRole('button', { name: /Drift abonnement/ }).click()
-  const options = calculator.getByRole('group', { name: 'Velg betaling av engangsbeløpet' })
+  const options = calculator.getByRole('group', { name: 'Velg betalingsmåte' })
   for (const [months, amount] of [
-    [6, '4 000'],
-    [12, '2 000'],
-    [24, '1 000'],
+    [6, '5 499'],
+    [12, '2 999'],
+    [24, '1 749'],
   ] as const) {
     await options.getByRole('radio', { name: new RegExp(`${months} måneder`) }).check()
     await expect(calculator.getByRole('region', { name: 'Betalingsplan' })).toContainText(amount)
   }
+  await options.getByRole('radio', { name: /Alt med én gang/ }).check()
+  await expect(calculator.getByRole('region', { name: 'Betalingsplan' })).toContainText('30 000')
+  await expect(calculator.getByRole('region', { name: 'Betalingsplan' })).toContainText('499')
   await options.getByRole('radio', { name: /12 måneder/ }).check()
   const plan = calculator.getByRole('region', { name: 'Betalingsplan' })
-  await expect(plan).toContainText('2 499')
+  await expect(plan).toContainText('2 999')
   await expect(plan).toContainText('Deretter 499')
   await options.scrollIntoViewIfNeeded()
   await page.screenshot({ path: info.outputPath('installments.png') })
@@ -53,7 +50,15 @@ test('installments retain the exact price, separate subscriptions and survive re
   await expect(detail.getByRole('region', { name: 'Betalingsplan' })).toContainText(
     'Delbetaling over 12 måneder',
   )
-  await expect(detail.getByRole('region', { name: 'Betalingsplan' })).toContainText('24 000')
+  await expect(detail.getByRole('region', { name: 'Betalingsplan' })).toContainText('30 000')
+  await detail.getByRole('button', { name: 'Endre utkast', exact: true }).click()
+  await expect(detail.getByRole('combobox', { name: 'Produkt 1', exact: true })).toBeVisible()
+  await expect(detail.getByRole('combobox', { name: 'Produkt 2', exact: true })).toHaveCount(0)
+  await expect(detail.getByLabel('Antall 1', { exact: true })).toHaveCount(0)
+  await detail.getByLabel('Internt notat', { exact: true }).fill('Pakke kontrollert')
+  await detail.getByRole('button', { name: 'Lagre utkast', exact: true }).click()
+  await expect(detail.getByRole('region', { name: 'Betalingsplan' })).toContainText('2 999')
+  await expect(detail.locator('.commerce-detail-items li')).toHaveCount(2)
   await detail.getByRole('button', { name: 'Lukk', exact: true }).click()
   await page
     .getByRole('button', { name: /Åpne ordre/ })

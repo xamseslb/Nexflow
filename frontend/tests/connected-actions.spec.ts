@@ -1,4 +1,96 @@
+import { goToWorkspace } from './workspace-navigation'
 import { expect, test, type Page } from '@playwright/test'
+import { addDays, osloDay, osloInputToIso } from '../src/components/activity/dates'
+
+test('live followup changes refresh both calendar and queue without losing the calendar view', async ({
+  page,
+}) => {
+  await setup(page, 'seller')
+  const day = addDays(osloDay(), 2)
+  const task = {
+    id: 'task-sync',
+    assignee_id: '00000000-0000-4000-8000-000000000001',
+    lead_id: 'lead-sync',
+    title: 'Synkronisert oppfølging',
+    note: '',
+    due_at: osloInputToIso(`${day}T10:00`),
+    status: 'open',
+    overdue: false,
+  }
+  await page.route('**/api/v1/projects/one/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (url.pathname.endsWith('/follow-ups/task-sync')) {
+      Object.assign(task, req.postDataJSON())
+      return route.fulfill({ json: task })
+    }
+    if (url.pathname.endsWith('/follow-ups'))
+      return route.fulfill({
+        json: { items: task.status === 'open' ? [task] : [], has_more: false, offset: 0 },
+      })
+    if (url.pathname.endsWith('/calendar'))
+      return route.fulfill({
+        json: {
+          items:
+            task.status === 'open'
+              ? [
+                  {
+                    id: 'task:' + task.id,
+                    kind: 'task',
+                    lead_id: task.lead_id,
+                    customer: 'Testkunde',
+                    title: task.title,
+                    starts_at: task.due_at,
+                    ends_at: task.due_at,
+                    status: task.status,
+                    note: '',
+                    can_complete: true,
+                  },
+                ]
+              : [],
+          truncated: false,
+        },
+      })
+    return route.fallback()
+  })
+  await login(page, 'test-only-password')
+  await go(page, 'Oppfølging')
+  const calendar = page.getByRole('region', { name: 'Kalender', exact: true })
+  await calendar.getByLabel('Velg dato').fill(day)
+  await calendar.getByRole('button', { name: 'Liste', exact: true }).click()
+  await calendar.locator('.activity-event').filter({ hasText: task.title }).click()
+  const detail = page.getByRole('dialog', { name: task.title })
+  await detail.getByRole('button', { name: 'Endre tidspunkt' }).click()
+  await detail.getByLabel('Nytt tidspunkt (norsk tid)').fill(`${day}T14:00`)
+  await detail.getByRole('button', { name: 'Lagre nytt tidspunkt' }).click()
+  await expect(detail).not.toBeVisible()
+  await expect(page.locator('.task-list')).toContainText('14:00')
+  await expect(calendar.getByRole('button', { name: 'Liste', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.locator('.task-list').getByRole('button', { name: 'Fullfør', exact: true }).click()
+  await expect(calendar.locator('.activity-event').filter({ hasText: task.title })).toHaveCount(0)
+  await expect(page.locator('.task-list')).not.toBeVisible()
+})
+
+test('signed-in header keeps every action reachable on narrow screens', async ({ page }) => {
+  await setup(page, 'seller')
+  await login(page, 'test-only-password')
+  for (const width of [304, 320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const label of ['Oppdater prosjekt', 'Vis informasjon', 'Logg ut', 'Åpne meny']) {
+      const button = page.getByRole('button', { name: label, exact: true })
+      await expect(button).toBeVisible()
+      const box = await button.boundingBox()
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+    }
+    await page.getByRole('button', { name: 'Åpne meny', exact: true }).click()
+    await expect(page.getByRole('navigation')).toBeVisible()
+    await page.getByRole('button', { name: 'Lukk navigasjon', exact: true }).click()
+  }
+})
 
 // Intercept only the dedicated e2e identity provider and local API.
 // Run the actual login, forms, downloads and Storage client without customer accounts.
@@ -107,6 +199,8 @@ async function setup(page: Page, role = 'admin', metadata: Record<string, unknow
       refreshes++
       return route.fulfill({ json: [] })
     }
+    if (path.endsWith('/team-meetings'))
+      return route.fulfill({ json: { items: [], has_more: false } })
     if (path.endsWith('/products') || path.endsWith('/meetings')) return route.fulfill({ json: [] })
     if (path.endsWith('/calendar')) return route.fulfill({ json: { items: [], truncated: false } })
     if (path.endsWith('/orders'))
@@ -174,9 +268,7 @@ async function login(page: Page, password: string) {
 async function go(page: Page, name: string) {
   // Authentication finishes asynchronously; wait for the workspace before checking its menu.
   await expect(page.getByRole('button', { name: 'Logg ut', exact: true })).toBeVisible()
-  const menu = page.getByRole('button', { name: 'Åpne meny' })
-  if (await menu.isVisible()) await menu.click()
-  await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+  await goToWorkspace(page, name)
 }
 
 test('phone markers and filters preserve review and blocked states in list and board', async ({
@@ -340,7 +432,7 @@ test('partner has read-only sale view and no document or administrative actions'
   const headings = []
   while (true) {
     headings.push(await tour.getByRole('heading').innerText())
-    if (await tour.getByRole('button', { name: 'Videre til Møter' }).isVisible()) break
+    if (await tour.getByRole('button', { name: /^Videre til / }).isVisible()) break
     expect(headings.length).toBeLessThan(16)
     await tour.getByRole('button', { name: 'Neste' }).click()
   }

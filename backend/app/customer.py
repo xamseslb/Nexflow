@@ -8,7 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import Field
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from .calls import call_history
@@ -119,9 +119,23 @@ def customer_directory(
         "", "no_need", "price", "existing_supplier", "timing", "other", "do_not_contact"
     ] = "",
     db: Session = Db,
+    website_status: Literal["", "found", "missing", "unknown"] = "",
+    sort: Literal["name", "opportunity"] = "name",
 ):
     project_access(db, project_id, OPERATORS)
     query = select(Lead).where(Lead.project_id == project_id)
+    # Match the compact customer-card classification; a timeout is never "missing".
+    facts_status = Lead.enrichment["website_status"].astext
+    facts_url = func.btrim(Lead.enrichment["website_url"].astext)
+    site_found = or_(
+        facts_status.in_(["ok", "no_text"]),
+        facts_url.op("~*")(r"^https?://[^\s/?#@]+([/?#][^\s]*)?$"),
+    )
+    site_group = case(
+        (site_found, "found"), (facts_status == "missing", "missing"), else_="unknown"
+    )
+    if website_status:
+        query = query.where(site_group == website_status)
     if decline_reason:
         query = query.where(Lead.last_decline_reason == decline_reason)
     if value := search.strip():
@@ -133,9 +147,12 @@ def customer_directory(
                 ]
             )
         )
-    rows = list(
-        db.scalars(query.order_by(func.lower(Lead.company), Lead.id).offset(page * 30).limit(31))
-    )
+    ordering = [func.lower(Lead.company), Lead.id]
+    if sort == "opportunity":
+        ordering.insert(
+            0, case((site_group == "missing", 0), (site_group == "unknown", 1), else_=2)
+        )
+    rows = list(db.scalars(query.order_by(*ordering).offset(page * 30).limit(31)))
     return {"items": [lead_payload(lead) for lead in rows[:30]], "has_more": len(rows) > 30}
 
 

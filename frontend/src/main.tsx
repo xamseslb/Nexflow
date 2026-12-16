@@ -12,6 +12,10 @@ import './console.css'
 import './nexflow.css'
 import './reporting.css'
 import './theme.css'
+import './components/crm-customer-polish.css'
+import './components/crm-activity-polish.css'
+import './components/commerce/crm-commerce-polish.css'
+import './crm-system.css'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

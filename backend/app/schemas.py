@@ -30,12 +30,15 @@ class CallResult(Input):
     outcome: Literal["answered", "no_answer", "callback", "meeting", "sale", "declined"]
     note: str = Field(default="", max_length=4000)
     callback_at: AwareDatetime | None = None
+    talk_seconds: int | None = Field(default=None, ge=0, le=28800, strict=True)
     decline_reason: (
         Literal["no_need", "price", "existing_supplier", "timing", "other", "do_not_contact"] | None
     ) = None
 
     @model_validator(mode="after")
     def reason_matches_outcome(self):
+        if self.outcome == "no_answer" and self.talk_seconds not in (None, 0):
+            raise ValueError("Ikke svar kan ikke ha målt samtaletid")
         if self.decline_reason is not None and self.outcome != "declined":
             raise ValueError("Avslagsårsak krever utfall nei")
         if self.callback_at and not (
@@ -77,7 +80,14 @@ class FollowUpCreate(Input):
 
 
 class FollowUpUpdate(Input):
-    status: Literal["done", "cancelled"]
+    status: Literal["done", "cancelled"] | None = None
+    due_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def require_one_change(self):
+        if (self.status is None) == (self.due_at is None):
+            raise ValueError("Velg enten ny frist eller avslutning av oppgaven")
+        return self
 
 
 class FollowUpAssignment(Input):

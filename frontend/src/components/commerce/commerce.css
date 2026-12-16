@@ -787,3 +787,85 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Package inputs keep their natural height even when adjacent helper copy wraps. */
+.commerce-form-grid {
+  align-items: start;
+}
+.package-admin-terms {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.package-admin-terms legend {
+  font-weight: 600;
+}
+.package-admin-terms p {
+  color: var(--commerce-muted);
+  font-size: 13px;
+}
+.package-admin-terms label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 18px 0 0;
+}
+.package-admin-terms input {
+  width: 18px;
+  height: 18px;
+}
+.package-catalog-terms {
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.package-discount {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.package-discount p,
+.package-discount small {
+  color: var(--ink-muted);
+}
+.discount-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.discount-presets button {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.discount-presets button[aria-pressed='true'] {
+  background: var(--info-soft);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.discount-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+}
+.discount-fields label {
+  align-content: start;
+}
+.discount-totals {
+  display: grid;
+  gap: 10px;
+}
+.discount-totals > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.discount-totals dd {
+  margin: 0;
+}

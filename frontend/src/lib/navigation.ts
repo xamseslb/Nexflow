@@ -33,6 +33,7 @@ export type View =
   | 'statistics'
   | 'map'
   | 'settings'
+  | 'team-meetings'
 
 // This order is shared by the sidebar and the tour after filtering pages by project role.
 export const navigation: { id: View; label: string; icon: typeof Phone }[] = [
@@ -47,6 +48,7 @@ export const navigation: { id: View; label: string; icon: typeof Phone }[] = [
   { id: 'calendar', label: 'Kalender', icon: CalendarDays },
   { id: 'discovery', label: 'Finn bedrifter', icon: Search },
   { id: 'meetings', label: 'Møter', icon: CalendarDays },
+  { id: 'team-meetings', label: 'Teammøter', icon: CalendarDays },
   { id: 'sales', label: 'Salgsarkiv', icon: Wallet },
   { id: 'projects', label: 'Prosjekter', icon: BriefcaseBusiness },
   { id: 'tasks', label: 'Oppfølging', icon: ListTodo },
@@ -62,10 +64,11 @@ export const descriptions: Record<View, string> = {
   customers: 'Kontaktinformasjon, salgsfremdrift og historikk.',
   map: 'Finn kundene geografisk og åpne riktig kundekort.',
   orders: 'Kunder dere har landet, avtalt nettside, pris og neste steg.',
-  calendar: 'Tilbakekallinger, møter og oppfølging i én kalender.',
-  products: 'Administrer tjenestene og prisene selgerne bruker i kalkulatoren.',
+  calendar: 'Oppringinger og oppfølgingsoppgaver i én kalender.',
+  products: 'Administrer pakker, vedlikeholdspriser og betalingsmåter.',
   discovery: 'Finn nye bedrifter i Oslo og fyll Cold-køen automatisk.',
   meetings: 'Bookede møter og kvalifisering for gjeldende prosjekt.',
+  'team-meetings': 'Interne møter for prosjektets medarbeidere.',
   sales: 'Historiske produktbaserte salg. Registrer nye nettsideavtaler under Avtaler.',
   projects: 'Prosjekter, tilgang og fordeling av arbeidet.',
   tasks: 'Planlegg neste steg og følg opp kontaktene i tide.',

@@ -32,7 +32,10 @@ test('PWA installs static shell, opens offline, never caches API responses', asy
   await expect(
     page.getByRole('heading', { name: 'Prosjektets avtaler', exact: true }),
   ).toBeVisible()
-  await page.getByRole('navigation').getByRole('button', { name: 'Kalender', exact: true }).click()
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: 'Oppfølging', exact: true })
+    .click()
   await expect(page.getByRole('button', { name: 'Ny oppfølging', exact: true })).toBeVisible()
   await context.setOffline(false)
 })

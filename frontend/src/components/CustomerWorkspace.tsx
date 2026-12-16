@@ -1,4 +1,10 @@
 import { declineReasons } from './DeclineReason'
+import {
+  leadOpportunity,
+  websiteStatus,
+  websiteStatusLabels,
+  type WebsiteStatus,
+} from '@/lib/leadOpportunity'
 // Kunderegister med profil, historikk og lederens kvalitetskontroll.
 // Profilen samler leads, samtaler, møter, oppgaver og avtaler uten å opprette en ny kundetype.
 
@@ -142,6 +148,8 @@ export function CustomerWorkspace({
   const [tab, setTab] = useState<'contacts' | 'quality'>('contacts')
   const [query, setQuery] = useState('')
   const [declineFilter, setDeclineFilter] = useState('')
+  const [websiteFilter, setWebsiteFilter] = useState<WebsiteStatus | ''>('')
+  const [directorySort, setDirectorySort] = useState<'name' | 'opportunity'>('name')
   const [page, setPage] = useState(0)
   const [showExample, setShowExample] = useState(false)
   const [chosen, setChosen] = useState('')
@@ -172,7 +180,7 @@ export function CustomerWorkspace({
   const root = `/projects/${projectId}`
   const directory = useRemote<Page<Lead>>(
     !demo && active && tab === 'contacts'
-      ? `${root}/customers?${new URLSearchParams({ search: query, page: String(page), decline_reason: declineFilter })}`
+      ? `${root}/customers?${new URLSearchParams({ search: query, page: String(page), decline_reason: declineFilter, website_status: websiteFilter, sort: directorySort })}`
       : null,
     version,
     leads,
@@ -180,12 +188,18 @@ export function CustomerWorkspace({
   const demoMatches = demo
     ? leads
         .filter((lead) => !declineFilter || lead.last_decline_reason === declineFilter)
+        .filter((lead) => !websiteFilter || websiteStatus(lead) === websiteFilter)
         .filter((lead) =>
           [lead.company, lead.contact, lead.phone].some((s) =>
             s.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
           ),
         )
-        .sort((a, b) => a.company.localeCompare(b.company, 'nb'))
+        .sort(
+          (a, b) =>
+            (directorySort === 'opportunity'
+              ? leadOpportunity(a).rank - leadOpportunity(b).rank
+              : 0) || a.company.localeCompare(b.company, 'nb'),
+        )
     : []
   const rows = demo ? demoMatches.slice(page * 30, page * 30 + 30) : directory?.value?.items || []
   const nextPage = demo ? (page + 1) * 30 < demoMatches.length : directory?.value?.has_more
@@ -407,6 +421,48 @@ export function CustomerWorkspace({
                 ))}
               </select>
             </label>
+            <label className="form-label" style={{ padding: '0 1rem 1rem' }}>
+              Nettside
+              <select
+                aria-label="Nettsidestatus"
+                value={websiteFilter}
+                onChange={(event) => {
+                  setWebsiteFilter(event.target.value as WebsiteStatus | '')
+                  setPage(0)
+                  setChosen('')
+                  setMobileDetail(false)
+                }}
+              >
+                <option value="">Alle nettsidestatuser</option>
+                {Object.entries(websiteStatusLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="form-label" style={{ padding: '0 1rem 1rem' }}>
+              Sortering
+              <select
+                aria-label="Kundesortering"
+                value={directorySort}
+                onChange={(event) => {
+                  setDirectorySort(event.target.value as 'name' | 'opportunity')
+                  setPage(0)
+                  setChosen('')
+                  setMobileDetail(false)
+                }}
+              >
+                <option value="name">Navn</option>
+                <option value="opportunity">Nettsidemulighet · foreløpig</option>
+              </select>
+              {directorySort === 'opportunity' && (
+                <small>
+                  Ingen nettside funnet først, deretter uavklart og eksisterende nettside. Dette er
+                  ikke en måling av salgsvanskelighet.
+                </small>
+              )}
+            </label>
             {rows.map((lead) => (
               <button
                 key={lead.id}
@@ -423,6 +479,7 @@ export function CustomerWorkspace({
                   <strong>{lead.company}</strong>
                   <small>{lead.contact || lead.phone}</small>
                   <PhoneAvailability lead={lead} />
+                  <small>{websiteStatusLabels[websiteStatus(lead)]}</small>
                   {lead.last_decline_reason && (
                     <small>
                       {declineReasons[lead.last_decline_reason as keyof typeof declineReasons]}
@@ -595,14 +652,16 @@ export function CustomerWorkspace({
                     ))}
                   </section>
                   <section>
-                    <h3>
-                      <CalendarDays />
-                      Møter og salgsarkiv
-                    </h3>
+                    {profile.meetings.length > 0 && (
+                      <h3>
+                        <CalendarDays />
+                        Tidligere kundemøter
+                      </h3>
+                    )}
                     {profile.meetings.map((m) => (
                       <details className="customer-event" key={m.id}>
                         <summary>
-                          Møte · {meetingOutcomeLabel(m.outcome)} · {dateLabel(m.starts_at)}
+                          Historikk · {meetingOutcomeLabel(m.outcome)} · {dateLabel(m.starts_at)}
                         </summary>
                         <dl className="portfolio-details">
                           <div>

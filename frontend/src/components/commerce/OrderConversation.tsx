@@ -166,7 +166,7 @@ function MessageForm({
     }
   }
   return (
-    <form className="commerce-form" onSubmit={submit}>
+    <form className="commerce-form crm-commerce-form" onSubmit={submit}>
       <label>
         Registrer i historikken
         <select

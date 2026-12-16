@@ -7,6 +7,7 @@ import { leadBrief } from '@/lib/leadBrief'
 import './lead-brief.css'
 import { PhoneAvailability } from './PhoneAvailability'
 import { ServiceSuggestions } from './ServiceSuggestions'
+import { leadOpportunity } from '@/lib/leadOpportunity'
 
 /** The same pre-call scan appears on a lead, in a call queue and in the customer profile. */
 export function LeadBrief({
@@ -19,6 +20,7 @@ export function LeadBrief({
   demo?: boolean
 }) {
   const brief = leadBrief(lead)
+  const opportunity = leadOpportunity(lead)
   return (
     <section className="lead-brief" aria-label="Kort samtalegrunnlag">
       <div className="lead-brief-phone">
@@ -59,6 +61,22 @@ export function LeadBrief({
           </details>
         )}
       </div>
+      {lead.kind === 'b2b' && (
+        <div className="lead-brief-summary" aria-label="Salgsmulighet">
+          <h3>Salgsmulighet · {opportunity.label}</h3>
+          <p>
+            <strong>{opportunity.focus}</strong>
+          </p>
+          <p>{opportunity.explanation}</p>
+          <details>
+            <summary>Grunnlag for vurderingen</summary>
+            <p>
+              Foreløpig regelbasert gruppering fra lagrede nettsideopplysninger. Salgsvanskelighet
+              og kundens behov er ikke bekreftet. Bransjeforslagene nedenfor er spørsmål å avklare.
+            </p>
+          </details>
+        </div>
+      )}
       {projectId && (
         <ServiceSuggestions key={lead.id} lead={lead} projectId={projectId} demo={demo} />
       )}

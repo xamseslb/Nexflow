@@ -1,0 +1,664 @@
+/* Presentation only: shared rhythm for the workday, calendar and reporting views.
+   Parent selectors keep lazy-loaded feature CSS from resetting these treatments.
+   Status colours, chart geometry and all interaction states remain feature-owned. */
+
+/* The workday overview separates each number from the supporting activity. */
+.daybook .day-metrics {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+}
+.daybook .day-metrics > button {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.daybook .day-metrics > button:hover {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+}
+.daybook .day-metrics > button > span {
+  min-height: 34px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.daybook .day-metrics > button > span svg {
+  color: var(--accent);
+}
+.daybook .day-metrics > button > strong {
+  margin-top: 10px;
+  padding-right: 16px;
+  font-size: clamp(25px, 2.5vw, 34px);
+  font-weight: 650;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.daybook .day-panels {
+  gap: 18px;
+}
+.daybook .day-panel {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.daybook .day-panel header {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.daybook .day-panel h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.daybook .day-panel header button,
+.daybook .console-pipeline .pipeline-stage {
+  min-height: 44px;
+}
+.daybook .day-panel footer {
+  padding-top: 16px;
+  line-height: 1.5;
+}
+.daybook .console-pipeline .pipeline-stage {
+  border-radius: 8px;
+}
+.daybook .day-appointment {
+  align-items: center;
+  text-align: left;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.daybook .day-appointment > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.daybook .day-appointment > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.daybook .day-appointment time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.daybook .day-empty {
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+.day-attention {
+  gap: 18px;
+  margin-bottom: 24px;
+  padding-bottom: 0;
+  border: 0;
+}
+.day-attention > section {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.day-attention > section > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.day-attention > section.has-attention {
+  border-color: var(--warning-border, #b78b20);
+  background: var(--warning-soft);
+}
+.day-attention > section button {
+  min-height: 44px;
+}
+.day-attention > section button > svg {
+  flex-shrink: 0;
+}
+.day-attention > section p {
+  line-height: 1.6;
+}
+
+/* Follow-up work keeps the queue prominent and creation in a quieter side panel. */
+.follow-up-layout {
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.9fr);
+}
+.follow-up-layout > .panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.follow-up-layout .task-queue > .panel-heading {
+  padding: 22px 22px 16px;
+}
+.follow-up-layout h2 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.follow-up-layout .panel-heading p,
+.follow-up-layout .task-create > p {
+  color: var(--ink-muted);
+  line-height: 1.6;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.follow-up-layout .task-filters {
+  margin: 0 22px 18px;
+  padding: 12px;
+  gap: 12px 20px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.follow-up-layout .task-filters > label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  min-height: 44px;
+}
+.follow-up-layout select,
+.follow-up-layout input:not([type='checkbox']),
+.follow-up-layout .task-actions button,
+.follow-up-layout .task-pagination button {
+  min-height: 44px;
+}
+.follow-up-layout .task-list > li {
+  padding: 20px 22px;
+  border-color: var(--border);
+}
+.follow-up-layout .task-title {
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.follow-up-layout .task-title strong {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.follow-up-layout .task-title > span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.follow-up-layout .task-title > .muted {
+  background: var(--surface-raised);
+}
+.follow-up-layout .task-list .text-link {
+  min-height: 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.follow-up-layout .task-due {
+  margin-top: 0;
+  font-variant-numeric: tabular-nums;
+}
+.follow-up-layout .task-note {
+  padding: 10px 12px;
+  border-left: 2px solid var(--border);
+  background: var(--surface-raised);
+  border-radius: 0 8px 8px 0;
+  line-height: 1.6;
+}
+.follow-up-layout .task-list .form-label {
+  margin-top: 14px;
+}
+.follow-up-layout .task-actions {
+  flex-wrap: wrap;
+}
+.follow-up-layout .task-create {
+  padding: 22px;
+}
+.follow-up-layout .task-create .form-stack {
+  margin-top: 20px;
+  gap: 18px;
+}
+.follow-up-layout .task-pagination {
+  gap: 8px;
+  padding: 14px 22px;
+}
+
+/* Agenda preserves the yellow imminent-follow-up signal. */
+.agenda-trigger.agenda-imminent {
+  background: var(--warning-soft);
+  color: var(--ink);
+  border-color: var(--warning-border, #b78b20);
+}
+.agenda-content > section {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.agenda-content > section h3 {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.agenda-content > section p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+.agenda-content > section > button {
+  min-height: 56px;
+  align-items: center;
+  border-radius: 6px;
+  line-height: 1.5;
+}
+.agenda-content > section > button:hover {
+  background: var(--surface-raised);
+}
+.agenda-content > section > button > span:first-child {
+  min-width: 0;
+}
+.agenda-content > section > button > span:last-child {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calendar and statistics use the same control and card hierarchy. */
+.activity-workspace .activity-heading {
+  margin-bottom: 24px;
+  gap: 16px;
+}
+.activity-workspace .activity-heading h2 {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+.activity-workspace .activity-toolbar {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.activity-workspace .activity-toolbar--secondary {
+  padding-bottom: 12px;
+  border-color: var(--border);
+}
+.activity-workspace .activity-date-controls,
+.activity-workspace .activity-actions {
+  min-width: 0;
+  gap: 8px;
+}
+.activity-workspace .activity-actions select,
+.activity-workspace .activity-date-controls input,
+.activity-workspace .activity-date-controls button,
+.activity-workspace .activity-refresh,
+.activity-workspace .activity-segment button,
+.activity-workspace .activity-tabs button {
+  min-height: 44px;
+}
+.activity-workspace .activity-date-controls button,
+.activity-workspace .activity-refresh {
+  min-width: 44px;
+}
+.activity-workspace .activity-segment {
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface);
+  border-color: var(--border);
+}
+.activity-workspace .activity-segment button {
+  border-radius: 7px;
+}
+.activity-workspace .activity-tabs {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.activity-workspace .activity-tabs button {
+  padding-inline: 12px;
+}
+.activity-workspace .activity-month-scroll,
+.activity-workspace .activity-week,
+.activity-workspace .activity-agenda {
+  border-radius: 14px;
+  border-color: var(--border);
+}
+.activity-workspace .activity-weekday {
+  padding: 14px 12px;
+  font-weight: 600;
+}
+.activity-workspace .activity-day {
+  padding: 8px;
+}
+.activity-workspace .activity-day-number {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+}
+.activity-workspace .activity-event {
+  padding: 8px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.activity-workspace .activity-agenda .activity-event {
+  min-height: 48px;
+  padding: 12px;
+}
+.activity-workspace .activity-kpis {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  margin: 20px 0 24px;
+}
+/* Match every card with enough specificity to override the legacy first/last
+   column rules even when the activity stylesheet loads after this one. */
+.activity-workspace .activity-kpis > div:nth-child(n) {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.activity-workspace .activity-kpis strong {
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.activity-workspace .activity-kpis span {
+  font-size: 13px;
+}
+.activity-workspace .activity-kpis small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.activity-workspace .activity-coaching,
+.activity-workspace .activity-chart-panel,
+.activity-workspace .activity-measurements {
+  border-radius: 14px;
+  border-color: var(--border);
+}
+.activity-workspace .activity-coaching article {
+  padding: 20px;
+}
+.activity-workspace .activity-coaching p,
+.activity-workspace .activity-measurements p {
+  line-height: 1.65;
+}
+.activity-workspace .activity-chart-panel {
+  padding: 22px;
+}
+.activity-workspace .activity-chart-heading h3 {
+  font-size: 16px;
+}
+.activity-workspace .activity-data-details > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.activity-workspace .activity-table-wrap {
+  border-radius: 10px;
+}
+.activity-workspace .activity-table th {
+  font-size: 12px;
+  font-weight: 600;
+}
+.activity-workspace .activity-table td {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.activity-workspace .activity-table td button {
+  min-height: 44px;
+}
+
+/* Reports retain their chart hit areas and drill-down actions. */
+.reports.analytics .analysis-heading {
+  margin-bottom: 22px;
+}
+.reports.analytics .analysis-panel,
+.reports.analytics > .report-panel {
+  border-radius: 14px;
+  border-color: var(--border);
+}
+.reports.analytics .metric-strip {
+  gap: 6px;
+  border: 0;
+}
+.reports.analytics .metric-strip button {
+  gap: 10px;
+  padding: 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.reports.analytics .metric-strip button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--info-soft);
+}
+.reports.analytics .metric-strip button strong {
+  font-size: clamp(18px, 1.6vw, 24px);
+  overflow-wrap: anywhere;
+}
+.reports.analytics .status-list button,
+.reports.analytics .trend-readout button,
+.reports.analytics .report-filters input,
+.reports.analytics .report-filters select,
+.report-switch > button {
+  min-height: 44px;
+}
+.reports.analytics .report-filters input,
+.reports.analytics .report-filters select {
+  min-width: 0;
+}
+.reports.analytics .sales-insight {
+  gap: 24px;
+}
+.reports.analytics .sales-insight strong {
+  font-size: clamp(24px, 2.3vw, 30px);
+  overflow-wrap: anywhere;
+}
+
+/* Meeting records and sales archive share the compact record-list treatment. */
+.meeting-grid .meeting-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 20px;
+  min-width: 0;
+}
+.meeting-grid .meeting-card h2 {
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.meeting-grid .meeting-card dl {
+  gap: 12px 24px;
+  min-width: 0;
+}
+.meeting-grid .meeting-card dd {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.meeting-grid .meeting-card button {
+  min-height: 44px;
+  white-space: normal;
+}
+.pf-panel.pf-panel {
+  border-color: var(--border);
+  border-radius: 14px;
+}
+.pf-panel .pf-head {
+  padding: 22px;
+}
+.pf-panel .pf-head h2 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.pf-panel .pf-filters {
+  padding: 14px 22px;
+  background: var(--surface-raised);
+  border-color: var(--border);
+}
+.pf-panel .pf-filters select {
+  min-height: 44px;
+  border-radius: 8px;
+}
+.pf-panel .pf-total {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--surface-raised);
+}
+.pf-panel .pf-metrics {
+  border-radius: 12px;
+  border-color: var(--border);
+}
+.pf-panel .pf-metrics > button {
+  padding: 18px 14px;
+}
+.pf-panel .pf-metrics button > strong {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.pf-panel .pf-projects button {
+  min-height: 48px;
+}
+.pf-panel .pf-sale {
+  min-height: 68px;
+  padding-block: 16px;
+}
+.pf-panel .pf-sale:hover,
+.pf-panel .pf-projects button:hover {
+  background: var(--surface-raised);
+}
+.pf-panel .pf-source summary,
+.pf-panel .pf-paging button {
+  min-height: 44px;
+}
+
+@media (max-width: 1100px) {
+  .daybook .day-panels,
+  .follow-up-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reports.analytics .analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .daybook .day-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .daybook .day-metrics > button,
+  .activity-workspace .activity-kpis > div:nth-child(n) {
+    padding: 14px;
+  }
+  .daybook .day-panel {
+    padding: 16px;
+  }
+  .activity-workspace .activity-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .activity-workspace .activity-day-number {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .activity-workspace .activity-more {
+    min-height: 44px;
+  }
+  .meeting-grid .meeting-card {
+    gap: 12px;
+    padding: 16px;
+  }
+  .meeting-grid .meeting-card dl {
+    padding-block: 14px;
+    border-block: 1px solid var(--border);
+  }
+  .reports.analytics .metric-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .reports.analytics .sales-insight {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .reports.analytics .sales-insight > div + div {
+    padding: 16px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 540px) {
+  .follow-up-layout .task-queue > .panel-heading,
+  .follow-up-layout .task-list > li,
+  .follow-up-layout .task-create {
+    padding: 16px;
+  }
+  .follow-up-layout .task-filters {
+    margin-inline: 16px;
+  }
+  .follow-up-layout .task-title {
+    flex-wrap: wrap;
+  }
+  .follow-up-layout .task-pagination {
+    padding: 12px 16px;
+  }
+  .agenda-content > section {
+    padding: 14px;
+  }
+  .activity-workspace .activity-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .activity-workspace .activity-actions select {
+    flex: 1 1 130px;
+    max-width: 100%;
+  }
+  .activity-workspace .activity-date-controls {
+    flex-wrap: wrap;
+  }
+  .activity-workspace .activity-date-controls h3 {
+    min-width: 0;
+    margin-inline: 4px;
+  }
+  .activity-workspace .activity-tabs {
+    gap: 0;
+  }
+  .activity-workspace .activity-tabs button {
+    padding-inline: 10px;
+  }
+  .activity-workspace .activity-chart-panel {
+    padding: 16px;
+  }
+  .activity-workspace .activity-kpis {
+    gap: 10px;
+  }
+  .activity-workspace .activity-kpis strong {
+    font-size: 26px;
+  }
+  .reports.analytics .metric-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reports.analytics .report-filters {
+    width: 100%;
+  }
+  .report-switch {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .pf-panel .pf-head,
+  .pf-panel .pf-body {
+    padding: 16px;
+  }
+  .pf-panel .pf-filters {
+    padding: 12px 16px;
+  }
+  .pf-panel .pf-metrics > button {
+    padding: 14px;
+  }
+  .pf-panel .pf-metrics button > strong {
+    font-size: 24px;
+  }
+  .pf-panel .pf-paging {
+    flex-wrap: wrap;
+  }
+  .pf-panel .pf-paging small {
+    flex-basis: 100%;
+  }
+}
