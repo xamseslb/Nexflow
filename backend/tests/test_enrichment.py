@@ -8,7 +8,7 @@ from db_helpers import as_user
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app import company_site
+from app import company_site, worker
 from app.company_registry import company_data, match_company
 from app.leads import create_lead
 from app.models import Job, Lead
@@ -140,3 +140,31 @@ def test_worker_discovers_lead_by_name_and_reschedules(tenant_data):
         job = db.scalar(select(Job).where(Job.project_id == projects[0]))
         assert job.status == "pending" and job.attempts == 0
         assert job.available_at > datetime.now(timezone.utc) + timedelta(hours=23)
+
+
+@pytest.mark.postgres
+def test_unexpected_error_on_one_lead_does_not_abort_batch(tenant_data, monkeypatch):
+    engine, users, _, projects, _ = tenant_data
+    with as_user(engine, users[0]) as db:
+        result = create_lead(
+            projects[0], LeadCreate(company=ENTITY["navn"], phone="+4712345678"), db
+        )
+
+    def broken(*args, **kwargs):
+        raise AttributeError("'NoneType' object has no attribute 'lower'")
+
+    monkeypatch.setattr(worker, "company_data", broken)
+    with (
+        httpx.Client(transport=httpx.MockTransport(registry)) as client,
+        engine.begin() as connection,
+    ):
+        connection.execute(text("SET LOCAL ROLE hub_worker"))
+        assert run_once(connection, client)
+        assert not run_once(connection, client)
+    with Session(engine) as db:
+        lead = db.get(Lead, result["id"])
+        assert lead.enrichment["lookup_status"] == "temporary_error"
+        job = db.scalar(select(Job).where(Job.project_id == projects[0]))
+        assert job.status == "pending" and job.attempts == 1
+        assert job.last_error == "Unexpected error while refreshing company data"
+        assert job.available_at > datetime.now(timezone.utc)
