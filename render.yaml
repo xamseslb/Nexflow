@@ -18,7 +18,7 @@ services:
       - key: SUPABASE_URL
         value: https://udkigapetwzmyaqztkzj.supabase.co
       - key: CORS_ORIGINS
-        value: '["https://gorgeous-concha-82f7a1.netlify.app"]'
+        value: '["https://nexflow.pages.dev","https://gorgeous-concha-82f7a1.netlify.app"]'
       - key: DATABASE_URL
         sync: false
   - type: worker

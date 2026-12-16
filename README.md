@@ -59,7 +59,7 @@ Vite videresender lokale forespørsler under `/api` til port 8000. [FastAPIs int
 
 ```mermaid
 flowchart LR
-    Netlify["Netlify · statiske PWA-filer"] --> UI["Nettleser · React og TypeScript"]
+    Pages["Cloudflare Pages · statiske PWA-filer"] --> UI["Nettleser · React og TypeScript"]
     UI <-->|Innlogging og sesjon| Auth["Supabase Auth"]
     UI -->|HTTPS med tilgangstoken| API["FastAPI · Render i piloten"]
     API -->|Offentlige signeringsnøkler| Auth
@@ -169,4 +169,4 @@ npm.cmd run test:pwa --workspace frontend
 - **Database.** Testene for tilgangskontroll, samtidighet og økonomi trenger en separat, disponibel PostgreSQL-database. Kjør [testoppsettet](backend/tests/bootstrap_postgres.sql), migrer til `head` og sett `TEST_DATABASE_URL` til denne databasen. Uten den hopper Pytest over integrasjonstestene. Den komplette rekkefølgen er vist i [CI](.github/workflows/ci.yml).
 - **Nettleser.** Playwright bruker Edge på Windows. På Linux bruker CI Chromium. Testene dekker skrivebord og emulert mobil. Bygg klienten før PWA-testen slik at service workeren finnes.
 - **Ved kodeendringer.** Legg nye regler i modulen som eier arbeidsflyten. Kommenter hvorfor låsing, tilgang, tidsgrenser eller avrunding må fungere på en bestemt måte. Legg skjemaendringer i en ny migrasjon slik at miljøer som allerede er oppgradert, får samme endring.
-- **Videre lesing.** [Arkitektur og sikkerhet](docs/architecture.md) · [Drift, Supabase, Render og Netlify](docs/drift.md) · [Kundekrav og leveransestatus](docs/requirements.md).
+- **Videre lesing.** [Arkitektur og sikkerhet](docs/architecture.md) · [Drift, Supabase, Render og Cloudflare Pages](docs/drift.md) · [Kundekrav og leveransestatus](docs/requirements.md).
