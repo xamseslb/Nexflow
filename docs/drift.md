@@ -82,9 +82,8 @@ til Git senere.
 
 - Project name: `nexflow` gir `https://nexflow.pages.dev`. Er navnet opptatt, brukes
   lenken Cloudflare viser, og den erstatter `nexflow.pages.dev` overalt nedenfor.
-- Production branch: grenen som faktisk kjører i produksjon. Så lenge #11 og #12 ikke er
-  slått sammen, er det `codex/website-packages`; bytt til `main` etter sammenslåing.
-  Bygg aldri `main` til produksjon før migrasjonene og koden der stemmer med databasen.
+- Production branch: `main`. Bygg aldri `main` til produksjon før migrasjonene der er
+  kjørt i Supabase.
 - Framework preset: None. Build command: `npm run build`. Build output directory:
   `frontend/dist`. Root directory: tom (repoets rot). Node-versjon leses fra `.nvmrc`.
 - Environment variables (Production), satt **før første bygg**: `VITE_DEMO_MODE=false`,
