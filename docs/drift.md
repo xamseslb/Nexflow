@@ -37,7 +37,7 @@ Etter oppsett av utviklingsdatabasen kan du starte API, arbeider og webserver me
 Webgrensesnittet åpnes på port 8080. Migreringer kjøres separat. Arbeideren i Compose behandler
 forfalte oppslag. For å teste søk etter nye bedrifter, bruk batchkommandoen med `--discover` fra README.
 
-## Utrulling på Render og eksisterende Netlify-prosjekt
+## Utrulling på Render og Cloudflare Pages
 
 `render.yaml` klargjør `nexflow-api` og `nexflow-enrichment` i Frankfurt med
 Docker og manuell utrulling. Begge bruker betalt, kontinuerlig drift; kontroller
@@ -62,18 +62,54 @@ Gratis-API-et kan gå i hvile og bruke minst 50 sekunder på første forespørse
    administrativ databaserolle, manglende skjema eller deaktiverte RLS-regler.
 4. Verifiser API-helsen, en avvist uautentisert forespørsel og en innlogget økt
    med faktisk prosjektmedlemskap før frontend publiseres.
-5. Bygg Netlify med `VITE_DEMO_MODE=false`, Supabase-prosjektets URL og publishable key,
+5. Bygg frontend (se Cloudflare Pages nedenfor) med `VITE_DEMO_MODE=false`, Supabase-prosjektets URL og publishable key,
    samt `VITE_API_URL=https://<bekreftet-api-vertsnavn>/api/v1`. Oppdater Supabase Auth
    Site URL til kundelenken. Ikke bruk service-role-nøkkel i frontend.
 6. Verifiser to brukere med ulike prosjekttilganger og et B2B-oppslag via arbeideren.
    Kontroller kilde og tidspunkt på kundekortet, og at endringer overlever ny innlogging.
 
-Netlify kan enten bygge fra Git med `netlify.toml` eller motta en lokalt bygget
-`frontend/dist`. Ved manuell opplasting må miljøvariablene være satt **før bygging**.
-`_headers` og `_redirects` blir med i begge typer utrulling.
+### Frontend på Cloudflare Pages
 
-Supabase Auth Site URL skal være `https://gorgeous-concha-82f7a1.netlify.app`.
-Legg `https://gorgeous-concha-82f7a1.netlify.app/?auth=password` i Redirect URLs.
+Netlify-prosjektet `gorgeous-concha-82f7a1` sto på gratisplanen, der hver
+produksjonspublisering koster 15 av 300 månedlige kreditter. Da kredittene var brukt
+opp i desember 2026, ble produksjonspublisering pauset. Frontend flyttes derfor til
+Cloudflare Pages. Netlify-lenken og `netlify.toml` beholdes til den nye lenken er
+kontrollert, slik at det er mulig å gå tilbake.
+
+Opprett prosjektet i Cloudflare under **Workers & Pages → Create → Pages → Connect to
+Git** og velg dette repoet. Et prosjekt opprettet med «Direct Upload» kan ikke kobles
+til Git senere.
+
+- Project name: `nexflow` gir `https://nexflow.pages.dev`. Er navnet opptatt, brukes
+  lenken Cloudflare viser, og den erstatter `nexflow.pages.dev` overalt nedenfor.
+- Production branch: `main`. Bygg aldri `main` til produksjon før migrasjonene der er
+  kjørt i Supabase.
+- Framework preset: None. Build command: `npm run build`. Build output directory:
+  `frontend/dist`. Root directory: tom (repoets rot). Node-versjon leses fra `.nvmrc`.
+- Environment variables (Production), satt **før første bygg**: `VITE_DEMO_MODE=false`,
+  `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` og
+  `VITE_API_URL=https://<bekreftet-api-vertsnavn>/api/v1`. Bruk de samme verdiene som i
+  Netlify. Ikke bruk service-role-nøkkel.
+
+`_headers` gjelder uendret. Cloudflare Pages viser automatisk `index.html` for ukjente
+stier når det ikke finnes en `404.html`; byggeloggen kan advare om at regelen i
+`_redirects` gir en løkke og ignoreres. Det er forventet, og regelen beholdes for Netlify.
+
+Etter første bygg:
+
+1. Legg den nye lenken først i `CORS_ORIGINS` på Render-API-et, for eksempel
+   `["https://nexflow.pages.dev","https://gorgeous-concha-82f7a1.netlify.app"]`, og
+   publiser API-et på nytt.
+2. Sett Supabase Auth Site URL til `https://nexflow.pages.dev` og legg
+   `https://nexflow.pages.dev/?auth=password` til i Redirect URLs. Behold Netlify-
+   adressene til brukerne har gått over.
+3. Logg inn på den nye lenken og kontroller kundeliste, oppfølging og statistikk.
+4. Gi brukerne den nye lenken. PWA-en må installeres på nytt fra den nye adressen.
+
+Forhåndsvisninger (`*.nexflow.pages.dev`) er ikke i `CORS_ORIGINS` og kan ikke kalle
+produksjons-API-et. Ved manuell opplasting av et lokalt bygg må miljøvariablene være
+satt **før bygging**.
+
 Administrator inviterer brukere gjennom Supabase Auth; mottakeren velger selv
 passord på invitasjonssiden. «Glemt passord» sender en ny lenke til samme side.
 Et Auth-brukerobjekt alene gir ikke CRM-tilgang: aktivt prosjektmedlemskap må
@@ -120,7 +156,7 @@ repoer etter 60 dager uten repoaktivitet. Se
 https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
 For pause: sett `ENRICHMENT_ENABLED=false` og avbryt eventuell pågående kjøring.
 For oppstart: lagre secret, aktiver variabelen og kontroller en manuell kjøring
-før timejobben regnes som operativ. Render og Netlify trenger ingen ny utrulling.
+før timejobben regnes som operativ. Render og frontend trenger ingen ny utrulling.
 
 ## Automatisk søk etter nye bedrifter
 
