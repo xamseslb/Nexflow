@@ -17,6 +17,7 @@ import {
   type OrderStatus,
 } from '@/lib/commerce'
 import { CommerceError, CommerceLoading, OrderBadge, OrderTotals, localDateInput } from './shared'
+import { PaymentSummary } from './PaymentPlan'
 import { OrderConversation } from './OrderConversation'
 import { OrderForm } from './OrderForm'
 import { osloInputToIso } from '@/components/activity/dates'
@@ -222,6 +223,11 @@ export function OrderDetail({
         ))}
       </ul>
       <OrderTotals totals={order.totals} />
+      <PaymentSummary
+        principal={order.totals.one_time}
+        months={order.payment_months ?? 1}
+        monthly={order.totals.monthly}
+      />
       {order.note && (
         <div>
           <h4>Internt notat</h4>

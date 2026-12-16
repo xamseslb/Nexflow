@@ -52,9 +52,11 @@ TRANSITIONS = {
 # SEKSJON: Felles tilgang, idempotens og kataloggrunnlag.
 def request_digest(body):
     """Keep a retry comparable even if catalog prices change after creation."""
-    return hashlib.sha256(
-        json.dumps(body.model_dump(mode="json"), sort_keys=True).encode()
-    ).hexdigest()
+    data = body.model_dump(mode="json")
+    # Preserve idempotency keys created before optional installment terms existed.
+    if data.get("payment_months") == 1:
+        data.pop("payment_months")
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def write_project(db, project_id, roles=OPERATORS):
@@ -236,6 +238,7 @@ def order_payload(db, order, lead=None):
                 "status",
                 "items",
                 "total_ore",
+                "payment_months",
                 "note",
                 "due_at",
                 "created_at",
@@ -429,12 +432,14 @@ def persist_order(project_id, body, db):
         ]
     else:
         items = snapshot_items(db, project_id, body.items)
+    validate_installments(items, body.payment_months)
     order = Order(
         project_id=project.id,
         partner_id=project.partner_id,
         lead_id=lead.id,
         seller_id=uid,
         items=items,
+        payment_months=body.payment_months,
         total_ore=sum(item["line_total_ore"] for item in items),
         note=body.note,
         due_at=body.due_at,
@@ -464,6 +469,13 @@ def persist_order(project_id, body, db):
         db.flush()
         audit(db, project, "agreement.review_requested", order.id)
     return order_payload(db, order, lead)
+
+
+def validate_installments(items, months):
+    """Only a finite one-time purchase can be split, with at least one øre per payment."""
+    principal = sum(i["line_total_ore"] for i in items if i["billing_interval"] == "one_time")
+    if months > 1 and principal < months:
+        raise HTTPException(422, "Delbetaling krever et engangsbeløp med minst ett øre per avdrag")
 
 
 @router.get("/orders/{order_id}")
@@ -499,6 +511,7 @@ def update_order(project_id: UUID, order_id: UUID, body: OrderPatch, db: Session
         )
     if body.items is not None:
         updated_items = snapshot_items(db, project_id, body.items)
+        validate_installments(updated_items, order.payment_months)
         if updated_items != order.items:
             order.items = updated_items
             order.total_ore = sum(item["line_total_ore"] for item in order.items)

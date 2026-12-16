@@ -52,6 +52,7 @@ class Order(Record, Scoped, Base):
     # Trusted product snapshots, calculated on the API. They freeze when offered.
     items: Mapped[list] = mapped_column(JSONB)
     total_ore: Mapped[int] = mapped_column(BigInteger)
+    payment_months: Mapped[int] = mapped_column(Integer, server_default="1")
     note: Mapped[str] = mapped_column(Text, default="")
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

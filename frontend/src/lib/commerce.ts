@@ -43,6 +43,7 @@ export type OrderMessage = {
   created_at: string
 }
 export type Order = {
+  payment_months?: number
   id: string
   number: number | string
   lead_id: string
@@ -367,6 +368,12 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
           }))
       : makeDemoItems(body.items, store.catalog)
     const totals = calculateTotals(items)
+    const paymentMonths = body.payment_months ?? 1
+    if (
+      ![1, 6, 12, 24].includes(paymentMonths) ||
+      (paymentMonths > 1 && totals.one_time < paymentMonths)
+    )
+      throw new Error('Delbetaling krever et engangsbeløp og 6, 12 eller 24 måneder.')
     const order: Order = {
       id: crypto.randomUUID(),
       number: store.orders.length + 1,
@@ -386,6 +393,7 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
       items,
       total_ore: Object.values(totals).reduce((a, b) => a + b, 0),
       totals,
+      payment_months: paymentMonths,
       note: body.note || '',
       due_at: body.due_at || null,
       created_at: stamp,
@@ -495,6 +503,9 @@ function demoRequest(projectId: string, path: string, options: RequestInit, lead
       throw new Error('Bare produktlinjer i utkast kan endres.')
     if (body.items) {
       const updatedItems = makeDemoItems(body.items, store.catalog)
+      const months = order.payment_months ?? 1
+      if (months > 1 && calculateTotals(updatedItems).one_time < months)
+        throw new Error('Delbetaling krever et engangsbeløp som kan fordeles på alle avdragene.')
       if (JSON.stringify(updatedItems) !== JSON.stringify(order.items)) {
         order.reviewed_at = null
         order.reviewed_by = null

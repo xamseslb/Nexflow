@@ -20,6 +20,14 @@ Nye registreringer får `review_required=true`. `POST /orders/{id}/review` er ba
 
 ## Verifikasjon
 
+### Delbetaling uten påslag
+
+Leder legger inn hele kjøpesummen med betalingsintervallet **Engangsbeløp** under **Tjenester og priser**. Kalkulatoren viser **Alt med én gang**, **6**, **12** og **24 måneder**. Alle alternativene har samme totalpris, uten renter eller gebyrer. Løpende tjenester merket **Per måned/år** behandles fortsatt som abonnement, aldri som en total kjøpesum. Månedlig abonnement vises også sammen med avdragene, og separat som videre løpende kostnad etter siste avdrag.
+
+Migrasjon **0020** lagrer `orders.payment_months`; tidligere ordre får verdien 1. Betalingsperioden fryses ved opprettelse. API og database avviser delbetaling uten et positivt engangsbeløp som gir minst ett øre per avdrag. Prislinjene beholder katalogprisen fra opprettelsen. Endres linjene i et redigerbart utkast, beregnes avdragene fra den nye summen og eksisterende lederkontroll nullstilles som før.
+
+`frontend/src/lib/installments.ts` beregner i hele øre: de første avdragene rundes ned, og restbeløpet legges til siste avdrag. Dermed summerer avdragene alltid til nøyaktig totalpris. Valget og betalingsoversikten vises igjen ved åpning av utkastet. Dette oppretter ikke fakturaer, betalingskrav eller en bekreftet kundeavtale. Publiser migrasjon og backend før frontend.
+
 - Backendtester dekker registrering uten produkter, prisgrunnlag, gjentatt innsending, dokumentasjon, tilgang og prisbeskyttelse.
 - Nettlesertestene registrerer produktfrie utkast, godkjenner internt og kontrollerer at kundesignering fortsatt gjenstår på PC og mobil. Historiske ordre har egne regresjonstester.
 - Testene bruker testdatabase og demonstrasjon; ingen kundeavtaler opprettes i produksjon.

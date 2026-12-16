@@ -281,6 +281,10 @@ function ProductForm({
               </option>
             ))}
           </select>
+          <small>
+            Engangsbeløp er hele kjøpesummen. Selgeren kan dele den i 6, 12 eller 24 avdrag uten
+            påslag. Per måned/år brukes til løpende abonnement.
+          </small>
         </label>
       </div>
       <label>
