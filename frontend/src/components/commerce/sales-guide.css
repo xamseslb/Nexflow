@@ -262,6 +262,8 @@
   margin-inline: 12px;
 }
 .sg-guide .sg-payment {
+  /* The inline guide has no fixed checkout bar. */
+  padding-bottom: 0;
   gap: 16px;
 }
 .sg-payment .payment-options,
