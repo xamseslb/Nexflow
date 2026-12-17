@@ -1,0 +1,157 @@
+.site-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.site-check h3,
+.site-check a,
+.site-check button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.site-check small,
+.site-check p,
+.site-metrics span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+.site-check a,
+.site-check summary {
+  color: var(--accent);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.site-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--surface);
+  padding: 3px;
+  border-radius: 10px;
+}
+.site-check button {
+  min-height: 34px;
+  border-radius: 8px;
+  justify-content: center;
+  font-weight: 600;
+}
+.site-tabs button[aria-pressed='true'],
+.site-check .site-open {
+  background: var(--info-soft);
+  color: var(--accent);
+}
+.site-evidence {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 12px;
+  margin: 6px 0;
+}
+.site-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  max-width: 100%;
+}
+.site-frame iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  max-width: none;
+  transform-origin: top left;
+  pointer-events: none;
+}
+.site-metrics {
+  display: grid;
+  gap: 4px;
+}
+.site-metrics small {
+  font-size: 11px;
+}
+.rd-script {
+  display: grid;
+  gap: 7px;
+}
+.rd-script .rd-caption {
+  justify-content: space-between;
+}
+.rd-script .rd-link {
+  margin: 0;
+  font-size: 12px;
+}
+.rd-script small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-script .rd-next {
+  background: var(--info-soft);
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.rd-grid .rd-profile .lead-brief:has(.site-check) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rd-grid .rd-profile .lead-brief:has(.site-check) .lead-brief-phone {
+  order: -2;
+}
+.rd-profile .site-check {
+  order: -1;
+}
+
+.rd-needs {
+  display: grid;
+  gap: 7px;
+}
+.rd-script .rd-say p {
+  font-size: 14px;
+}
+.rd-script button:disabled {
+  opacity: 0.7;
+}
+
+.site-dialog {
+  margin: auto;
+  width: min(96vw, 1400px);
+  max-height: 94dvh;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.site-dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+.site-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+.site-dialog button {
+  padding: 0 18px;
+}
+.site-dialog:has(iframe[title$='mobil']) {
+  max-width: min(96vw, 424px);
+}

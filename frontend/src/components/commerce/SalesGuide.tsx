@@ -221,6 +221,7 @@ function GuideSteps({
     ['Dagens løsning', today || 'Uavklart'],
     ['Dagens månedspris', cost ? cost + ' kr' : ''],
     ['Om dagens løsning', current.trim()],
+    ['Svar i samtalen', quote.dialogue],
     ['Behov', answers.join(', ')],
     ['Andre ønsker', other.trim()],
     ['Kan ta beslutningen', authority || 'Uavklart'],

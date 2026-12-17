@@ -24,18 +24,18 @@ class Styles(HTMLParser):
 
 # The thresholds are prompts for human review, not an accessibility rating.
 MEASURE = r"""() => {
-  const visible = el => {
+  const visible = (el, partial = false) => {
     const r = el.getBoundingClientRect()
     const style = getComputedStyle(el)
-    return r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 &&
-      r.bottom <= innerHeight && r.right <= innerWidth &&
+    return r.width > 0 && r.height > 0 && (partial ? r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0 :
+      r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth) &&
       style.visibility === 'visible' && Number(style.opacity) > 0
   }
   if (!document.body || document.body.innerText.trim().length < 30) return null
-  const actions = [...document.querySelectorAll('a[href], button')].filter(visible)
+  const actions = [...document.querySelectorAll('a[href], button')].filter(el=>visible(el))
   const contact = actions.some(el => /kontakt|contact|bestill|booking|book time|ring oss|få tilbud|tel:|mailto:/i.test(
     [el.innerText, el.getAttribute('aria-label'), el.getAttribute('href')].join(' ')))
-  const small = [...document.querySelectorAll('p,li')].some(el => visible(el) &&
+  const small = [...document.querySelectorAll('p,li')].some(el => visible(el, true) &&
     el.innerText.trim().length >= 25 && parseFloat(getComputedStyle(el).fontSize) < 14)
   return {contact, small, overflow:document.documentElement.scrollWidth > innerWidth + 4}
 }"""
