@@ -28,6 +28,7 @@ jobs:
       - run: psql -h localhost -U postgres -d hub_test -v ON_ERROR_STOP=1 -f backend/tests/bootstrap_postgres.sql
       - run: alembic upgrade head
         working-directory: backend
+      - run: pip install playwright==1.56.0
       - run: pytest backend/tests -q
   frontend:
     runs-on: ubuntu-latest

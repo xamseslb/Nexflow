@@ -33,9 +33,13 @@ jobs:
           # No Actions cache or artifacts: no added storage billing.
       - name: Install locked Python dependencies
         run: python -m pip install --disable-pip-version-check --no-cache-dir -r backend/requirements.lock
+      - name: Install optional offline layout checker
+        continue-on-error: true
+        run: python -m pip install --no-cache-dir playwright==1.56.0
       - name: Refresh due company records
         working-directory: backend
         env:
+          NEXFLOW_LAYOUT: '1'
           APP_ENV: production
           WORKER_DATABASE_URL: ${{ secrets.WORKER_DATABASE_URL }}
           PYTHONUNBUFFERED: '1'
