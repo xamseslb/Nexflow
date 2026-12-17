@@ -167,6 +167,48 @@ export async function commerceRequest<T>(
   return demoRequest(projectId, path, options, leads) as T
 }
 
+// Both order entry points submit catalog IDs. The API calculates the price and
+// applies the same review requirement regardless of where the draft originated.
+export function createPackageDraft(
+  projectId: string,
+  demo: boolean,
+  leads: Lead[],
+  draft: {
+    customer: string
+    productId: string
+    key: string
+    discount: number
+    discountReason: string
+    paymentMonths: number
+    note: string
+  },
+) {
+  return commerceRequest<Order>(
+    projectId,
+    demo,
+    '/orders',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        lead_id: draft.customer,
+        idempotency_key: draft.key,
+        items: [
+          {
+            product_id: draft.productId,
+            quantity: 1,
+            discount_percent: draft.discount,
+            discount_reason: draft.discount ? draft.discountReason : '',
+          },
+        ],
+        note: draft.note,
+        due_at: null,
+        payment_months: draft.paymentMonths,
+      }),
+    },
+    leads,
+  )
+}
+
 // The demonstration is a separate, memory-only store. It cannot write to the real API,
 // and its fabricated records are never used as a fallback when a production request fails.
 const demonstration = new Map<string, { catalog: CatalogProduct[]; orders: Order[] }>()

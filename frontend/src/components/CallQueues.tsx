@@ -4,6 +4,7 @@
 import { BusinessFacts } from './BusinessFacts'
 import { customerMeetingsEnabled } from '@/lib/salesWorkflow'
 import { LeadBrief } from './LeadBrief'
+import { SalesGuide } from './commerce/SalesGuide'
 import { PhoneAvailability } from './PhoneAvailability'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
@@ -618,6 +619,17 @@ export function CallQueues({
                       tasks={demoTasks}
                       revision={revision}
                     />
+                    {project.role !== 'booker' &&
+                      !session.lead.blocked &&
+                      !session.lead.review_required && (
+                        <SalesGuide
+                          key={`guide:${project.id}:${session.lead.id}`}
+                          lead={session.lead}
+                          projectId={project.id}
+                          demo={demo}
+                          disabled={busy || !canWork}
+                        />
+                      )}
                     <LeadBrief lead={session.lead} projectId={project.id} demo={demo} />
                     {session.lead.kind === 'b2b' && (
                       <BusinessFacts info={session.lead.enrichment || {}} compact />
