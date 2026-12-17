@@ -13,18 +13,12 @@ import {
 } from 'lucide-react'
 import { Button } from '../ui/button'
 import type { Lead } from '@/lib/crmTypes'
-import {
-  commerceMoney,
-  createPackageDraft,
-  orderNumber,
-  useCommerce,
-  type CatalogProduct,
-  type Order,
-} from '@/lib/commerce'
+import { commerceMoney, createPackageDraft, orderNumber, type Order } from '@/lib/commerce'
 import { leadOpportunity } from '@/lib/leadOpportunity'
-import { discountSavings, validDiscount } from '@/lib/discounts'
-import type { PaymentMonths } from '@/lib/installments'
-import { needs, objections, rankServices, steps, terms, type Need } from '@/lib/salesGuide'
+import { validDiscount } from '@/lib/discounts'
+import type { CallQuote } from './useCallQuote'
+import { QuickQuote } from './QuickQuote'
+import { needs, objections, steps, terms } from '@/lib/salesGuide'
 import { PaymentChoices } from './PaymentPlan'
 import { PackagePriceSummary } from './PackagePriceSummary'
 import { DiscountPicker } from './DiscountPicker'
@@ -32,15 +26,33 @@ import './commerce.css'
 import './package-builder.css'
 import './sales-guide.css'
 
-type Props = { projectId: string; demo: boolean; lead: Lead; disabled: boolean }
+type Props = {
+  projectId: string
+  demo: boolean
+  lead: Lead
+  disabled: boolean
+  quote: CallQuote
+  onLock: (locked: boolean) => void
+}
 
 // The parent keys this by customer. Minimizing retains answers in memory,
 // moving on to another customer unmounts them, even during a call.
 export function SalesGuide(props: Props) {
+  const [other, setOther] = useState('')
   const [open, setOpen] = useState(false)
   const [started, setStarted] = useState(false)
   const [saved, setSaved] = useState<Order>()
+  const [step, setStep] = useState(0)
+  const [busy, setBusy] = useState(false)
   const id = useId()
+  const q = props.quote
+  function review() {
+    setStarted(true)
+    setStep(5)
+    props.onLock(true)
+    setOpen(true)
+    requestAnimationFrame(() => document.getElementById(id)?.querySelector('h3')?.focus())
+  }
   if (saved)
     return (
       <div className="sg-confirm" role="status">
@@ -56,13 +68,19 @@ export function SalesGuide(props: Props) {
     )
   return (
     <div className="sg-shell">
+      {!open && <QuickQuote quote={q} disabled={busy || props.disabled} review={review} />}
       <button
         className="sg-toggle"
         type="button"
+        disabled={busy}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => {
+          if (!open && step > 2 && !q.answers.length && !other.trim()) setStep(2)
+          else if (!open && step > 3 && !q.product) setStep(3)
+          else if (!open && step > 4 && !q.priceOk) setStep(4)
           setStarted(true)
+          props.onLock(!open)
           setOpen(!open)
         }}
       >
@@ -77,7 +95,18 @@ export function SalesGuide(props: Props) {
         {open ? <ChevronUp size={17} /> : <ArrowRight size={17} />}
       </button>
       <div id={id} hidden={!open}>
-        {started && <GuideSteps {...props} onSaved={setSaved} />}
+        {started && (
+          <GuideSteps
+            {...props}
+            other={other}
+            setOther={setOther}
+            step={step}
+            setStep={setStep}
+            busy={busy}
+            setBusy={setBusy}
+            onSaved={setSaved}
+          />
+        )}
       </div>
     </div>
   )
@@ -132,45 +161,59 @@ function GuideSteps({
   demo,
   disabled,
   onSaved,
-}: Props & { onSaved: (order: Order) => void }) {
-  const [step, setStep] = useState(0)
+  other,
+  setOther,
+  quote,
+  step,
+  setStep,
+  busy,
+  setBusy,
+}: Props & {
+  other: string
+  setOther: (v: string) => void
+  step: number
+  setStep: (i: number) => void
+  busy: boolean
+  setBusy: (b: boolean) => void
+  onSaved: (order: Order) => void
+}) {
+  const {
+    answers,
+    toggle,
+    selected,
+    choose,
+    discount,
+    setDiscount,
+    reason,
+    setReason,
+    months,
+    setMonths,
+    catalog,
+    setRevision,
+    packages,
+    services,
+    product,
+    principal,
+    priceOk,
+  } = quote
   const [contact, setContact] = useState(lead.contact || '')
   const [today, setToday] = useState('')
   const [cost, setCost] = useState('')
   const [current, setCurrent] = useState('')
-  const [answers, setAnswers] = useState<Need[]>([])
-  const [other, setOther] = useState('')
-  const [selected, setSelected] = useState('')
-  const [discount, setDiscount] = useState(0)
-  const [reason, setReason] = useState('')
-  const [months, setMonths] = useState<PaymentMonths>(1)
   const [authority, setAuthority] = useState('')
   const [email, setEmail] = useState('')
   const [next, setNext] = useState('')
-  const [revision, setRevision] = useState(0)
-  const catalog = useCommerce<CatalogProduct[]>(projectId, demo, '/catalog', revision)
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('')
   const lock = useRef(false)
   const requestKey = useRef(crypto.randomUUID())
   const heading = useRef<HTMLHeadingElement>(null)
-  const ranked = rankServices(catalog.data || [], answers)
-  const packages = ranked.filter((r) => r.product.is_package)
-  const services = ranked.filter((r) => !r.product.is_package && r.matches.length)
   const visible = packages.filter(({ product: p }) =>
     [p.name, p.description, p.category]
       .join(' ')
       .toLowerCase()
       .includes(filter.trim().toLowerCase()),
   )
-  const chosen = packages.find((s) => s.product.id === selected)
-  const product = chosen?.product
-  const principal =
-    product && validDiscount(discount)
-      ? product.price_ore - discountSavings(product.price_ore, discount)
-      : 0
-  const priceOk = principal >= months && (product?.payment_terms?.includes(months) ?? true)
   const site = leadOpportunity(lead)
   const org = lead.enrichment?.organization_number
   const data = [
@@ -188,7 +231,7 @@ function GuideSteps({
   const invalidEmail = !!email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   const costInvalid = !!cost && !/^\d{1,9}([.,]\d{1,2})?$/.test(cost)
   const problem =
-    step === 1 && costInvalid
+    step >= 1 && costInvalid
       ? 'Oppgi kroner med inntil to desimaler.'
       : step === 2 && !answers.length && !other.trim()
         ? 'Velg et behov eller beskriv kundens ønsker.'
@@ -337,17 +380,7 @@ function GuideSteps({
           <>
             <div className="sg-grid">
               {needs.map(({ label }) => (
-                <Choice
-                  key={label}
-                  chosen={answers.includes(label)}
-                  onClick={() =>
-                    setAnswers(
-                      answers.includes(label)
-                        ? answers.filter((a) => a !== label)
-                        : [...answers, label],
-                    )
-                  }
-                >
+                <Choice key={label} chosen={answers.includes(label)} onClick={() => toggle(label)}>
                   {label}
                 </Choice>
               ))}
@@ -408,17 +441,7 @@ function GuideSteps({
                 <div className="sg-list">
                   {visible.map(({ product: p, matches }) => (
                     <div key={p.id}>
-                      <Choice
-                        chosen={p.id === selected}
-                        onClick={() => {
-                          if (selected !== p.id) {
-                            setSelected(p.id)
-                            setMonths(1)
-                            setDiscount(0)
-                            setReason('')
-                          }
-                        }}
-                      >
+                      <Choice chosen={p.id === selected} onClick={() => choose(p.id)}>
                         <strong>{p.name}</strong>
                         <span>
                           {commerceMoney(p.price_ore)} · {p.price_includes_vat ? 'inkl.' : 'ekskl.'}{' '}

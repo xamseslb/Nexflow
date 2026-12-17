@@ -1221,6 +1221,19 @@ export default function App() {
                       embedded={view === 'customers'}
                       active={view === 'queues' || (view === 'customers' && customerTab === 'next')}
                       onCustomerAction={customerAction}
+                      renderDialogue={(lead) => (
+                        <CustomerDialogue
+                          projectId={projectId}
+                          lead={lead}
+                          demo={demo}
+                          demoNotes={demoNotes}
+                          setDemoNotes={setDemoNotes}
+                          demoTasks={demoTasks}
+                          setDemoTasks={setDemoTasks}
+                          refreshVersion={dialogueVersion}
+                          onChanged={dialogueChanged}
+                        />
+                      )}
                       demoTasks={demoTasks}
                       revision={dialogueVersion}
                       key={projectId + ':' + refreshCount}
