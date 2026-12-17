@@ -38,6 +38,7 @@ type Props = {
 // The parent keys this by customer. Minimizing retains answers in memory,
 // moving on to another customer unmounts them, even during a call.
 export function SalesGuide(props: Props) {
+  const [other, setOther] = useState('')
   const [open, setOpen] = useState(false)
   const [started, setStarted] = useState(false)
   const [saved, setSaved] = useState<Order>()
@@ -75,7 +76,7 @@ export function SalesGuide(props: Props) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => {
-          if (!open && step > 2 && !q.answers.length) setStep(2)
+          if (!open && step > 2 && !q.answers.length && !other.trim()) setStep(2)
           else if (!open && step > 3 && !q.product) setStep(3)
           else if (!open && step > 4 && !q.priceOk) setStep(4)
           setStarted(true)
@@ -97,6 +98,8 @@ export function SalesGuide(props: Props) {
         {started && (
           <GuideSteps
             {...props}
+            other={other}
+            setOther={setOther}
             step={step}
             setStep={setStep}
             busy={busy}
@@ -158,12 +161,16 @@ function GuideSteps({
   demo,
   disabled,
   onSaved,
+  other,
+  setOther,
   quote,
   step,
   setStep,
   busy,
   setBusy,
 }: Props & {
+  other: string
+  setOther: (v: string) => void
   step: number
   setStep: (i: number) => void
   busy: boolean
@@ -193,7 +200,6 @@ function GuideSteps({
   const [today, setToday] = useState('')
   const [cost, setCost] = useState('')
   const [current, setCurrent] = useState('')
-  const [other, setOther] = useState('')
   const [authority, setAuthority] = useState('')
   const [email, setEmail] = useState('')
   const [next, setNext] = useState('')

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Building2, Headphones, MessageCircle, Tags, NotebookPen } from 'lucide-react'
 import type { Lead } from '@/lib/crmTypes'
 import { leadOpportunity } from '@/lib/leadOpportunity'
@@ -57,6 +57,15 @@ function Layout({
 }: Props & { prompts?: ReactNode; assistant?: ReactNode }) {
   const [visited, setVisited] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const desk = root.current
+    if (!activeCall || !desk || !desk.offsetWidth) return
+    const panel = desk.querySelector<HTMLElement>('.rd-call')
+    if (panel) {
+      panel.scrollTop = 0
+      panel.scrollIntoView({ block: 'start' })
+    }
+  }, [activeCall])
   function jump(index: number) {
     const section = root.current?.querySelectorAll<HTMLElement>('.rd-panel')[index]
     section?.focus({ preventScroll: true })

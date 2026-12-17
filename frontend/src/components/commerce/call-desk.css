@@ -1,6 +1,6 @@
 .cq-shell > .customer-next-card:has(.rd-root) {
   padding: clamp(10px, 1.2vw, 20px);
-  container-type: inline-size;
+  container: ring / inline-size;
 }
 .customer-next-card:has(.rd-root) > header {
   display: flex;
@@ -344,7 +344,7 @@
   height: auto;
   min-height: 40px;
 }
-@container (min-width: 900px) {
+@container ring (min-width: 900px) {
   .rd-grid {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.08fr) minmax(0, 1fr);
   }
@@ -376,14 +376,14 @@
     margin: 0;
   }
   .rd-panel {
-    max-height: max(610px, calc(100dvh - 170px));
+    max-height: max(600px, calc(100dvh - 80px));
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-gutter: stable;
     overscroll-behavior: auto;
   }
 }
-@container (max-width:899px) {
+@container ring (max-width:899px) {
   .rd-grid {
     gap: 10px;
   }
@@ -392,7 +392,7 @@
   }
   .rd-nav {
     position: sticky;
-    top: 0;
+    top: 60px;
     background: var(--surface);
     padding-block: 6px;
     z-index: 3;
@@ -415,5 +415,95 @@
   }
   .rd-dialogue .form-stack {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cq-shell:has(.rd-root) {
+  overflow: clip;
+}
+.rd-grid .rd-panel .lead-brief-phone {
+  padding: 10px;
+  gap: 6px;
+}
+.rd-grid .rd-panel .lead-brief-phone strong {
+  font-size: 18px;
+}
+.rd-panel .rd-quote .rd-reason {
+  order: 1;
+}
+.rd-panel .rd-quote .rd-reason label {
+  margin-top: 8px;
+}
+.rd-grid .rd-panel {
+  scroll-margin-top: 120px;
+}
+@container ring (min-width:900px) {
+  .rd-grid .rd-panel {
+    scroll-margin-top: 16px;
+    gap: 10px;
+    padding: 12px;
+    scrollbar-gutter: auto;
+  }
+  .rd-grid .rd-title {
+    padding-bottom: 8px;
+  }
+  .rd-grid .rd-chips button {
+    font-size: 12px;
+    min-height: 31px;
+    padding: 5px 8px;
+  }
+  .rd-grid .rd-prompts,
+  .rd-grid .rd-quote,
+  .rd-grid .rd-replies {
+    gap: 7px;
+  }
+  .rd-grid .rd-say,
+  .rd-grid .rd-total {
+    padding: 9px 11px;
+    gap: 2px;
+  }
+  .rd-grid .rd-say p {
+    font-size: 14px;
+  }
+  .rd-grid .rd-total {
+    order: -1;
+  }
+  .rd-grid .rd-quote {
+    padding-top: 8px;
+  }
+  .rd-grid .rd-quote:has(.rd-total) > label:first-of-type {
+    order: -2;
+  }
+  .rd-grid .rd-total span,
+  .rd-grid .rd-say small {
+    font-size: 12px;
+  }
+  .rd-grid .rd-total strong {
+    font-size: 21px;
+  }
+  .rd-grid .cq-result fieldset:first-child {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 6px 10px;
+  }
+  .rd-grid .cq-result fieldset:first-child p {
+    grid-column: 1/-1;
+    font-size: 12px;
+  }
+  .rd-grid .cq-result fieldset:first-child .customer-work-tabs {
+    margin: 0;
+  }
+  .rd-grid .cq-result .cq-outcomes button {
+    min-height: 32px;
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .rd-grid .cq-result label {
+    gap: 4px;
+  }
+  .rd-grid .cq-result textarea {
+    height: 54px;
+    min-height: 48px;
   }
 }

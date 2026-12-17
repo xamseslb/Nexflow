@@ -119,15 +119,18 @@ export function QuickQuote({
                 </label>
               </div>
               {discount > 0 && (
-                <label>
-                  Rabattgrunn (valgfritt)
-                  <input
-                    disabled={disabled}
-                    maxLength={200}
-                    value={q.reason}
-                    onChange={(e) => q.setReason(e.target.value)}
-                  />
-                </label>
+                <details className="rd-reason">
+                  <summary>Rabattgrunn (valgfritt)</summary>
+                  <label>
+                    Kampanje eller årsak
+                    <input
+                      disabled={disabled}
+                      maxLength={300}
+                      value={q.reason}
+                      onChange={(e) => q.setReason(e.target.value)}
+                    />
+                  </label>
+                </details>
               )}
               {!validDiscount(discount) ? (
                 <p role="alert">Velg 0 eller et helt tall fra 5 til 99 %.</p>
