@@ -4,7 +4,7 @@ import { Package, Info, Plus, Check, ChevronRight, FileText } from 'lucide-react
 import { Button } from '../ui/button'
 import {
   commerceMoney,
-  commerceRequest,
+  createPackageDraft,
   useCommerce,
   type CatalogProduct,
   type CommerceProps,
@@ -99,30 +99,15 @@ export function ServiceCalculator({
     setBusy(true)
     setError('')
     try {
-      const order = await commerceRequest<Order>(
-        projectId,
-        demo,
-        '/orders',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            lead_id: customer,
-            idempotency_key: key.current,
-            items: [
-              {
-                product_id: selected.id,
-                quantity: 1,
-                discount_percent: discount,
-                discount_reason: discount ? discountReason : '',
-              },
-            ],
-            note: savedNote,
-            due_at: null,
-            payment_months: paymentMonths,
-          }),
-        },
-        leads,
-      )
+      const order = await createPackageDraft(projectId, demo, leads, {
+        customer,
+        productId: selected.id,
+        key: key.current,
+        discount,
+        discountReason,
+        paymentMonths,
+        note: savedNote,
+      })
       onSaved(order)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Kunne ikke lagre utkastet.')
