@@ -80,15 +80,15 @@ Opprett prosjektet i Cloudflare under **Workers & Pages → Create → Pages →
 Git** og velg dette repoet. Et prosjekt opprettet med «Direct Upload» kan ikke kobles
 til Git senere.
 
-- Project name: `nexflow` gir `https://nexflow.pages.dev`. Er navnet opptatt, brukes
-  lenken Cloudflare viser, og den erstatter `nexflow.pages.dev` overalt nedenfor.
+- Pages-prosjektet `nexflow` bruker `https://nexflow-bcd.pages.dev`. Bekreft alltid
+  domenet i Cloudflare før det legges inn i Render og Supabase.
 - Production branch: `main`. Bygg aldri `main` til produksjon før migrasjonene der er
   kjørt i Supabase.
 - Framework preset: None. Build command: `npm run build`. Build output directory:
   `frontend/dist`. Root directory: tom (repoets rot). Node-versjon leses fra `.nvmrc`.
 - Environment variables (Production), satt **før første bygg**: `VITE_DEMO_MODE=false`,
   `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` og
-  `VITE_API_URL=https://<bekreftet-api-vertsnavn>/api/v1`. Bruk de samme verdiene som i
+  `VITE_API_URL=https://nexflow-api-cms0.onrender.com/api/v1`. Bruk de samme verdiene som i
   Netlify. Ikke bruk service-role-nøkkel.
 
 `_headers` gjelder uendret. Cloudflare Pages viser automatisk `index.html` for ukjente
@@ -98,15 +98,15 @@ stier når det ikke finnes en `404.html`; byggeloggen kan advare om at regelen i
 Etter første bygg:
 
 1. Legg den nye lenken først i `CORS_ORIGINS` på Render-API-et, for eksempel
-   `["https://nexflow.pages.dev","https://gorgeous-concha-82f7a1.netlify.app"]`, og
+   `["https://nexflow-bcd.pages.dev","https://gorgeous-concha-82f7a1.netlify.app"]`, og
    publiser API-et på nytt.
-2. Sett Supabase Auth Site URL til `https://nexflow.pages.dev` og legg
-   `https://nexflow.pages.dev/?auth=password` til i Redirect URLs. Behold Netlify-
+2. Sett Supabase Auth Site URL til `https://nexflow-bcd.pages.dev` og legg
+   `https://nexflow-bcd.pages.dev/?auth=password` til i Redirect URLs. Behold Netlify-
    adressene til brukerne har gått over.
 3. Logg inn på den nye lenken og kontroller kundeliste, oppfølging og statistikk.
 4. Gi brukerne den nye lenken. PWA-en må installeres på nytt fra den nye adressen.
 
-Forhåndsvisninger (`*.nexflow.pages.dev`) er ikke i `CORS_ORIGINS` og kan ikke kalle
+Forhåndsvisninger (`*.nexflow-bcd.pages.dev`) er ikke i `CORS_ORIGINS` og kan ikke kalle
 produksjons-API-et. Ved manuell opplasting av et lokalt bygg må miljøvariablene være
 satt **før bygging**.
 
