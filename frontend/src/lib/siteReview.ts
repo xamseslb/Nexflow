@@ -92,12 +92,13 @@ export function assessment(lead: Lead) {
   return { url, checked, review, note, status, current: outdated ? undefined : review }
 }
 
-export type Route = 'phone' | 'online' | 'mixed' | 'none'
+export type Route = 'phone' | 'online' | 'mixed' | 'none' | 'mobile'
 export const channels: Record<Route, string> = {
   phone: 'På telefon',
   online: 'På nett',
   mixed: 'Begge deler',
   none: 'Ingen nettside',
+  mobile: 'Vanskelig på mobil',
 }
 type Option = { label: string; pitch: string; need?: Need }
 export function conversation(lead: Lead, route?: Route) {
@@ -108,21 +109,47 @@ export function conversation(lead: Lead, route?: Route) {
     )
   const projects = /arkitekt|bygg|elektr|håndverk|rørlegg/i.test(lead.industry)
   const task = appointments ? 'bestille time' : projects ? 'be om et tilbud' : 'ta kontakt'
+  const mobile = current?.layout?.mobile
+  const hardToRead = mobile?.small || mobile?.overflow
   const first =
     lead.status === 'callback'
       ? 'Jeg følger opp som avtalt. Passer det å snakke litt om hvordan dere får inn henvendelser?'
       : status !== 'found'
         ? 'Jeg ringer om hvordan nye kunder finner dere. Har du et øyeblikk? Har dere egen nettside i dag, eller bruker dere andre kanaler?'
-        : current?.booking
-          ? 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Kan kundene bestille på nett i dag, eller pleier de å ringe?'
-          : current?.layout?.mobile.contact === false && current.layout.desktop.contact
-            ? 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Hvor lett synes dere det er å finne kontaktmulighetene fra mobilen?'
-            : current?.form
-              ? 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Bruker kundene skjemaet, eller tar de helst kontakt på telefon?'
-              : 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Når kunder vil ' +
-                task +
-                ', pleier de å ringe eller ordner de det på nett?'
+        : hardToRead
+          ? 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Når folk besøker siden fra mobilen, får de lett lest om tjenestene og tatt kontakt, eller må de ringe for å spørre?'
+          : current?.booking
+            ? 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Kan kundene bestille på nett i dag, eller pleier de å ringe?'
+            : current?.layout?.mobile.contact === false && current.layout.desktop.contact
+              ? 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Hvor lett synes dere det er å finne kontaktmulighetene fra mobilen?'
+              : current?.form
+                ? 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Bruker kundene skjemaet, eller tar de helst kontakt på telefon?'
+                : 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Når kunder vil ' +
+                  task +
+                  ', pleier de å ringe eller ordner de det på nett?'
   const options: Record<Route, { question: string; choices: Option[] }> = {
+    mobile: {
+      question:
+        'Hvor stopper det opp på mobilen? Er det vanskeligst å lese om det dere tilbyr, eller å finne ut hvordan man kan ' +
+        task +
+        '?',
+      choices: [
+        {
+          label: 'Lese om tilbudet',
+          need: 'Vise frem tjenester',
+          pitch:
+            'Hvilken tjeneste vil dere at folk skal se først? Vi kan vise dere hvordan den kan presenteres med større tekst og korte avsnitt på mobilen.',
+        },
+        {
+          label: 'Finne kontakt',
+          need: appointments ? 'Flere bookinger' : 'Flere henvendelser',
+          pitch:
+            'Vi kan vise dere en mobilforside med en tydelig knapp for å ' +
+            task +
+            '. Hva bør skje når kunden trykker på den?',
+        },
+      ],
+    },
     phone: {
       question: 'Hva skjer når dere er opptatt og ingen rekker å ta telefonen?',
       choices: [
