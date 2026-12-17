@@ -4,7 +4,7 @@
 import { BusinessFacts } from './BusinessFacts'
 import { customerMeetingsEnabled } from '@/lib/salesWorkflow'
 import { LeadBrief } from './LeadBrief'
-import { SalesGuide } from './commerce/SalesGuide'
+import { CallDesk } from './commerce/CallDesk'
 import { PhoneAvailability } from './PhoneAvailability'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
@@ -63,6 +63,7 @@ const categoryDetails = {
 }
 
 type Props = {
+  renderDialogue: (lead: Lead) => ReactNode
   embedded?: boolean
   active?: boolean
   demoTasks?: FollowUpTask[]
@@ -121,6 +122,7 @@ export function CallQueues({
   demoTasks = [],
   revision = 0,
   onCustomerAction,
+  renderDialogue,
 }: Props) {
   const manager = ['admin', 'leader'].includes(project.role)
   const service = useMemo(() => projectQueues(project.id), [project.id])
@@ -597,105 +599,120 @@ export function CallQueues({
             )}
             <div hidden={discard}>
               {session.lead ? (
-                <div className={`cq-call-workspace ${session.callId ? 'cq-in-call' : ''}`}>
-                  <div className="cq-dossier">
-                    <div className="cq-contact">
-                      <span className="cq-monogram">{session.lead.company.slice(0, 1)}</span>
-                      <div>
-                        <h3 ref={contactHeading} tabIndex={-1}>
-                          {session.lead.company}
-                        </h3>
-                        <p>
-                          {session.lead.contact || 'Ingen kontaktperson'} ·{' '}
-                          {session.lead.kind.toUpperCase()}
-                        </p>
+                <CallDesk
+                  key={project.id + ':' + session.lead.id}
+                  lead={session.lead}
+                  projectId={project.id}
+                  demo={demo}
+                  disabled={busy || !canWork}
+                  allowed={
+                    project.role !== 'booker' &&
+                    !session.lead.blocked &&
+                    !session.lead.review_required
+                  }
+                  activeCall={!!session.callId}
+                  profile={
+                    <div className="cq-dossier">
+                      <div className="cq-contact">
+                        <span className="cq-monogram">{session.lead.company.slice(0, 1)}</span>
+                        <div>
+                          <h3 ref={contactHeading} tabIndex={-1}>
+                            {session.lead.company}
+                          </h3>
+                          <p>
+                            {session.lead.contact || 'Ingen kontaktperson'} ·{' '}
+                            {session.lead.kind.toUpperCase()}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <FollowUpBanner
-                      key={`followup:${session.lead.id}`}
-                      projectId={project.id}
-                      lead={session.lead}
-                      demo={demo}
-                      tasks={demoTasks}
-                      revision={revision}
-                    />
-                    {project.role !== 'booker' &&
-                      !session.lead.blocked &&
-                      !session.lead.review_required && (
-                        <SalesGuide
-                          key={`guide:${project.id}:${session.lead.id}`}
-                          lead={session.lead}
-                          projectId={project.id}
-                          demo={demo}
-                          disabled={busy || !canWork}
-                        />
+                      <FollowUpBanner
+                        key={`followup:${session.lead.id}`}
+                        projectId={project.id}
+                        lead={session.lead}
+                        demo={demo}
+                        tasks={demoTasks}
+                        revision={revision}
+                      />
+                      <LeadBrief lead={session.lead} projectId={project.id} demo={demo} />
+                      {session.lead.kind === 'b2b' && (
+                        <BusinessFacts info={session.lead.enrichment || {}} compact />
                       )}
-                    <LeadBrief lead={session.lead} projectId={project.id} demo={demo} />
-                    {session.lead.kind === 'b2b' && (
-                      <BusinessFacts info={session.lead.enrichment || {}} compact />
-                    )}
-                    <CallHistory
-                      key={session.lead.id}
-                      projectId={project.id}
-                      leadId={session.lead.id}
-                      manager={manager}
-                      demoEntries={
-                        demo
-                          ? demoHistory?.[session.lead.id] || example.history[session.lead.id] || []
-                          : undefined
-                      }
-                    />
-                  </div>
-                  <div className="cq-dial-panel">
-                    {!session.callId && onCustomerAction && (
-                      <div className="customer-work-tabs">
-                        <Button
-                          variant="outline"
-                          disabled={busy}
-                          onClick={() => onCustomerAction(session.lead!, 'followup')}
-                        >
-                          Oppfølging
-                        </Button>
-                        {project.role !== 'booker' && (
+                      <CallHistory
+                        key={session.lead.id}
+                        projectId={project.id}
+                        leadId={session.lead.id}
+                        manager={manager}
+                        demoEntries={
+                          demo
+                            ? demoHistory?.[session.lead.id] ||
+                              example.history[session.lead.id] ||
+                              []
+                            : undefined
+                        }
+                      />
+                    </div>
+                  }
+                  dialogue={
+                    canWork && !session.lead.blocked && !session.lead.review_required
+                      ? renderDialogue(session.lead)
+                      : null
+                  }
+                  dial={
+                    <div className="cq-dial-panel">
+                      {!session.callId && onCustomerAction && (
+                        <div className="customer-work-tabs">
                           <Button
                             variant="outline"
                             disabled={busy}
-                            onClick={() => onCustomerAction(session.lead!, 'order')}
+                            onClick={() => onCustomerAction(session.lead!, 'followup')}
                           >
-                            Legg inn bestilling
+                            Oppfølging
                           </Button>
-                        )}
+                          {project.role !== 'booker' && (
+                            <Button
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() => onCustomerAction(session.lead!, 'order')}
+                            >
+                              Legg inn bestilling
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() => onCustomerAction(session.lead!, 'history')}
+                          >
+                            Kundenotater og historikk
+                          </Button>
+                        </div>
+                      )}
+                      {session.callId ? (
+                        <OutcomeForm
+                          key={session.callId}
+                          busy={busy || !canWork}
+                          onFinish={finish}
+                        />
+                      ) : (
                         <Button
-                          variant="ghost"
-                          disabled={busy}
-                          onClick={() => onCustomerAction(session.lead!, 'history')}
+                          disabled={
+                            busy ||
+                            !canWork ||
+                            session.lead.blocked ||
+                            session.lead.review_required ||
+                            !session.lead.phone.trim() ||
+                            ['sold', 'declined'].includes(session.lead.status) ||
+                            (session.lead.status === 'callback' &&
+                              Date.parse(session.lead.callback_at || '') > Date.now())
+                          }
+                          onClick={authorize}
                         >
-                          Kundenotater og historikk
+                          <Phone />
+                          {demo ? 'Simuler oppringing' : 'Ring kontakt'}
                         </Button>
-                      </div>
-                    )}
-                    {session.callId ? (
-                      <OutcomeForm key={session.callId} busy={busy || !canWork} onFinish={finish} />
-                    ) : (
-                      <Button
-                        disabled={
-                          busy ||
-                          !canWork ||
-                          session.lead.blocked ||
-                          session.lead.review_required ||
-                          !session.lead.phone.trim() ||
-                          ['sold', 'declined'].includes(session.lead.status) ||
-                          (session.lead.status === 'callback' &&
-                            Date.parse(session.lead.callback_at || '') > Date.now())
-                        }
-                        onClick={authorize}
-                      >
-                        <Phone />
-                        {demo ? 'Simuler oppringing' : 'Ring kontakt'}
-                      </Button>
-                    )}
-                  </div>
-                </div>
+                      )}
+                    </div>
+                  }
+                />
               ) : (
                 <div className="cq-empty">
                   <CircleCheck />
