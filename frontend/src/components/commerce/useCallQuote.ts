@@ -9,6 +9,7 @@ export function useCallQuote(projectId: string, demo: boolean) {
   const [revision, setRevision] = useState(0)
   const catalog = useCommerce<CatalogProduct[]>(projectId, demo, '/catalog', revision)
   const [answers, setAnswers] = useState<Need[]>([])
+  const [dialogue, setDialogue] = useState('')
   const [selected, setSelected] = useState('')
   const [discount, setDiscount] = useState(0)
   const [reason, setReason] = useState('')
@@ -38,6 +39,8 @@ export function useCallQuote(projectId: string, demo: boolean) {
     catalog,
     setRevision,
     answers,
+    dialogue,
+    setDialogue,
     toggle,
     selected,
     choose,

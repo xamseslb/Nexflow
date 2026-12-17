@@ -13,6 +13,8 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from .company_phone import contacts
+from .site_layout import check_layout
+from .website_review import SIGNALS, observe
 
 BOT = "NexflowBot"
 LIMIT = 800_000
@@ -71,7 +73,7 @@ def fetch(url, deadline):
             if response.status_code != 200:
                 return response.status_code, "", ""
             media = response.headers.get("content-type", "").split(";")[0].strip().lower()
-            if media not in {"text/html", "application/xhtml+xml", "text/plain"}:
+            if media not in {"text/html", "application/xhtml+xml", "text/plain", "text/css"}:
                 raise SiteUnavailable("unsupported")
             if response.headers.get("content-encoding", "identity").lower() != "identity":
                 raise SiteUnavailable("unsupported")
@@ -150,7 +152,7 @@ def summarize(html):
 
 
 # SEKSJON: Hvert sidehopp følger robots-regler og bruker det samme tidsbudsjettet.
-def read_page(url, deadline, *, origin=None):
+def read_page(url, deadline, *, origin=None, stylesheet=False):
     """Every redirect and contact page gets DNS, robots and origin checks."""
     for _ in range(4):
         if origin and urlsplit(url).netloc != origin:
@@ -171,7 +173,8 @@ def read_page(url, deadline, *, origin=None):
             continue
         if status == 429 or status >= 500:
             raise httpx.RequestError("Website temporarily unavailable")
-        if status != 200 or kind not in {"text/html", "application/xhtml+xml"}:
+        allowed = {"text/css"} if stylesheet else {"text/html", "application/xhtml+xml"}
+        if status != 200 or kind not in allowed:
             raise SiteUnavailable("unavailable")
         return url, body
     raise SiteUnavailable("unavailable")
@@ -191,12 +194,18 @@ def website_data(homepage):
         url, body = read_page(url, deadline)
         summary = summarize(body)
         phones, links = contacts(body, url)
+        signals = observe(body)
+        pages = 1
         partial = False
+        truncated = len(body) >= LIMIT
         ambiguous = set()
         for link in links:
             try:
                 source, html = read_page(site_url(link), deadline, origin=urlsplit(url).netloc)
                 found, _ = contacts(html, source)
+                signals.update(observe(html) - {"viewport"})
+                pages += 1
+                truncated |= len(html) >= LIMIT
                 for item in found:
                     previous = next((p for p in phones if p["phone"] == item["phone"]), None)
                     if previous is None:
@@ -219,6 +228,13 @@ def website_data(homepage):
                 partial = True
         return {
             "website_url": url,
+            "website_review": {
+                "version": 1,
+                "pages": pages,
+                "partial": partial or truncated,
+                "layout": None if truncated else check_layout(url, body, deadline, read_page),
+                **{key: key in signals for key in SIGNALS},
+            },
             "website_summary": summary,
             "website_status": "ok" if summary else "no_text",
             "website_phones": phones[:5],

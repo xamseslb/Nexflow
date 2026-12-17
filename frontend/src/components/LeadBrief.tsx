@@ -8,16 +8,19 @@ import './lead-brief.css'
 import { PhoneAvailability } from './PhoneAvailability'
 import { ServiceSuggestions } from './ServiceSuggestions'
 import { leadOpportunity } from '@/lib/leadOpportunity'
+import { WebsiteReview } from './WebsiteReview'
 
 /** The same pre-call scan appears on a lead, in a call queue and in the customer profile. */
 export function LeadBrief({
   lead,
   projectId,
   demo = false,
+  ringMode = false,
 }: {
   lead: Lead
   projectId?: string
   demo?: boolean
+  ringMode?: boolean
 }) {
   const brief = leadBrief(lead)
   const opportunity = leadOpportunity(lead)
@@ -61,7 +64,8 @@ export function LeadBrief({
           </details>
         )}
       </div>
-      {lead.kind === 'b2b' && (
+      {lead.kind === 'b2b' && ringMode && <WebsiteReview lead={lead} demo={demo} />}
+      {lead.kind === 'b2b' && !ringMode && (
         <div className="lead-brief-summary" aria-label="Salgsmulighet">
           <h3>Salgsmulighet · {opportunity.label}</h3>
           <p>
@@ -77,9 +81,15 @@ export function LeadBrief({
           </details>
         </div>
       )}
-      {projectId && (
-        <ServiceSuggestions key={lead.id} lead={lead} projectId={projectId} demo={demo} />
-      )}
+      {projectId &&
+        (ringMode ? (
+          <details>
+            <summary>Bransjeforslag</summary>
+            <ServiceSuggestions key={lead.id} lead={lead} projectId={projectId} demo={demo} />
+          </details>
+        ) : (
+          <ServiceSuggestions key={lead.id} lead={lead} projectId={projectId} demo={demo} />
+        ))}
     </section>
   )
 }

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import httpx
 
 from .company_phone import normal_phone
+from .website_review import public_review
 from .company_site import SiteUnavailable, site_url, website_data
 
 ENTITIES = "https://data.brreg.no/enhetsregisteret/api/enheter"
@@ -45,6 +46,9 @@ def public_facts(info):
         for key in TEXT_FIELDS
         if isinstance(info.get(key), str) and info[key].strip()
     }
+    review = public_review(info.get("website_review"))
+    if review is not None:
+        result["website_review"] = review
     for key in AMOUNTS:
         if type(info.get(key)) in (int, float):
             result[key] = info[key]
@@ -182,7 +186,7 @@ def company_data(org_number, client, previous=None, *, read_site=website_data):
         ),
         (
             "website",
-            ("website_url", "website_summary", "website_phones"),
+            ("website_url", "website_summary", "website_phones", "website_review"),
             lambda: read_site(company.get("hjemmeside")),
         ),
     )

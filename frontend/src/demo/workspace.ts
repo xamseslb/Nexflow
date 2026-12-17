@@ -113,7 +113,27 @@ export const demoLeads: Lead[] = [
   blocked: id === '7',
   enrichment:
     id === '1'
-      ? { employees: 12, city: String(city), industry: String(industry), source: 'Eksempeldata' }
+      ? {
+          employees: 12,
+          city: String(city),
+          industry: String(industry),
+          source: 'Eksempeldata',
+          website_status: 'ok',
+          website_review: {
+            version: 1,
+            pages: 2,
+            partial: false,
+            booking: false,
+            form: false,
+            phone: true,
+            email: true,
+            viewport: true,
+            layout: {
+              mobile: { contact: false, small: false, overflow: false },
+              desktop: { contact: true, small: false, overflow: false },
+            },
+          },
+        }
       : {},
 }))
 export const demoProducts: Product[] = [

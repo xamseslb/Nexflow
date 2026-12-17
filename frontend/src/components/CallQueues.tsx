@@ -633,7 +633,7 @@ export function CallQueues({
                         tasks={demoTasks}
                         revision={revision}
                       />
-                      <LeadBrief lead={session.lead} projectId={project.id} demo={demo} />
+                      <LeadBrief ringMode lead={session.lead} projectId={project.id} demo={demo} />
                       {session.lead.kind === 'b2b' && (
                         <BusinessFacts info={session.lead.enrichment || {}} compact />
                       )}

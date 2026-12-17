@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Building2, Headphones, MessageCircle, Tags, NotebookPen } from 'lucide-react'
 import type { Lead } from '@/lib/crmTypes'
-import { leadOpportunity } from '@/lib/leadOpportunity'
+import { channels, conversation, type Route } from '@/lib/siteReview'
 import { needs } from '@/lib/salesGuide'
 import { followOn, replies } from '@/lib/callPrompts'
 import { SalesGuide } from './SalesGuide'
@@ -129,44 +129,114 @@ function Layout({
 }
 
 function Prompts({ lead, quote: q, locked }: { lead: Lead; quote: CallQuote; locked: boolean }) {
+  const [route, setRoute] = useState<Route>()
+  const [choice, setChoice] = useState<number>()
   const latest = q.answers[q.answers.length - 1]
-  const site = leadOpportunity(lead).status
-  const question =
-    lead.status === 'callback'
-      ? 'Jeg følger opp som avtalt. Hva har dere tenkt siden sist?'
-      : site === 'found'
-        ? 'Jeg ringer om nettsiden deres. Har du et øyeblikk? Hva vil dere at flere besøkende skal gjøre der?'
-        : site === 'missing'
-          ? 'Jeg ringer om hvordan folk finner dere på nett. Har du et øyeblikk? Har dere en egen nettside i dag?'
-          : 'Jeg ringer om hvordan nye kunder finner dere. Har du et øyeblikk? Hvordan får dere henvendelser i dag?'
+  const script = conversation(lead, route)
+  const reply = choice === undefined ? undefined : script.choices[choice]
+  const need = reply?.need
+  function back() {
+    if (reply) {
+      setChoice(undefined)
+      q.setDialogue(route ? channels[route] : '')
+    } else {
+      setRoute(undefined)
+      q.setDialogue('')
+    }
+  }
   return (
     <div className="rd-prompts">
-      <div className="rd-say" aria-live="polite">
-        <span>{latest ? 'Spør videre' : 'Forslag til åpning'}</span>
-        <p>
-          {latest
-            ? followOn[latest]
-            : 'Hei' +
-              (lead.contact?.trim() ? ' ' + lead.contact.trim().split(/\s+/)[0] : '') +
-              '! ' +
-              question}
-        </p>
-      </div>
-      <div className="rd-caption">Hva ønsker kunden?</div>
-      <div className="rd-chips">
-        {needs.map((n) => (
+      <div className="rd-script">
+        <div className="rd-caption">
+          Samtalemanus
+          {route && (
+            <button type="button" className="rd-link" disabled={locked} onClick={back}>
+              Endre svar
+            </button>
+          )}
+        </div>
+        {route && (
+          <small>
+            {channels[route]}
+            {reply ? ' · ' + reply.label : ''}
+          </small>
+        )}
+        <div className="rd-say" aria-live="polite">
+          <span>
+            {reply
+              ? need
+                ? 'Forslag til løsning'
+                : 'Avslutt høflig'
+              : route
+                ? 'Spør videre'
+                : 'Forslag til åpning'}
+          </span>
+          <p>{reply?.pitch ?? script.question}</p>
+        </div>
+        {!reply && (
+          <div className="rd-chips" aria-label="Svar fra kunden">
+            {!route
+              ? (Object.keys(channels) as Route[]).map((key) => (
+                  <button
+                    type="button"
+                    key={key}
+                    disabled={locked}
+                    onClick={() => {
+                      setRoute(key)
+                      q.setDialogue(channels[key])
+                    }}
+                  >
+                    {channels[key]}
+                  </button>
+                ))
+              : script.choices.map((option, i) => (
+                  <button
+                    type="button"
+                    key={option.label}
+                    disabled={locked}
+                    onClick={() => {
+                      setChoice(i)
+                      q.setDialogue(channels[route] + ' · ' + option.label)
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+          </div>
+        )}
+        {need && !q.answers.includes(need) && (
           <button
-            key={n.label}
+            className="rd-next"
             type="button"
             disabled={locked}
-            aria-pressed={q.answers.includes(n.label)}
-            onClick={() => q.toggle(n.label)}
+            onClick={() => q.toggle(need)}
           >
-            {n.label}
+            Bekreft behov · {need}
           </button>
-        ))}
+        )}
       </div>
-      {latest && <p className="rd-hint">{needs.find((n) => n.label === latest)?.advice}</p>}
+      <div className="rd-needs">
+        <div className="rd-caption">Hva ønsker kunden?</div>
+        <div className="rd-chips">
+          {needs.map((n) => (
+            <button
+              key={n.label}
+              type="button"
+              aria-pressed={q.answers.includes(n.label)}
+              disabled={locked}
+              onClick={() => q.toggle(n.label)}
+            >
+              {n.label}
+            </button>
+          ))}
+        </div>
+        {latest && (!reply || need) && (
+          <div className="rd-hint" aria-live="polite">
+            <strong>{followOn[latest]}</strong>
+            <p>{needs.find((n) => n.label === latest)?.advice}</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
