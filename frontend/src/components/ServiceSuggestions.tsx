@@ -20,7 +20,7 @@ export function ServiceSuggestions({
   return (
     <section className="service-suggestions" aria-label="Tjenesteforslag">
       <h3>Mulige behov å avklare</h3>
-      <p className="muted">Bransjebaserte forslag · ikke bekreftede kundebehov</p>
+      <p className="muted">Forslag basert på bransjen og tjenestekatalogen.</p>
       {catalog.error ? (
         <p role="alert">
           Kunne ikke hente tjenestekatalogen.{' '}
@@ -35,17 +35,22 @@ export function ServiceSuggestions({
       ) : !suggestions.length ? (
         <p>Ingen sikre bransjetreff. Avklar kundens behov før du velger nettsidepakke.</p>
       ) : (
-        suggestions.map(({ service, benefit, question, basis }) => (
-          <article key={service.id}>
-            <strong>{service.name}</strong>
-            <p>{benefit}</p>
+        suggestions.map(({ title, question, tip, benefit, services }) => (
+          <article key={title}>
+            <strong>{title}</strong>
+            <p>«{question}»</p>
+            {tip && <small>{tip}</small>}
             <details>
-              <summary>Spør kunden</summary>
-              <p>{question}</p>
-              <small>
-                Grunnlag: registrert bransje ({basis}) og aktiv tjeneste i katalogen. Ingen ekstern
-                AI-analyse.
-              </small>
+              <summary>Se aktuelle tjenester ({services.length})</summary>
+              <p>{benefit}</p>
+              <ul>
+                {services.map((service) => (
+                  <li key={service.id}>
+                    <strong>{service.name}</strong>
+                    {service.description?.trim() && <p>{service.description}</p>}
+                  </li>
+                ))}
+              </ul>
             </details>
           </article>
         ))

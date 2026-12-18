@@ -107,8 +107,34 @@ test('industry suggestions are bounded by active catalog and do not invent servi
     { id: '4', name: 'AI agency', category: 'AI', active: true },
   ] as CatalogProduct[]
   const result = serviceSuggestions('Kiropraktorklinikk', catalog)
-  expect(result.map((r) => r.service.id)).toEqual(['1', '2', '4'])
-  expect(result[1].question).toContain('Unngå å samle helseopplysninger')
+  expect(result.flatMap((r) => r.services.map((service) => service.id))).toEqual(['1', '2', '4'])
+  expect(result[1].tip).toContain('Unngå å samle helseopplysninger')
   expect(serviceSuggestions('', catalog)).toEqual([])
   expect(serviceSuggestions('Kiropraktor', [])).toEqual([])
+})
+
+test('three website plans share one question without hiding other needs', async ({
+  page,
+}, testInfo) => {
+  const plans = ['Nettside Bedrift', 'Nettside Pluss', 'Nettside Start']
+  for (const name of [...plans, 'AI-resepsjonist']) await service(page, name)
+  await navigate(page, 'Kunder')
+  const desk = page.locator('.rd-grid')
+  await desk.getByText('Bransjeforslag', { exact: true }).click()
+  const panel = desk.getByRole('region', { name: 'Tjenesteforslag' })
+  await expect(panel.locator('article')).toHaveCount(2)
+  await expect(panel.getByText(/Hvordan finner nye kunder eksempler/)).toHaveCount(1)
+  const website = panel.locator('article').filter({ hasText: 'Nettside og kontakt' })
+  await panel.screenshot({ path: testInfo.outputPath('behov.png') })
+  await website.getByText(/Se aktuelle tjenester/).click()
+  await expect(website.getByText('Vekstpakke · Nettside', { exact: true })).toBeVisible()
+  for (const name of plans) await expect(website.getByText(name, { exact: true })).toBeVisible()
+  await panel.getByText('Se aktuelle tjenester (1)').click()
+  await expect(panel.getByText('AI-resepsjonist', { exact: true })).toBeVisible()
+  const workshop = serviceSuggestions(
+    'Reparasjon og vedlikehold av motorvogner',
+    plans.map((name) => ({ name, active: true })) as CatalogProduct[],
+  )
+  expect(workshop).toHaveLength(1)
+  expect(workshop[0].question).toContain('verkstedtime')
 })
