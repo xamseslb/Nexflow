@@ -72,7 +72,9 @@ export function assessment(lead: Lead) {
     ? new Date(date).toLocaleDateString('nb-NO', { timeZone: 'Europe/Oslo', dateStyle: 'medium' })
     : ''
   const outdated =
-    info.lookup_status === 'temporary_error' ||
+    (info.lookup_status === 'temporary_error' &&
+      info.website_status !== 'ok' &&
+      info.website_status !== 'no_text') ||
     info.website_status === 'temporary_error' ||
     (!!checked && Date.now() - date > 7 * 86400000)
   const available = ['ok', 'no_text'].includes(String(info.website_status))
@@ -90,6 +92,15 @@ export function assessment(lead: Lead) {
             ? 'Ingen detaljsjekk ennå. Bare registrert adresse og eventuelle tidligere opplysninger.'
             : 'Ikke nok opplysninger til å sjekke nettsiden.'
   return { url, checked, review, note, status, current: outdated ? undefined : review }
+}
+
+export function needsRefresh(lead: Lead) {
+  const facts = lead.enrichment || {}
+  const date = Date.parse(String(facts.website_checked_at || ''))
+  const age = Date.now() - date
+  if (!Number.isFinite(age) || age < 0 || age > 7 * 86400000) return true
+  if (['missing', 'unsupported', 'restricted'].includes(String(facts.website_status))) return false
+  return !assessment(lead).current
 }
 
 export type Route = 'phone' | 'online' | 'mixed' | 'none' | 'mobile'

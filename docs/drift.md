@@ -137,19 +137,27 @@ Blir repoet privat, hoppes jobben over før en runner startes. Workflowen bruker
 ingen Actions-cache, opplastede artifacts, betalte oppslags-API-er eller Render-worker.
 Dette gjelder denne workflowen, ikke kostnader fra andre tjenester/workflows.
 
-Hver batch tar høyst 20 forfalte jobber og starter ikke en ny jobb etter 120
+Hver batch tar høyst 80 forfalte jobber og starter ikke en ny jobb etter 200
 sekunder. Pågående transaksjon kan fullføres etter dette; prosessen stoppes hardt
-etter 180 sekunder (10 sekunders avslutningsfrist), hele Actions-jobben etter 5
+etter 260 sekunder (10 sekunders avslutningsfrist), hele Actions-jobben etter 7
 minutter. En avbrutt transaksjon rulles tilbake og jobben kan prøves igjen.
 `FOR UPDATE SKIP LOCKED` beskytter køen, og workflow-concurrency hindrer overlapp.
 Lokal tilsvarende kommando fra `backend`:
-`python -m app.worker --batch --discover --max-jobs 20 --max-seconds 120`.
+`python -m app.worker --batch --discover --max-jobs 80 --max-seconds 200`.
 
 Hver time hentes **forfalte** oppslag. Et vellykket kundekort oppdateres normalt
 igjen neste dag; midlertidige kildefeil prøves igjen ved en senere timekjøring.
 Offentlige logger viser bare antall behandlede jobber og stoppårsak, ikke
 kundedata. `processed` betyr behandlede køjobber, også utsatte/ugyldige jobber,
 ikke nødvendigvis vellykkede berikelser. Kontroller kilde/status/tid på kundekortet.
+
+I ringemodus starter en egen nettsidesjekk etter 1,5 sekund på samme aktive
+bedriftskort når detaljene mangler eller er eldre enn sju dager. «Analyser på nytt»
+ber om ny sjekk også for ferske funn. Resultater under 20 sekunder gjenbrukes.
+API-et verifiserer organisasjonsnummer og nettside i Enhetsregisteret, bruker
+samme begrensede leser som batchjobben og gjør én analyse om gangen per prosess.
+Feil lar tidligere data stå. Layout krever at siden kan måles offline uten skript.
+Ingen ny betalt tjeneste eller databaseendring er nødvendig.
 
 GitHub kan forsinke planlagte kjøringer og deaktiverer tidsplaner i offentlige
 repoer etter 60 dager uten repoaktivitet. Se

@@ -22,6 +22,7 @@ from .discovery import router as discovery_router
 from .leads import router as leads_router
 from .management import router as management_router
 from .meeting_workflow import router as meeting_workflow_router
+from .site_refresh import router as site_refresh_router
 from .sales import router as sales_router
 from .workspace import router as workspace_router
 from .visit_routes import router as visit_routes_router
@@ -52,6 +53,7 @@ app.include_router(brief_router)
 app.include_router(booking_router)
 app.include_router(calls_router)
 app.include_router(leads_router)
+app.include_router(site_refresh_router)
 app.include_router(sales_router)
 app.include_router(router)
 app.include_router(workspace_router)

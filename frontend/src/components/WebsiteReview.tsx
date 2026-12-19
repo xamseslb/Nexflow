@@ -1,3 +1,4 @@
+import { RefreshControl } from './SiteRefresh'
 import { useState, useRef, useEffect } from 'react'
 import { Globe, Monitor, Smartphone, ExternalLink } from 'lucide-react'
 import type { Lead } from '@/lib/crmTypes'
@@ -73,6 +74,7 @@ export function WebsiteReview({ lead, demo }: { lead: Lead; demo: boolean }) {
             (review.partial ? ' · delvis sjekket' : '')
           : ''}
       </small>
+      <RefreshControl />
       {note && <p>{note}</p>}
       {review && (
         <details>
