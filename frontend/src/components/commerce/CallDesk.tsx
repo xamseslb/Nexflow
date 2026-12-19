@@ -7,6 +7,7 @@ import { followOn, replies } from '@/lib/callPrompts'
 import { SalesGuide } from './SalesGuide'
 import { useCallQuote, type CallQuote } from './useCallQuote'
 import { Competitors, type ComparisonProps } from '../Competitors'
+import { CallBrief } from './CallBrief'
 import './call-desk.css'
 
 type Props = ComparisonProps & {
@@ -33,7 +34,9 @@ function SalesDesk(props: Props) {
   const [opening, setOpening] = useState('')
   const [route, setRoute] = useState<Route>()
   const prompt = useRef<HTMLDivElement>(null)
-  function usePitch(text: string) {
+  const [follow, setFollow] = useState('')
+  function applyPitch(text: string, followUp = '') {
+    setFollow(followUp)
     setOpening(text)
     requestAnimationFrame(() => {
       prompt.current?.focus({ preventScroll: true })
@@ -45,13 +48,24 @@ function SalesDesk(props: Props) {
       {...props}
       comparison={
         props.lead.kind === 'b2b' && (
-          <Competitors
-            {...props}
-            inCall={props.activeCall}
-            opening={opening}
-            useOpening={usePitch}
-            canUse={!locked && !route}
-          />
+          <>
+            <CallBrief
+              lead={props.lead}
+              records={props.records}
+              demo={props.demo}
+              quote={quote}
+              locked={locked || props.disabled}
+              canApply={!locked && !route && !props.disabled}
+              apply={applyPitch}
+            />
+            <Competitors
+              {...props}
+              inCall={props.activeCall}
+              opening={follow ? '' : opening}
+              useOpening={applyPitch}
+              canUse={!locked && !route}
+            />
+          </>
         )
       }
       prompts={
@@ -61,7 +75,11 @@ function SalesDesk(props: Props) {
             quote={quote}
             locked={locked}
             opening={opening}
-            resetOpening={() => setOpening('')}
+            follow={follow}
+            resetOpening={() => {
+              setOpening('')
+              setFollow('')
+            }}
             route={route}
             setRoute={setRoute}
           />
@@ -169,6 +187,7 @@ function Prompts({
   quote: q,
   locked,
   opening,
+  follow,
   resetOpening,
   route,
   setRoute,
@@ -177,6 +196,7 @@ function Prompts({
   quote: CallQuote
   locked: boolean
   opening: string
+  follow: string
   resetOpening: () => void
   route?: Route
   setRoute: (route?: Route) => void
@@ -226,12 +246,16 @@ function Prompts({
               : route
                 ? 'Spør videre'
                 : opening
-                  ? 'Valgt fra konkurrentanalyse'
+                  ? follow
+                    ? 'Valgt fra «Før du ringer»'
+                    : 'Valgt fra konkurrentanalyse'
                   : 'Forslag til åpning'}
           </span>
           <p>{reply?.pitch ?? (!route && opening ? opening : script.question)}</p>
           {opening && !route && (
-            <small>Følg opp med «Hvordan tar de fleste kontakt med dere i dag?»</small>
+            <small>
+              Følg opp med «{follow || 'Hvordan tar de fleste kontakt med dere i dag?'}»
+            </small>
           )}
         </div>
         {!reply && (

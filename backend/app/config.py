@@ -3,11 +3,18 @@
 
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    brief_provider: str = "local"
+    brief_project: str = ""
+    brief_model: str = ""
+    brief_hourly_limit: int = 0
+    openai_api_key: SecretStr = SecretStr("")
+    anthropic_api_key: SecretStr = SecretStr("")
     app_env: str = "development"
     supabase_url: str = ""
     database_url: str = ""

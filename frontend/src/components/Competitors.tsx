@@ -49,7 +49,7 @@ type Props = ComparisonProps & {
 }
 
 // These fixtures stay inside the demonstration. No registry lookups or real numbers.
-function exampleMarket(lead: Lead): Market {
+export function exampleMarket(lead: Lead): Market {
   if (lead.id !== '1')
     return { rows: [], warning: 'Eksempel på sammenligning ligger hos Fjord & Form.' }
   const example: Lead = {

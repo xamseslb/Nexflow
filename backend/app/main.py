@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from .api import router
+from .brief_angle import router as brief_router
 from .booking import router as booking_router
 from .commerce import router as commerce_router
 from .activity_insights import router as activity_insights_router
@@ -47,6 +48,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
+app.include_router(brief_router)
 app.include_router(booking_router)
 app.include_router(calls_router)
 app.include_router(leads_router)
