@@ -10,7 +10,21 @@ body{margin:0;color:#f5f0dd;background:#26413b;font:22px system-ui}nav,main{padd
 @media(max-width:600px){nav{padding:28px}h1{font-size:56px}a{position:absolute;top:950px}p{font-size:18px}}
 </style><nav>Fjord &amp; Form<a href="#kontakt">Kontakt oss</a></nav><main><h1>Rom for nye perspektiver.</h1><p>Vi tegner boliger og arbeidsplasser med utgangspunkt i landskapet rundt oss.</p></main></html>`
 
-function Preview({ url, demo, view }: { url?: string; demo: boolean; view: View }) {
+const peerDemoPage = `<!doctype html><html lang="no"><style>
+body{margin:0;color:#26344b;background:#f4ede1;font:20px system-ui}nav{display:flex;justify-content:space-between;align-items:center;padding:5vw}main{padding:5vw}h1{font:7vw Georgia;max-width:10em}a{background:#264497;color:white;padding:14px;border-radius:6px}p{max-width:530px;line-height:1.6}
+@media(max-width:600px){h1{font-size:50px}nav{font-size:16px}}
+</style><nav>Studio Bjørk<a href="#kontakt">Kontakt oss</a></nav><main><h1>Et hjem med plass til livet.</h1><p>Se våre prosjekter i Bergen og fortell oss om ditt neste byggeprosjekt.</p></main></html>`
+export function Preview({
+  url,
+  demo,
+  view,
+  competitor = false,
+}: {
+  url?: string
+  demo: boolean
+  view: View
+  competitor?: boolean
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(0)
   useEffect(() => {
@@ -30,7 +44,7 @@ function Preview({ url, demo, view }: { url?: string; demo: boolean; view: View 
           referrerPolicy="no-referrer"
           tabIndex={-1}
           src={demo ? undefined : url}
-          srcDoc={demo ? demoPage : undefined}
+          srcDoc={demo ? (competitor ? peerDemoPage : demoPage) : undefined}
           style={{ width, height, transform: 'scale(' + scale + ')' }}
         />
       )}

@@ -1,6 +1,8 @@
 // Ringekøarbeidsflate med tildeling, medlemskap, kontaktnavigasjon og samtaleutfall.
 // Nettverkskall og demomodell leveres av lib/callQueues.ts.
 
+import { request } from '@/lib/api'
+import type { Peer } from '@/lib/competitors'
 import { BusinessFacts } from './BusinessFacts'
 import { customerMeetingsEnabled } from '@/lib/salesWorkflow'
 import { LeadBrief } from './LeadBrief'
@@ -63,6 +65,7 @@ const categoryDetails = {
 }
 
 type Props = {
+  onDemoProspect: (lead: Lead) => void
   renderDialogue: (lead: Lead) => ReactNode
   embedded?: boolean
   active?: boolean
@@ -123,6 +126,7 @@ export function CallQueues({
   revision = 0,
   onCustomerAction,
   renderDialogue,
+  onDemoProspect,
 }: Props) {
   const manager = ['admin', 'leader'].includes(project.role)
   const service = useMemo(() => projectQueues(project.id), [project.id])
@@ -139,6 +143,10 @@ export function CallQueues({
   const [message, setMessage] = useState('')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [session, setSession] = useState<Session | null>(null)
+  const currentList = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    currentList.current = session?.list.id
+  }, [session?.list.id])
   const [contacts, setContacts] = useState<QueueLead[]>([])
   const [disposition, setDisposition] = useState<{ lead: Lead; kind: 'meeting' | 'sale' } | null>(
     null,
@@ -307,6 +315,67 @@ export function CallQueues({
       await load()
       if (!demo) await onRefresh()
     })
+  }
+  // Adding a prospect must never change the current reservation or start a call.
+  async function addProspect(peer: Peer, phone: string, queue: boolean) {
+    if (!session || !canWork || peer.record || (!demo && (!phone || !/^\d{9}$/.test(peer.org))))
+      throw new Error('Kontroller telefonnummer og bedrift.')
+    const list = session.list
+    const values = {
+      company: peer.company,
+      kind: 'b2b' as const,
+      industry: peer.industry,
+      city: peer.city,
+      source: 'Enhetsregisteret',
+      org_number: peer.org,
+      phone,
+    }
+    const path = '/projects/' + project.id
+    if (!demo) {
+      const checks = await Promise.all(
+        [peer.org, phone].map((value) =>
+          request<{ items: Lead[] }>(path + '/customers?search=' + encodeURIComponent(value)),
+        ),
+      )
+      if (checks.some((result) => result.items.length))
+        throw new Error('Mulig duplikat. Sjekk telefonnummer og organisasjonsnummer i kundelisten.')
+    }
+    const created: Lead = demo
+      ? {
+          ...values,
+          id: crypto.randomUUID(),
+          project_id: project.id,
+          contact: '',
+          phone: 'Kun demonstrasjon',
+          status: 'new',
+          blocked: false,
+          summary: '',
+          priority: 0,
+          enrichment: { source: 'Eksempeldata' },
+        }
+      : await request<Lead>(path + '/leads', { method: 'POST', body: JSON.stringify(values) })
+    if (demo) onDemoProspect(created)
+    let message = 'Lagret i Kunder.'
+    if (manager && queue && list.category === 'cold') {
+      try {
+        if (demo) example.move(list, [created])
+        else await service.move(list.id, [created.id])
+        if (alive.current && currentList.current === list.id) {
+          setContacts((prev) => (prev.some((r) => r.id === created.id) ? prev : [...prev, created]))
+          setLists((prev) =>
+            prev.map((row) =>
+              row.id === list.id ? { ...row, lead_count: row.lead_count + 1 } : row,
+            ),
+          )
+        }
+        message += ' Lagt i «' + list.name + '».'
+      } catch {
+        message += ' Kunne ikke legge til i ringelisten. Bruk Ringekøer.'
+      }
+    }
+    if (!demo && alive.current)
+      void onRefresh().catch(() => setError('Oppdater kundelisten for å se den nye bedriften.'))
+    return peer.company + ' · ' + message
   }
   function create(input: NewList) {
     update(
@@ -603,6 +672,12 @@ export function CallQueues({
                   key={project.id + ':' + session.lead.id}
                   lead={session.lead}
                   projectId={project.id}
+                  records={leads}
+                  queueName={
+                    manager && session.list.category === 'cold' ? session.list.name : undefined
+                  }
+                  addProspect={addProspect}
+                  inspectCustomer={(customer) => onCustomerAction?.(customer, 'history')}
                   demo={demo}
                   disabled={busy || !canWork}
                   allowed={
