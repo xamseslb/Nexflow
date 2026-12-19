@@ -44,6 +44,8 @@ def lead_payload(lead: Lead):
         )
     }
     info = lead.enrichment if lead.kind == "b2b" and isinstance(lead.enrichment, dict) else {}
+    if lead.kind == "b2b" and lead.org_number:
+        info = {**info, "organization_number": lead.org_number}
     return {**payload, "review_required": lead.review_required, "enrichment": public_facts(info)}
 
 

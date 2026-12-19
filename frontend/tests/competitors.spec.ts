@@ -1,3 +1,4 @@
+import { needsRefresh } from '../src/lib/siteReview'
 import { test, expect, type Page } from '@playwright/test'
 import { goToWorkspace } from './workspace-navigation'
 import { businessPhone, market, peers, ranked, guidance, evidence } from '../src/lib/competitors'
@@ -63,11 +64,11 @@ test('registry lookup is scoped and filters secondary codes, reservations, dupli
     const signal = new AbortController().signal
     expect((await market({ ...lead, enrichment: {} }, signal)).rows).toEqual([])
     const result = await market(lead, signal)
-    expect(urls).toHaveLength(3)
-    expect(urls.filter((u) => u.searchParams.get('naeringskode') === '95.310')).toHaveLength(2)
+    expect(urls).toHaveLength(5)
+    expect(urls.filter((u) => u.searchParams.get('naeringskode') === '95.310')).toHaveLength(4)
     expect(
       urls.filter((u) => u.searchParams.get('forretningsadresse.kommunenummer') === '0301'),
-    ).toHaveLength(1)
+    ).toHaveLength(2)
     expect(urls.join()).not.toMatch(/Eksempelverksted|Hansen/)
     const rows = peers(
       lead,
@@ -97,6 +98,51 @@ test('registry lookup is scoped and filters secondary codes, reservations, dupli
   }
 })
 
+test('similar local workshops come first, large companies stay accessible', () => {
+  const target = { ...lead, enrichment: { employees: 12 } }
+  const rows = peers(
+    target,
+    [],
+    ['Bilglass AS', 'Verkstedkonsern', 'Byens bilverksted', 'Transport AS'].map((company, i) => ({
+      company,
+      employees: [12, 1354, 11, 12][i],
+      city: 'Oslo',
+      org: '',
+      local: true,
+      industry: lead.industry,
+    })),
+  )
+  expect(ranked(rows, true, false)[0].company).toBe('Byens bilverksted')
+  expect(ranked(rows, true, false).length).toBe(3)
+  expect(ranked(rows, false, false, true).map((p) => p.employees)).toEqual([1354])
+  expect(needsRefresh(target)).toBe(true)
+  expect(
+    needsRefresh({
+      ...lead,
+      enrichment: { website_checked_at: new Date().toISOString(), website_status: 'restricted' },
+    }),
+  ).toBe(false)
+  expect(
+    needsRefresh({
+      ...lead,
+      enrichment: { website_checked_at: '2020-01-01', website_status: 'restricted' },
+    }),
+  ).toBe(true)
+})
+test('manual website refresh in demo is explicit and never contacts live API', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/website-review'))
+      requests.push(r.url())
+  })
+  await openPanel(page)
+  const check = page.getByRole('region', { name: 'Nettsidesjekk' })
+  await check.getByRole('button', { name: 'Analyser på nytt' }).click()
+  await expect(check).toContainText('viser eksempeldata')
+  await page.getByRole('button', { name: /Før du ringer/ }).click()
+  await expect(page.locator('.brief-facts')).toContainText('viser eksempeldata')
+  expect(requests).toEqual([])
+})
 async function openPanel(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Åpne demonstrasjon' }).click()
@@ -112,6 +158,8 @@ test('local and national comparison, previews and sales script stay with the cur
   const button = (name: RegExp) => panel.getByRole('button', { name })
   await expect(button(/Studio Bjørk/)).toHaveAttribute('aria-pressed', 'true')
   await expect(panel.locator('.peer-table')).toContainText('Funnet')
+  await button(/Store aktører/).click()
+  await expect(button(/Storbygruppen/)).toBeVisible()
   await button(/Ellers i Norge/).click()
   await expect(button(/Nordlinje/)).toBeVisible()
   await button(/Lokalt/).click()

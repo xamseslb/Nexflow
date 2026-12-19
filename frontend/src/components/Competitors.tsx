@@ -20,6 +20,7 @@ import {
   evidence,
   guidance,
   market,
+  matchReason,
   peers,
   ranked,
   registryLink,
@@ -78,18 +79,23 @@ export function exampleMarket(lead: Lead): Market {
   }
   return {
     area: 'Bergen',
-    rows: ['Studio Bjørk', 'Vik Arkitektur', 'Byrom Studio', 'Nordlinje', 'Formverk'].map(
-      (company, i) => ({
-        company,
-        industry: lead.industry,
-        org: '',
-        city: ['Bergen', 'Bergen', 'Bergen', 'Oslo', 'Trondheim'][i],
-        local: i < 3,
-        employees: [18, 9, 6, 64, 39][i],
-        demo: true,
-        record: i ? undefined : example,
-      }),
-    ),
+    rows: [
+      'Studio Bjørk',
+      'Vik Arkitektur',
+      'Byrom Studio',
+      'Nordlinje',
+      'Formverk',
+      'Storbygruppen',
+    ].map((company, i) => ({
+      company,
+      industry: lead.industry,
+      org: '',
+      city: ['Bergen', 'Bergen', 'Bergen', 'Oslo', 'Trondheim', 'Oslo'][i],
+      local: i < 3,
+      employees: [18, 9, 6, 34, 29, 475][i],
+      demo: true,
+      record: i ? undefined : example,
+    })),
   }
 }
 
@@ -97,7 +103,7 @@ export function Competitors(props: Props) {
   const { lead, demo, records, opening, useOpening } = props
   const [open, setOpen] = useState(false)
   const [result, setResult] = useState<Market>()
-  const [local, setLocal] = useState(true)
+  const [area, setArea] = useState<'local' | 'national' | 'large'>('local')
   const [newOnly, setNewOnly] = useState(false)
   const [selected, setSelected] = useState('')
   const [retry, setRetry] = useState(0)
@@ -139,7 +145,8 @@ export function Competitors(props: Props) {
   )
   const localRows = ranked(matches, true, newOnly)
   const nationalRows = ranked(matches, false, newOnly)
-  const rows = local ? localRows : nationalRows
+  const largeRows = ranked(matches, false, newOnly, true)
+  const rows = area === 'local' ? localRows : area === 'national' ? nationalRows : largeRows
   const id = (p: Peer) => p.org || p.company
   const peer = rows.find((p) => id(p) === selected) ?? rows[0]
   function close() {
@@ -216,9 +223,9 @@ export function Competitors(props: Props) {
                 <button
                   type="button"
                   disabled={saving}
-                  aria-pressed={local}
+                  aria-pressed={area === 'local'}
                   onClick={() => {
-                    setLocal(true)
+                    setArea('local')
                     setSelected('')
                   }}
                 >
@@ -228,20 +235,33 @@ export function Competitors(props: Props) {
                 <button
                   type="button"
                   disabled={saving}
-                  aria-pressed={!local}
+                  aria-pressed={area === 'national'}
                   onClick={() => {
-                    setLocal(false)
+                    setArea('national')
                     setSelected('')
                   }}
                 >
                   <Globe size={14} />
                   Ellers i Norge ({nationalRows.length})
                 </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  aria-pressed={area === 'large'}
+                  onClick={() => {
+                    setArea('large')
+                    setSelected('')
+                  }}
+                >
+                  <Users size={14} />
+                  Store aktører ({largeRows.length})
+                </button>
               </div>
               <p>
-                {local
-                  ? 'Samme kommune eller poststed' + (result?.area ? ' · ' + result.area : '')
-                  : 'Andre steder · flest registrerte ansatte først'}
+                {area === 'large'
+                  ? 'Større bedrifter i bransjen · til inspirasjon'
+                  : (area === 'local' ? 'Samme kommune eller poststed' : 'Andre steder i Norge') +
+                    ' · rangert etter størrelse og tjenestetreff'}
               </p>
               {rows.map((p) => (
                 <button
@@ -269,6 +289,7 @@ export function Competitors(props: Props) {
                           ? ' · I CRM'
                           : ''}
                     </small>
+                    {matchReason(p) && <small>{matchReason(p)}</small>}
                   </span>
                   {p === peer ? <Check size={16} /> : <ArrowRight size={15} />}
                 </button>
@@ -278,9 +299,13 @@ export function Competitors(props: Props) {
                   {newOnly
                     ? 'Ingen nye treff i dette utvalget.'
                     : 'Ingen sikre bransjetreff i dette utvalget.'}{' '}
-                  {(local ? nationalRows : localRows).length > 0 && (
-                    <button type="button" className="peers-link" onClick={() => setLocal(!local)}>
-                      {local ? 'Se andre steder i Norge' : 'Se lokale treff'}
+                  {(area === 'local' ? nationalRows : localRows).length > 0 && (
+                    <button
+                      type="button"
+                      className="peers-link"
+                      onClick={() => setArea(area === 'local' ? 'national' : 'local')}
+                    >
+                      {area === 'local' ? 'Se andre steder i Norge' : 'Se lokale treff'}
                     </button>
                   )}
                 </p>

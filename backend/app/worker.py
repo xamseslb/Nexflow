@@ -97,6 +97,19 @@ def run_once(engine, client: httpx.Client) -> bool:
                     "lookup_status": "no_unique_match",
                     "fetched_at": datetime.now(timezone.utc).isoformat(),
                 }
+            # A seller may have refreshed this site while the batch was reading it.
+            # Preserve that newer result without blocking calls during network I/O.
+            previous_stamp = (lead.enrichment or {}).get("website_checked_at")
+            db.refresh(lead, attribute_names=["enrichment"], with_for_update=True)
+            latest = lead.enrichment or {}
+            if (
+                latest.get("website_checked_at") != previous_stamp
+                and latest.get("organization_number") == number
+            ):
+                data = {
+                    **{k: v for k, v in data.items() if not k.startswith("website_")},
+                    **{k: v for k, v in latest.items() if k.startswith("website_")},
+                }
             lead.enrichment = data
             if data.get("industry"):
                 lead.industry = data["industry"][:120]
@@ -110,6 +123,7 @@ def run_once(engine, client: httpx.Client) -> bool:
                 ),
             )
         except (httpx.HTTPError, OSError, ValueError, KeyError):
+            db.refresh(lead, attribute_names=["enrichment"], with_for_update=True)
             lead.enrichment = {**(lead.enrichment or {}), "lookup_status": "temporary_error"}
             schedule(job, partial=True)
         except SQLAlchemyError:

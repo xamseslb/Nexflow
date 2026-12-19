@@ -1,3 +1,4 @@
+import { RefreshControl } from '../SiteRefresh'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -107,6 +108,7 @@ export function CallBrief({ lead, demo, records, quote, locked, canApply, apply 
               <strong>Grunnlag</strong>
               <small>{report.source}</small>
             </header>
+            <RefreshControl />
             <div>
               <Smartphone />
               <span>

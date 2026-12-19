@@ -1,0 +1,49 @@
+.site-refresh {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-block: 8px;
+}
+.site-refresh button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.site-refresh button:hover:not(:disabled) {
+  background: var(--info-soft);
+  border-color: var(--accent);
+}
+.site-refresh button:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.site-refresh small:empty {
+  display: none;
+}
+.site-refresh small {
+  flex: 1 1 175px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-refresh button[aria-busy='true'] svg {
+    animation: site-refresh-spin 1.1s linear infinite;
+  }
+}
+@keyframes site-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

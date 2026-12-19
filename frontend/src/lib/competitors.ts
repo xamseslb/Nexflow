@@ -12,14 +12,24 @@ export type Peer = {
   record?: Lead
   phone?: string
   demo?: boolean
+  targetSize?: number
+  samePostcode?: boolean
+  activity?: string
+  similarService?: boolean
 }
 export type Market = { rows: Peer[]; area?: string; code?: string; warning?: string }
 type Entity = {
   organisasjonsnummer?: string
   navn?: string
   antallAnsatte?: number
+  aktivitet?: string[]
   naeringskode1?: { kode?: string; beskrivelse?: string }
-  forretningsadresse?: { kommunenummer?: string; kommune?: string; poststed?: string }
+  forretningsadresse?: {
+    kommunenummer?: string
+    kommune?: string
+    poststed?: string
+    postnummer?: string
+  }
   hjemmeside?: string
   telefon?: string
   konkurs?: boolean
@@ -64,7 +74,7 @@ export function businessPhone(value?: string) {
   return /^[2-9]\d{7}$/.test(digits) ? '+47' + digits : ''
 }
 
-// Only public organization numbers and classification codes cross this boundary.
+// Only public organization numbers, locations, employee ranges and classification codes cross this boundary.
 // Never send CRM names, conversation details, credentials or a referrer to the registry.
 const entities = 'https://data.brreg.no/enhetsregisteret/api/enheter'
 async function read(path: string, signal: AbortSignal) {
@@ -89,20 +99,31 @@ export async function market(lead: Lead, signal: AbortSignal): Promise<Market> {
   const area = entity.forretningsadresse
   const municipality = area?.kommunenummer
   const local = municipality && /^\d{4}$/.test(municipality) ? municipality : undefined
-  const query = async (place?: string) => {
+  const targetSize = count(entity.antallAnsatte) ?? count(lead.enrichment?.employees)
+  const query = async (place?: string, comparable = false) => {
     const params = new URLSearchParams({
       naeringskode: code,
       konkurs: 'false',
       size: '50',
-      sort: 'antallAnsatte,DESC',
+      sort: comparable ? 'antallAnsatte,ASC' : 'antallAnsatte,DESC',
     })
+    if (comparable) {
+      // The registry suppresses small staff counts. Keep those companies in the pool.
+      if (targetSize && targetSize >= 7)
+        params.set('fraAntallAnsatte', String(Math.floor(targetSize * 0.8)))
+      params.set('tilAntallAnsatte', String(Math.max(8, Math.ceil((targetSize || 5) * 1.6))))
+    }
     if (place) params.set('forretningsadresse.kommunenummer', place)
     const result = await read('?' + params, signal)
     const rows: Entity[] = result?._embedded?.enheter ?? []
     if (!Array.isArray(rows)) throw new Error('Uventet resultat')
     return rows.slice(0, 50)
   }
-  const results = await Promise.allSettled([query(), ...(local ? [query(local)] : [])])
+  const areaQueries = (similar: boolean) => [
+    query(undefined, similar),
+    ...(local ? [query(local, similar)] : []),
+  ]
+  const results = await Promise.allSettled([...areaQueries(true), ...areaQueries(false)])
   const rows: Peer[] = []
   for (const result of results) {
     if (result.status !== 'fulfilled') continue
@@ -127,6 +148,9 @@ export async function market(lead: Lead, signal: AbortSignal): Promise<Market> {
         company: clean(row.navn),
         industry: clean(row.naeringskode1.beskrivelse) || lead.industry,
         employees: count(row.antallAnsatte),
+        targetSize,
+        samePostcode: !!area?.postnummer && address?.postnummer === area.postnummer,
+        activity: Array.isArray(row.aktivitet) ? row.aktivitet.join(' ') : '',
         city: clean(address?.poststed) || clean(address?.kommune),
         local: !!local && address?.kommunenummer === local,
         site: website(row.hjemmeside),
@@ -176,6 +200,12 @@ export function peers(lead: Lead, records: Lead[], matches: Peer[]) {
   const own = domain(website(assessment(lead).url))
   const seen = new Set(own ? [own] : [])
   const output: Peer[] = []
+  const targetSize =
+    matches.find((row) => row.targetSize !== undefined)?.targetSize ??
+    count(lead.enrichment?.employees)
+  const interests = services(lead.company, lead)
+  if (/motorvogn|bilverksted/i.test(lead.industry) && !interests.includes(workshop))
+    interests.push(workshop)
   for (const item of candidates) {
     const key = companyKey(item.company)
     const record = item.record || (item.org ? byOrg.get(item.org) : undefined) || byName.get(key)
@@ -205,21 +235,85 @@ export function peers(lead: Lead, records: Lead[], matches: Peer[]) {
     if (host) seen.add(host)
     numbers.add(item.org)
     names.add(key)
-    output.push({ ...item, site, record })
+    const tags = services(item.company + ' ' + (item.activity || ''), record)
+    output.push({
+      ...item,
+      site,
+      record,
+      targetSize,
+      employees: item.employees ?? count(record?.enrichment?.employees),
+      similarService:
+        tags.length && interests.length ? tags.some((tag) => interests.includes(tag)) : undefined,
+    })
   }
   return output
 }
 
-export function ranked(rows: Peer[], local: boolean, newOnly: boolean) {
+// Names and public activity text are hints only. Never infer a specific service
+// from the shared industry code alone.
+const workshop = /bilverksted|bilservice|bilreparasjon|verkstedtime|karosseri|autoservice/i
+const specialties = [
+  workshop,
+  /transport|logistikk/i,
+  /bilglass|carglass|autoglass/i,
+  /dekk|hjulskift/i,
+  /lastebil|tungbil|bussverksted/i,
+  /bilutleie|tilhengerutleie/i,
+  /bilpleie|bilvask/i,
+  /lakkering|bilskade/i,
+  /tannlege|tannklinikk/i,
+  /fysioterapi/i,
+  /frisør/i,
+  /rørlegger|vvs/i,
+  /elektro|elektriker/i,
+  /arkitekt/i,
+  /snekker|tømrer/i,
+  /pizza/i,
+  /sushi/i,
+]
+function services(name: string, record?: Lead) {
+  const text = name + ' ' + clean(record?.enrichment?.website_summary)
+  return specialties.filter((pattern) => pattern.test(text))
+}
+function ratio(p: Peer) {
+  if (p.targetSize === undefined || p.employees === undefined) return
+  const relative = Math.max(3, p.employees) / Math.max(3, p.targetSize)
+  return Math.max(relative, 1 / relative)
+}
+function isLarge(p: Peer) {
+  return (p.employees ?? 0) >= (p.targetSize === undefined ? 250 : Math.max(50, p.targetSize * 4))
+}
+export function matchReason(p: Peer) {
+  return [
+    p.samePostcode && 'Samme postnummer',
+    (ratio(p) ?? Infinity) <= 1.5 && 'Lignende størrelse',
+    p.similarService && 'Mulig tjenestetreff',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+function relevance(p: Peer) {
+  const distance = ratio(p)
+  const size = distance ? 50 / distance : 0
+  return (
+    size +
+    (p.samePostcode ? 15 : 0) +
+    (p.similarService ? 24 : p.similarService === false ? -18 : 0) +
+    (evidence(p.record) ? 6 : p.site ? 2 : 0)
+  )
+}
+export function ranked(rows: Peer[], local: boolean, newOnly: boolean, large = false) {
   return rows
-    .filter((p) => p.local === local && (!newOnly || !p.record))
-    .sort((a, b) => {
-      const size = (b.employees ?? -1) - (a.employees ?? -1)
-      const evidence = Number(!!b.site) - Number(!!a.site)
-      return (
-        (local ? evidence || size : size || evidence) || a.company.localeCompare(b.company, 'nb')
-      )
-    })
+    .filter(
+      (p) => (large ? isLarge(p) : !isLarge(p) && p.local === local) && (!newOnly || !p.record),
+    )
+    .sort(
+      (a, b) =>
+        (large ? Number(b.local) - Number(a.local) : 0) ||
+        relevance(b) - relevance(a) ||
+        (b.employees ?? -1) - (a.employees ?? -1) ||
+        a.company.localeCompare(b.company, 'nb'),
+    )
     .slice(0, 5)
 }
 
