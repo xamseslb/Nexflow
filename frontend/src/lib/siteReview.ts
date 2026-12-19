@@ -16,6 +16,7 @@ type Report = Record<keyof typeof signs, boolean> & {
   pages: number
   partial: boolean
   layout?: Record<View, Layout>
+  layout_status?: 'unavailable'
 }
 
 function validLayout(value: unknown): value is Layout {
@@ -100,7 +101,8 @@ export function needsRefresh(lead: Lead) {
   const age = Date.now() - date
   if (!Number.isFinite(age) || age < 0 || age > 7 * 86400000) return true
   if (['missing', 'unsupported', 'restricted'].includes(String(facts.website_status))) return false
-  return !assessment(lead).current
+  const review = assessment(lead).current
+  return !review?.layout && review?.layout_status !== 'unavailable'
 }
 
 export type Route = 'phone' | 'online' | 'mixed' | 'none' | 'mobile'

@@ -21,6 +21,11 @@ def test_automatic_and_manual_refresh_windows():
         **RESULT,
         "website_checked_at": (datetime.now(timezone.utc) - timedelta(days=2)).isoformat(),
     }
+    assert not refresh.fresh(info, False)
+    info["website_review"] = {**REPORT, "layout_status": "unavailable"}
+    assert refresh.fresh(info, False)
+    view = dict(contact=True, small=False, overflow=False)
+    info["website_review"] = {**REPORT, "layout": dict(mobile=view, desktop=view)}
     assert refresh.fresh(info, False) and not refresh.fresh(info, True)
     assert not refresh.fresh({**info, "website_review": None}, False)
     for stamp in ("bad", "2011-01-01T00:00:00Z", None):

@@ -130,7 +130,11 @@ export function WebsiteReview({ lead, demo }: { lead: Lead; demo: boolean }) {
               </small>
             </div>
           ) : (
-            <p>Layout ikke målt. Se etter lesbar tekst og en tydelig vei til kontakt.</p>
+            <p>
+              {review?.layout_status === 'unavailable'
+                ? 'Kunne ikke måle utseendet sikkert. Åpne forhåndsvisningen og sjekk tekst og kontaktknapper.'
+                : 'Layout ikke målt. Se etter lesbar tekst og en tydelig vei til kontakt.'}
+            </p>
           )}
           {(url || demo) && (
             <>
