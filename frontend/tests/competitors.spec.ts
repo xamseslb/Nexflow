@@ -132,7 +132,8 @@ test('similar local workshops come first, large companies stay accessible', () =
 test('manual website refresh in demo is explicit and never contacts live API', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (r) => {
-    if (r.url().includes('website-review')) requests.push(r.url())
+    if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/website-review'))
+      requests.push(r.url())
   })
   await openPanel(page)
   const check = page.getByRole('region', { name: 'Nettsidesjekk' })

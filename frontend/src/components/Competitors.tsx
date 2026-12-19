@@ -92,7 +92,7 @@ export function exampleMarket(lead: Lead): Market {
       org: '',
       city: ['Bergen', 'Bergen', 'Bergen', 'Oslo', 'Trondheim', 'Oslo'][i],
       local: i < 3,
-      employees: [18, 9, 6, 64, 39, 475][i],
+      employees: [18, 9, 6, 34, 29, 475][i],
       demo: true,
       record: i ? undefined : example,
     })),
