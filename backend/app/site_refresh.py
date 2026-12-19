@@ -31,8 +31,10 @@ def fresh(info, force):
         return True
     if force or age > timedelta(days=7):
         return False
+    review = public_facts(info).get("website_review") or {}
     return info.get("website_status") in {"restricted", "missing", "unsupported"} or (
-        info.get("website_status") in {"ok", "no_text"} and "website_review" in public_facts(info)
+        info.get("website_status") in {"ok", "no_text"}
+        and ("layout" in review or review.get("layout_status") == "unavailable")
     )
 
 

@@ -105,4 +105,6 @@ def public_review(value):
     layout = public_layout(value.get("layout"))
     if layout:
         result["layout"] = layout
+    elif value.get("layout_status") == "unavailable":
+        result["layout_status"] = "unavailable"
     return result

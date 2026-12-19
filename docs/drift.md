@@ -156,7 +156,11 @@ bedriftskort når detaljene mangler eller er eldre enn sju dager. «Analyser på
 ber om ny sjekk også for ferske funn. Resultater under 20 sekunder gjenbrukes.
 API-et verifiserer organisasjonsnummer og nettside i Enhetsregisteret, bruker
 samme begrensede leser som batchjobben og gjør én analyse om gangen per prosess.
-Feil lar tidligere data stå. Layout krever at siden kan måles offline uten skript.
+Feil lar tidligere data stå. Forsiden måles i Chromium på 390 × 844 og 1366 × 768 uten skript, bilder eller nettverk i nettleseren.
+Opptil 12 unike stilark fra samme nettsted kan brukes, med høyst 500 000 byte per fil og
+2 000 000 byte totalt. Tomme lenker, fragmenter og rene utskriftsstiler teller ikke med.
+Tidligere tekstsjekker uten layout får et nytt forsøk ved åpning. En måling som ikke kan
+fullføres, merkes utilgjengelig og følger deretter vanlig oppdateringsintervall.
 Ingen ny betalt tjeneste eller databaseendring er nødvendig.
 
 GitHub kan forsinke planlagte kjøringer og deaktiverer tidsplaner i offentlige

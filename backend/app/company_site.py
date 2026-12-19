@@ -4,6 +4,7 @@
 """Read bounded, public HTML from the company's registered website."""
 
 import ipaddress
+import os
 import socket
 import time
 from html.parser import HTMLParser
@@ -152,20 +153,28 @@ def summarize(html):
 
 
 # SEKSJON: Hvert sidehopp følger robots-regler og bruker det samme tidsbudsjettet.
-def read_page(url, deadline, *, origin=None, stylesheet=False):
+def read_page(url, deadline, *, origin=None, stylesheet=False, robots_cache=None):
     """Every redirect and contact page gets DNS, robots and origin checks."""
     for _ in range(4):
         if origin and urlsplit(url).netloc != origin:
             raise SiteUnavailable("unsupported")
-        status, _, rules = fetch(urljoin(url, "/robots.txt"), deadline)
-        if status == 429 or status >= 500:
-            raise httpx.RequestError("Website temporarily unavailable")
-        if status == 200:
-            robots = RobotFileParser()
-            robots.parse(rules.splitlines())
-            if not robots.can_fetch(BOT, url):
+        robots_url = urljoin(url, "/robots.txt")
+        # Shared only by this page's stylesheet reads. Check every path, including redirects.
+        if robots_cache is None:
+            robots_cache = {}
+        if robots_url not in robots_cache:
+            status, _, rules = fetch(robots_url, deadline)
+            if status == 429 or status >= 500:
+                raise httpx.RequestError("Website temporarily unavailable")
+            robots = None
+            if status == 200:
+                robots = RobotFileParser()
+                robots.parse(rules.splitlines())
+            elif status not in {404, 410}:
                 raise SiteUnavailable("restricted")
-        elif status not in {404, 410}:
+            robots_cache[robots_url] = robots
+        robots = robots_cache[robots_url]
+        if robots is not None and not robots.can_fetch(BOT, url):
             raise SiteUnavailable("restricted")
         status, kind, body = fetch(url, deadline)
         if status in {301, 302, 303, 307, 308} and kind:
@@ -226,13 +235,16 @@ def website_data(homepage):
                         previous.update(item)
             except (SiteUnavailable, httpx.HTTPError, OSError, ValueError):
                 partial = True
+        layout = None if truncated else check_layout(url, body, deadline, read_page)
+        unavailable = layout is None and os.environ.get("NEXFLOW_LAYOUT") == "1"
         return {
             "website_url": url,
             "website_review": {
                 "version": 1,
                 "pages": pages,
                 "partial": partial or truncated,
-                "layout": None if truncated else check_layout(url, body, deadline, read_page),
+                "layout": layout,
+                **({"layout_status": "unavailable"} if unavailable else {}),
                 **{key: key in signals for key in SIGNALS},
             },
             "website_summary": summary,

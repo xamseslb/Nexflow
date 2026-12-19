@@ -18,8 +18,58 @@ class Styles(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
-        if tag == "link" and "stylesheet" in (values.get("rel") or "").lower().split():
-            self.urls.append(values.get("href") or "")
+        if tag != "link":
+            return
+        rel = (values.get("rel") or "").lower().split()
+        href = (values.get("href") or "").strip()
+        # WordPress themes may emit placeholder links alongside real bundles.
+        if (
+            "stylesheet" not in rel
+            or "alternate" in rel
+            or "disabled" in values
+            or not href
+            or href.startswith("#")
+            or (values.get("media") or "").strip().lower() == "print"
+        ):
+            return
+        self.urls.append(href)
+
+
+MAX_STYLES = 12
+MAX_CSS_BYTES = 2_000_000
+
+
+def collect_styles(url, html, deadline, read_page):
+    """Resolve once for both viewports. Never report a partial set of screen styles as complete."""
+    parser = Styles()
+    parser.feed(html)
+    origin = urlsplit(url).netloc
+    targets = {}
+    for href in parser.urls:
+        target = urljoin(url, href).split("#", 1)[0]
+        parts = urlsplit(target)
+        if parts.scheme != "https" or parts.netloc != origin or "\\" in target:
+            return None
+        targets[target] = None
+        if len(targets) > MAX_STYLES:
+            return None
+    if not targets and "<style" not in html.lower() and "style=" not in html.lower():
+        return None
+    sheets = {}
+    remaining = MAX_CSS_BYTES
+    robots_cache = {}
+    for target in targets:
+        if time.monotonic() >= deadline:
+            return None
+        _, css = read_page(
+            target, deadline, origin=origin, stylesheet=True, robots_cache=robots_cache
+        )
+        size = len(css.encode("utf-8"))
+        remaining -= size
+        if size > 500_000 or remaining < 0 or "@import" in css.lower():
+            return None
+        sheets[target] = css
+    return sheets
 
 
 # The thresholds are prompts for human review, not an accessibility rating.
@@ -69,6 +119,7 @@ def measure(browser, html, styles, url="https://preview.invalid/"):
             page.set_default_timeout(2400)
             policy = "default-src 'none'; style-src 'unsafe-inline' https:; form-action 'none'; base-uri 'none'"
             served = False
+            delivered = set()
 
             def intercept(route):
                 nonlocal served
@@ -82,12 +133,23 @@ def measure(browser, html, styles, url="https://preview.invalid/"):
                     )
                 elif resource.resource_type == "stylesheet" and resource.url in styles:
                     route.fulfill(content_type="text/css", body=styles[resource.url])
+                    delivered.add(resource.url)
                 else:
                     route.abort()
 
             page.route("**/*", intercept)
             # All requests are intercepted, even redirects and preloads.
             page.goto(url, wait_until="load")
+            if not served or not page.evaluate(
+                """delivered => [...document.querySelectorAll('link[rel~="stylesheet" i]')].every(link => {
+                    const href = (link.getAttribute('href') || '').trim()
+                    return !href || href.startsWith('#') || link.hasAttribute('disabled') ||
+                        link.relList.contains('alternate') || !matchMedia(link.media || 'all').matches ||
+                        (!!link.sheet && delivered.includes(link.href.split("#")[0]))
+                })""",
+                sorted(delivered),
+            ):
+                return None
             results[mode] = page.evaluate(MEASURE)
         finally:
             context.close()
@@ -100,23 +162,8 @@ def check_layout(url, html, deadline, read_page):
     try:
         from playwright.sync_api import sync_playwright
 
-        styles = Styles()
-        styles.feed(html)
-        if len(styles.urls) > 3 or not (styles.urls or "<style" in html.lower()):
-            return None
-        origin = urlsplit(url).netloc
-        local = {}
-        for href in styles.urls:
-            target = urljoin(url, href)
-            if not href or urlsplit(target).scheme != "https" or urlsplit(target).netloc != origin:
-                return None
-            if time.monotonic() >= deadline:
-                return None
-            _, css = read_page(target, deadline, origin=origin, stylesheet=True)
-            if not css or len(css) > 500_000 or "@import" in css.lower():
-                return None
-            local[target] = css
-        if time.monotonic() >= deadline:
+        local = collect_styles(url, html, deadline, read_page)
+        if local is None or time.monotonic() >= deadline:
             return None
         with sync_playwright() as driver:
             browser = driver.chromium.launch(

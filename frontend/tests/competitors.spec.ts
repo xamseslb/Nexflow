@@ -235,3 +235,29 @@ test('comparing another business during a call keeps notes and the running timer
   await expect(desk.getByRole('timer')).toContainText(':')
   await expect(desk.getByLabel('Samtalenotat')).toHaveValue('Kunden ønsker flere henvendelser')
 })
+
+test('a previous text-only check is retried once, measured or unavailable layouts are cached', () => {
+  const report = {
+    version: 1,
+    pages: 1,
+    partial: false,
+    phone: false,
+    email: false,
+    form: false,
+    booking: false,
+    viewport: true,
+  }
+  const dimensions = { small: false, overflow: false, contact: true }
+  const due = (extra: Record<string, unknown>) =>
+    needsRefresh({
+      ...lead,
+      enrichment: {
+        website_status: 'ok',
+        website_checked_at: new Date().toISOString(),
+        website_review: { ...report, ...extra },
+      },
+    })
+  expect(due({})).toBe(true)
+  expect(due({ layout: { mobile: dimensions, desktop: dimensions } })).toBe(false)
+  expect(due({ layout_status: 'unavailable' })).toBe(false)
+})
