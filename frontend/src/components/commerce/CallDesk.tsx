@@ -6,9 +6,10 @@ import { needs } from '@/lib/salesGuide'
 import { followOn, replies } from '@/lib/callPrompts'
 import { SalesGuide } from './SalesGuide'
 import { useCallQuote, type CallQuote } from './useCallQuote'
+import { Competitors, type ComparisonProps } from '../Competitors'
 import './call-desk.css'
 
-type Props = {
+type Props = ComparisonProps & {
   projectId: string
   lead: Lead
   demo: boolean
@@ -29,10 +30,43 @@ export function CallDesk(props: Props) {
 function SalesDesk(props: Props) {
   const quote = useCallQuote(props.projectId, props.demo)
   const [locked, setLocked] = useState(false)
+  const [opening, setOpening] = useState('')
+  const [route, setRoute] = useState<Route>()
+  const prompt = useRef<HTMLDivElement>(null)
+  function usePitch(text: string) {
+    setOpening(text)
+    requestAnimationFrame(() => {
+      prompt.current?.focus({ preventScroll: true })
+      prompt.current?.scrollIntoView({ block: 'center' })
+    })
+  }
   return (
     <Layout
       {...props}
-      prompts={<Prompts lead={props.lead} quote={quote} locked={locked} />}
+      comparison={
+        props.lead.kind === 'b2b' && (
+          <Competitors
+            {...props}
+            inCall={props.activeCall}
+            opening={opening}
+            useOpening={usePitch}
+            canUse={!locked && !route}
+          />
+        )
+      }
+      prompts={
+        <div ref={prompt} tabIndex={-1}>
+          <Prompts
+            lead={props.lead}
+            quote={quote}
+            locked={locked}
+            opening={opening}
+            resetOpening={() => setOpening('')}
+            route={route}
+            setRoute={setRoute}
+          />
+        </div>
+      }
       assistant={
         <SalesGuide
           projectId={props.projectId}
@@ -53,8 +87,9 @@ function Layout({
   activeCall,
   dialogue,
   prompts,
+  comparison,
   assistant,
-}: Props & { prompts?: ReactNode; assistant?: ReactNode }) {
+}: Props & { comparison?: ReactNode; prompts?: ReactNode; assistant?: ReactNode }) {
   const [visited, setVisited] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -73,6 +108,7 @@ function Layout({
   }
   return (
     <div className="rd-root" ref={root}>
+      {comparison}
       <nav className="rd-nav" aria-label="Snarveier i ringemodus">
         {['Kunde', 'Samtale', ...(assistant ? ['Tilbud'] : [])].map((label, index) => (
           <button key={label} type="button" onClick={() => jump(index)}>
@@ -128,8 +164,23 @@ function Layout({
   )
 }
 
-function Prompts({ lead, quote: q, locked }: { lead: Lead; quote: CallQuote; locked: boolean }) {
-  const [route, setRoute] = useState<Route>()
+function Prompts({
+  lead,
+  quote: q,
+  locked,
+  opening,
+  resetOpening,
+  route,
+  setRoute,
+}: {
+  lead: Lead
+  quote: CallQuote
+  locked: boolean
+  opening: string
+  resetOpening: () => void
+  route?: Route
+  setRoute: (route?: Route) => void
+}) {
   const [choice, setChoice] = useState<number>()
   const latest = q.answers[q.answers.length - 1]
   const script = conversation(lead, route)
@@ -149,6 +200,11 @@ function Prompts({ lead, quote: q, locked }: { lead: Lead; quote: CallQuote; loc
       <div className="rd-script">
         <div className="rd-caption">
           Samtalemanus
+          {opening && !route && (
+            <button type="button" className="rd-link" disabled={locked} onClick={resetOpening}>
+              Bruk standard
+            </button>
+          )}
           {route && (
             <button type="button" className="rd-link" disabled={locked} onClick={back}>
               Endre svar
@@ -169,9 +225,14 @@ function Prompts({ lead, quote: q, locked }: { lead: Lead; quote: CallQuote; loc
                 : 'Avslutt høflig'
               : route
                 ? 'Spør videre'
-                : 'Forslag til åpning'}
+                : opening
+                  ? 'Valgt fra konkurrentanalyse'
+                  : 'Forslag til åpning'}
           </span>
-          <p>{reply?.pitch ?? script.question}</p>
+          <p>{reply?.pitch ?? (!route && opening ? opening : script.question)}</p>
+          {opening && !route && (
+            <small>Følg opp med «Hvordan tar de fleste kontakt med dere i dag?»</small>
+          )}
         </div>
         {!reply && (
           <div className="rd-chips" aria-label="Svar fra kunden">

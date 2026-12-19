@@ -1221,6 +1221,10 @@ export default function App() {
                       embedded={view === 'customers'}
                       active={view === 'queues' || (view === 'customers' && customerTab === 'next')}
                       onCustomerAction={customerAction}
+                      onDemoProspect={(lead) => {
+                        if (demo && activeProject.current === lead.project_id)
+                          setLeads((items) => [...items, lead])
+                      }}
                       renderDialogue={(lead) => (
                         <CustomerDialogue
                           projectId={projectId}
