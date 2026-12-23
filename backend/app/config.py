@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     brief_project: str = ""
     brief_model: str = ""
     brief_hourly_limit: int = 0
+    automation_ai_enabled: bool = False
     openai_api_key: SecretStr = SecretStr("")
     anthropic_api_key: SecretStr = SecretStr("")
     app_env: str = "development"

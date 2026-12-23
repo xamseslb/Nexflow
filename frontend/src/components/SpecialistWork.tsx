@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Lead } from '@/lib/crmTypes'
 import { request } from '@/lib/api'
 import { useCommerce, type CatalogProduct } from '@/lib/commerce'
@@ -9,6 +9,8 @@ import { Button } from './ui/button'
 import './specialistWork.css'
 
 type Page = { items: Referral[]; has_more: boolean }
+export type SpecialistDraft = { need: string; question: string }
+export const SpecialistDraftContext = createContext<SpecialistDraft | undefined>(undefined)
 const date = (v: string) =>
   new Date(v).toLocaleString('nb-NO', {
     dateStyle: 'short',
@@ -32,6 +34,34 @@ export function SpecialistCustomer({
     [notice, setNotice] = useState('')
   const key = useRef(crypto.randomUUID()),
     lock = useRef(false)
+  const draft = useContext(SpecialistDraftContext)
+  const applied = useRef<SpecialistDraft | undefined>(undefined)
+  const details = useRef<HTMLDetailsElement>(null)
+  const [pendingDraft, setPendingDraft] = useState<SpecialistDraft>()
+  function fillDraft(form: HTMLFormElement, suggestion: SpecialistDraft) {
+    form.querySelector<HTMLTextAreaElement>('[name="need"]')!.value = suggestion.need
+    form.querySelector<HTMLTextAreaElement>('[name="question"]')!.value = suggestion.question
+    key.current = crypto.randomUUID()
+    setPendingDraft(undefined)
+    setNotice('Kontroller behovet og velg riktig tjeneste før du sender.')
+    setError('')
+  }
+  useEffect(() => {
+    const panel = details.current
+    if (!draft || !panel || applied.current === draft) return
+    panel.open = true
+    const target = panel.querySelector('summary')
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'center' })
+    const form = panel.querySelector('form')
+    if (!form) return
+    applied.current = draft
+    const saved = new FormData(form)
+    if (lock.current || Array.from(saved.values()).some(Boolean)) {
+      setPendingDraft(draft)
+      setNotice('')
+    } else fillDraft(form, draft)
+  }, [draft, catalog.data])
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (lock.current) return
@@ -69,6 +99,7 @@ export function SpecialistCustomer({
       )
       key.current = crypto.randomUUID()
       form.reset()
+      setPendingDraft(undefined)
       setRevision((v) => v + 1)
       setNotice(
         'Sendt til lederens fordeling. Du kan legge til en egen forespørsel for neste tjeneste.',
@@ -85,7 +116,7 @@ export function SpecialistCustomer({
       <h3>Spesialistoppfølging</h3>
       <p>Behold din egen oppfølging og send andre behov til riktig fagperson.</p>
       {!lead.blocked && lead.status !== 'declined' && (
-        <details>
+        <details ref={details}>
           <summary>Be om spesialist</summary>
           {catalog.error ? (
             <p role="alert">Tjenestekatalogen kunne ikke lastes.</p>
@@ -101,6 +132,32 @@ export function SpecialistCustomer({
                 key.current = crypto.randomUUID()
               }}
             >
+              {pendingDraft && (
+                <div role="status">
+                  <p>
+                    Du har et utkast. Vil du erstatte behov og spørsmål med forslaget fra
+                    ringemodus?
+                  </p>
+                  <p>{pendingDraft.need}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={(e) => fillDraft(e.currentTarget.form!, pendingDraft)}
+                  >
+                    Erstatt tekst
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => setPendingDraft(undefined)}
+                  >
+                    Behold utkast
+                  </Button>
+                </div>
+              )}
+              {draft && notice && <small role="status">{notice}</small>}
               <label>
                 Tjeneste
                 <select aria-label="Tjeneste" name="service" required disabled={busy}>
@@ -148,13 +205,13 @@ export function SpecialistCustomer({
                 En forespørsel er ikke et booket møte. Lederen fordeler den; tidspunkt avtales
                 separat.
               </small>
-              <Button disabled={busy}>Send til spesialistfordeling</Button>
+              <Button disabled={busy || !!pendingDraft}>Send til spesialistfordeling</Button>
             </form>
           )}
         </details>
       )}
       {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
+      {!draft && notice && <p role="status">{notice}</p>}
       <SpecialistInbox
         key={lead.id}
         projectId={projectId}

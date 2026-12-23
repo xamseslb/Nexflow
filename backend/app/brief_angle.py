@@ -1,9 +1,9 @@
-"""Optional pre-call topic ranking. No free text crosses the provider boundary."""
+"""Optional topic and automation ranking. Only categorical inputs reach providers."""
 
 from collections import deque
 from threading import Lock
 from time import monotonic
-from typing import Literal
+from typing import Literal, get_args
 from uuid import UUID
 
 import httpx
@@ -34,13 +34,42 @@ class Signals(Input):
     peer_advantage: Literal["contact", "form", "booking", "unknown"]
 
 
-def openai_topic(config: Settings, payload: str) -> str:
+Opportunity = Literal["phone", "schedule", "mail", "service", "follow"]
+
+
+class AutomationSignals(Input):
+    sector: Literal["workshop", "appointments", "restaurant", "projects", "retail", "other"]
+    website: Literal["found", "missing", "unknown"]
+    form: StrictBool | None
+    booking: StrictBool | None
+    channel: Literal["phone", "online", "mixed", "none", "mobile"] | None
+    stage: Literal["first", "after"]
+    priority: Opportunity | None
+    answer: Opportunity | None
+    frequency: Literal["daily", "weekly", "rare"] | None
+
+
+AUTOMATION_PROMPT = (
+    "Choose one automation opportunity and one diagnostic question for a B2B phone call. "
+    "Return exactly two lower-case words separated by one space. "
+    "First word: phone (missed calls), schedule (appointments), mail (email drafts), "
+    "service (recurring questions with human handoff), follow (follow-up reminders). "
+    "If answer is set, always use that opportunity. Otherwise prefer the stated priority "
+    "and use sector, channel, booking and form as hints only. Null is unknown. "
+    "Second word: process (understand current workflow), impact (cost in time or delays), "
+    "tools (existing systems), human (what needs human approval). "
+    "First contact or rare issue: establish impact or process before discussing tools. "
+    "After website review, explore what is still manual. Never include an explanation."
+)
+
+
+def openai_topic(config: Settings, payload: str, instructions: str) -> str:
     response = httpx.post(
         "https://api.openai.com/v1/responses",
         headers={"Authorization": "Bearer " + config.openai_api_key.get_secret_value()},
         json={
             "model": config.brief_model,
-            "instructions": INSTRUCTIONS,
+            "instructions": instructions,
             "input": payload,
             "store": False,
             "max_output_tokens": 128,
@@ -62,7 +91,7 @@ def openai_topic(config: Settings, payload: str) -> str:
     return text.strip()
 
 
-def claude_topic(config: Settings, payload: str) -> str:
+def claude_topic(config: Settings, payload: str, instructions: str) -> str:
     response = httpx.post(
         "https://api.anthropic.com/v1/messages",
         headers={
@@ -71,7 +100,7 @@ def claude_topic(config: Settings, payload: str) -> str:
         },
         json={
             "model": config.brief_model,
-            "system": INSTRUCTIONS,
+            "system": instructions,
             "messages": [{"role": "user", "content": payload}],
             "max_tokens": 128,
         },
@@ -93,7 +122,7 @@ _recent: deque[float] = deque()
 _lock = Lock()
 
 
-def rank_topic(config: Settings, project_id: UUID, signals: Signals):
+def _rank(config: Settings, project_id: UUID, payload: str, instructions: str) -> str | None:
     provider = config.brief_provider
     if (
         config.brief_project != str(project_id)
@@ -112,11 +141,15 @@ def rank_topic(config: Settings, project_id: UUID, signals: Signals):
         _recent.append(now)
     adapter = openai_topic if provider == "openai" else claude_topic
     try:
-        topic = adapter(config, signals.model_dump_json())
+        return adapter(config, payload, instructions)
     except (httpx.HTTPError, KeyError, TypeError, ValueError, AttributeError):
         return None
+
+
+def rank_topic(config: Settings, project_id: UUID, signals: Signals):
+    topic = _rank(config, project_id, signals.model_dump_json(), INSTRUCTIONS)
     if topic in TOPICS:
-        return {"provider": provider, "topic": topic}
+        return {"provider": config.brief_provider, "topic": topic}
     return None
 
 
@@ -136,3 +169,35 @@ def brief_angle(project_id: UUID, lead_id: UUID, body: Signals, db=Db):
     if not result:
         raise HTTPException(503, "Bruk lokal analyse")
     return result
+
+
+@router.post("/projects/{project_id}/leads/{lead_id}/automation-advice")
+def automation_advice(project_id: UUID, lead_id: UUID, body: AutomationSignals, db=Db):
+    # Bookers can use this guide without gaining access to the separate sales brief.
+    project = project_access(db, project_id, OPERATORS)
+    lead = lead_for(db, project_id, lead_id)
+    if (
+        not project.active
+        or lead.kind != "b2b"
+        or lead.blocked
+        or lead.review_required
+        or lead.status == "declined"
+        or lead.last_decline_reason == "do_not_contact"
+    ):
+        raise HTTPException(403, "Automatiseringsråd er ikke tilgjengelig")
+    config = settings()
+    if config.automation_ai_enabled:
+        answer = _rank(config, project_id, body.model_dump_json(), AUTOMATION_PROMPT)
+        if answer:
+            opportunity, _, focus = answer.partition(" ")
+            if (
+                opportunity in get_args(Opportunity)
+                and (body.answer is None or body.answer == opportunity)
+                and focus in ("process", "impact", "tools", "human")
+            ):
+                return {
+                    "provider": config.brief_provider,
+                    "opportunity": opportunity,
+                    "focus": focus,
+                }
+    raise HTTPException(503, "Bruk lokal veiledning")
