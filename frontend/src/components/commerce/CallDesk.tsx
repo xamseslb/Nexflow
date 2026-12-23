@@ -8,6 +8,8 @@ import { SalesGuide } from './SalesGuide'
 import { useCallQuote, type CallQuote } from './useCallQuote'
 import { Competitors, type ComparisonProps } from '../Competitors'
 import { CallBrief } from './CallBrief'
+import { AutomationPanel } from './AutomationPanel'
+import { SpecialistDraftContext, type SpecialistDraft } from '../SpecialistWork'
 import './call-desk.css'
 
 type Props = ComparisonProps & {
@@ -46,6 +48,9 @@ function SalesDesk(props: Props) {
   return (
     <Layout
       {...props}
+      answers={quote.answers}
+      route={route}
+      locked={locked}
       comparison={
         props.lead.kind === 'b2b' && (
           <>
@@ -100,6 +105,13 @@ function SalesDesk(props: Props) {
 }
 
 function Layout({
+  lead,
+  demo,
+  disabled,
+  allowed,
+  answers,
+  route,
+  locked,
   dial,
   profile,
   activeCall,
@@ -107,8 +119,25 @@ function Layout({
   prompts,
   comparison,
   assistant,
-}: Props & { comparison?: ReactNode; prompts?: ReactNode; assistant?: ReactNode }) {
+}: Props & {
+  comparison?: ReactNode
+  prompts?: ReactNode
+  assistant?: ReactNode
+  answers?: CallQuote['answers']
+  route?: Route
+  locked?: boolean
+}) {
   const [visited, setVisited] = useState(false)
+  const [draft, setDraft] = useState<SpecialistDraft>()
+  const notes = useRef<HTMLDetailsElement>(null)
+  const [showAutomation, setShowAutomation] = useState(false)
+  const guide = useRef<HTMLButtonElement>(null)
+  const canGuide =
+    lead.kind === 'b2b' &&
+    !lead.blocked &&
+    !lead.review_required &&
+    lead.status !== 'declined' &&
+    !!dialogue
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const desk = root.current
@@ -127,6 +156,25 @@ function Layout({
   return (
     <div className="rd-root" ref={root}>
       {comparison}
+      {canGuide && (
+        <AutomationPanel
+          lead={lead}
+          demo={demo}
+          firstContact={!allowed}
+          answers={answers}
+          route={route}
+          disabled={disabled || !!locked}
+          toggleRef={guide}
+          open={showAutomation}
+          setOpen={setShowAutomation}
+          onDraft={(suggestion) => {
+            setDraft(suggestion)
+            setVisited(true)
+            if (notes.current) notes.current.open = true
+          }}
+          back={() => jump(1)}
+        />
+      )}
       <nav className="rd-nav" aria-label="Snarveier i ringemodus">
         {['Kunde', 'Samtale', ...(assistant ? ['Tilbud'] : [])].map((label, index) => (
           <button key={label} type="button" onClick={() => jump(index)}>
@@ -143,6 +191,7 @@ function Layout({
           {profile}
           {dialogue && (
             <details
+              ref={notes}
               className="rd-dialogue"
               onToggle={(e) => {
                 if (e.currentTarget.open) setVisited(true)
@@ -152,7 +201,11 @@ function Layout({
                 <NotebookPen size={15} />
                 Notater, oppfølging og spesialist
               </summary>
-              {visited && dialogue}
+              {visited && (
+                <SpecialistDraftContext.Provider value={draft}>
+                  {dialogue}
+                </SpecialistDraftContext.Provider>
+              )}
             </details>
           )}
         </section>
@@ -165,6 +218,19 @@ function Layout({
             </span>
           </h3>
           {prompts}
+          {canGuide && (
+            <button
+              className="rd-link"
+              type="button"
+              onClick={() => {
+                setShowAutomation(true)
+                guide.current?.focus({ preventScroll: true })
+                guide.current?.scrollIntoView({ block: 'start' })
+              }}
+            >
+              Utforsk automatisering
+            </button>
+          )}
           {dial}
         </section>
         {assistant && (

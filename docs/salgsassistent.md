@@ -48,3 +48,34 @@ Adapterne bruker [OpenAI Responses](https://developers.openai.com/api/reference/
 og [Claude Messages](https://platform.claude.com/docs/en/api/messages/create).
 Kontrakttestene i backend/tests/test_brief_angle.py simulerer begge tjenester.
 Test først med et dedikert testprosjekt når dere velger å aktivere en betalt modell.
+
+## AI og automatisering i ringemodus
+
+På et bedriftskort kan både møtebookeren og selgeren åpne **AI og automatisering**.
+Velg **Første kontakt** eller **Etter nettsiden**. Før kunden har svart, er
+«Utforsk først» et forslag til et spørsmål. Velg det kunden sier og eventuelt
+hvor ofte det skjer. Selgeren velger selv om et utkast skal gå videre til
+spesialistfordeling. Kontroller teksten og velg en aktiv tjeneste før sending.
+«Ingen behov nå» avslutter temaet uten å endre kundens status.
+
+I demoen og med standardinnstillingene regnes forslagene ut i nettleseren.
+Prøv **E-post blir liggende** og bytt mellom **Daglig** og **Sjeldnere**.
+Dette verktøyet gir salgsråd. Det får ingen tilgang til kundens innboks,
+telefoni eller kalender.
+
+### Valgfri AI-prioritering
+
+1. Bruk prosjekt, leverandør, modell, servernøkkel og timegrense fra tabellen
+   over. Begge veilederne deler grensen og leverandøren. Når dere velger å
+   aktivere denne funksjonen på Render, sett `AUTOMATION_AI_ENABLED=true`.
+2. Sett `VITE_ENABLE_AUTOMATION_AI=true` ved bygging av frontend for å vise
+   **Be AI om råd** utenfor demo. Flagget for «Før du ringer» er uavhengig.
+3. Kun et klikk starter et kall. Serveren godtar faste kategorier for bransje,
+   nettsidestatus, skjema, booking, kontaktkanal, samtalefase, prioritet,
+   kundesvar og hyppighet. Modellen velger én av fem muligheter og én
+   spørsmålsvinkel. Et valgt kundesvar kan ikke overstyres. All tekst i
+   veilederen kommer fra CRM-et. Spørsmålet er ingen bekreftelse på et behov.
+4. Ved avvisning, ugyldig svar, tidsavbrudd eller brukt kvote fortsetter
+   lokal veiledning. Endres svarene, fjernes forrige AI-råd. Ingen ny
+   forespørsel sendes automatisk. Sett `AUTOMATION_AI_ENABLED=false` på
+   serveren for å slå av nye kall for denne funksjonen.

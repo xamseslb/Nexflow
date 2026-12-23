@@ -1,0 +1,109 @@
+.auto-panel .brief-toggle {
+  scroll-margin-top: 75px;
+}
+.auto-content {
+  border-top: 1px solid var(--border);
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.auto-content > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.auto-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: start;
+  gap: 16px;
+}
+.auto-options {
+  display: grid;
+  gap: 6px;
+}
+.auto-options button {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+.auto-options svg {
+  flex: none;
+  color: var(--accent);
+}
+.auto-options button span {
+  flex: 1;
+}
+.auto-options button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--info-soft);
+}
+.auto-result b {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.auto-result header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.auto-result .brief-service {
+  display: grid;
+  gap: 10px;
+}
+.auto-result .brief-action {
+  justify-self: start;
+}
+.auto-result .auto-back {
+  justify-self: start;
+  padding-left: 0;
+}
+.auto-advice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.auto-advice button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.auto-advice small {
+  flex: 1 1 145px;
+}
+.auto-result .auto-frequency {
+  display: flex;
+  flex-wrap: wrap;
+}
+.auto-frequency button {
+  padding-inline: 6px;
+}
+.auto-result {
+  scroll-margin: 140px 0 20px;
+  grid-row: auto;
+}
+@container brief (max-width:700px) {
+  .auto-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .auto-content {
+    padding: 10px;
+    gap: 10px;
+  }
+  .auto-content .brief-topics {
+    width: 100%;
+  }
+  .auto-intro {
+    grid-row: auto;
+  }
+  .auto-options button {
+    padding: 6px 8px;
+  }
+}
